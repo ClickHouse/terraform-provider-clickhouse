@@ -2179,7 +2179,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"version_column_id": schema.StringAttribute{
-										MarkdownDescription: "Optional column ID to use as version for ReplacingMergeTree engine. When omitted, the most recently inserted row is retained during merges.",
+										MarkdownDescription: "Optional column ID to use as version for ReplacingMergeTree engine. When omitted, the most recently inserted row is retained during merges. Required when the Kafka source uses `tombstone_mode = \"soft_delete\"`.",
 										Optional:            true,
 									},
 									"column_ids": schema.ListAttribute{
@@ -2341,6 +2341,15 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 							"column_ids can only be used with SummingMergeTree engine",
 						)
 					}
+				}
+
+				// ClickHouse only accepts is_deleted together with a version column, so soft deletes need one
+				if engineType == ClickPipeEngineReplacingMergeTree && engineModel.VersionColumnID.IsNull() &&
+					kafkaTombstoneMode(ctx, plan.Source, &response.Diagnostics) == api.ClickPipeKafkaTombstoneModeSoftDelete {
+					response.Diagnostics.AddError(
+						"Invalid Configuration",
+						"version_column_id is required for ReplacingMergeTree engine when Kafka tombstone_mode is soft_delete",
+					)
 				}
 
 				// Validate sortingKey for ReplacingMergeTree
@@ -3312,6 +3321,23 @@ func getSourceType(sourceModel models.ClickPipeSourceModel) SourceType {
 		return SourceTypeMongoDB
 	}
 	return SourceTypeUnknown
+}
+
+// kafkaTombstoneMode returns the Kafka source's tombstone_mode, or "" when there is no Kafka source or it is not known yet.
+func kafkaTombstoneMode(ctx context.Context, sourceValue types.Object, diagnostics *diag.Diagnostics) string {
+	if sourceValue.IsNull() || sourceValue.IsUnknown() {
+		return ""
+	}
+
+	var source models.ClickPipeSourceModel
+	diagnostics.Append(sourceValue.As(ctx, &source, basetypes.ObjectAsOptions{})...)
+	if source.Kafka.IsNull() || source.Kafka.IsUnknown() {
+		return ""
+	}
+
+	var kafka models.ClickPipeKafkaSourceModel
+	diagnostics.Append(source.Kafka.As(ctx, &kafka, basetypes.ObjectAsOptions{})...)
+	return kafka.TombstoneMode.ValueString()
 }
 
 func validateGCPWorkloadIdentityConfiguration(ctx context.Context, sourceValue types.Object, diagnostics *diag.Diagnostics) {
