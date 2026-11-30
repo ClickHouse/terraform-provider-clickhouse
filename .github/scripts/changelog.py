@@ -35,7 +35,7 @@ BULLET = re.compile(r"^\s*[-*+]\s+")
 STABLE_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
 PR_NUMBER = re.compile(r"\(#(\d+)\)\s*$")
 # Conventional Commit PR title, e.g. "feat(postgres)!: add thing".
-TITLE = re.compile(r"^(\w+)(\([^)]*\))?(!)?:")
+TITLE = re.compile(r"^(\w+)(?:\(([^)]*)\))?(!)?:")
 
 SECTIONS = [
     ("breaking", "💥 Backward Incompatible Changes"),
@@ -137,6 +137,8 @@ def release_notes(tag, prev=None):
             if kind == "other":
                 continue
             entry = PR_NUMBER.sub("", data["title"][m.end():]).strip()
+            if m.group(2):
+                entry = f"**{m.group(2)}**: {entry}"
         if is_none(entry):
             continue
         grouped[kind].extend(bullets(entry, pr))

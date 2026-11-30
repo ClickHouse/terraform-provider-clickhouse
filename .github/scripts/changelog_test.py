@@ -139,11 +139,13 @@ class ReleaseNotesTest(unittest.TestCase):
         self.prs = {
             20: pr(20, "feat(clickpipe): support BigQuery CDC", "no section"),
             21: pr(21, "docs: typo", ""),
+            22: pr(22, "fix: crash on import", ""),
         }
         notes = self.notes("v2.0.0")
-        self.assertIn("## ✨ New Features\n\n- support BigQuery CDC (#20)\n", notes)
+        self.assertIn("## ✨ New Features\n\n- **clickpipe**: support BigQuery CDC (#20)\n", notes)
+        self.assertIn("## 🐛 Bug Fixes\n\n- crash on import (#22)\n", notes)
         self.assertNotIn("typo", notes)
-        self.assertIn("review before publishing: #20, #21 -->", notes)
+        self.assertIn("review before publishing: #20, #21, #22 -->", notes)
 
     def test_no_user_facing_changes(self):
         self.prs = {30: pr(30, "ci: tweak", "## Changelog\nNone")}
