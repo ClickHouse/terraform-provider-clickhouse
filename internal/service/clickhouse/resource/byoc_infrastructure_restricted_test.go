@@ -9,8 +9,10 @@ import (
 	"github.com/gojuno/minimock/v3"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -164,6 +166,51 @@ func TestByocInfrastructureResourceCreateRestricted(t *testing.T) {
 	}
 }
 
+func TestByocInfrastructureResourceCreateRestrictedTrimsFacts(t *testing.T) {
+	t.Setenv(utils.SuppressBetaWarningsEnvVar, "true")
+	ctx := context.Background()
+	r, schemaResp := byocInfraSchema(t)
+	model := byocRestrictedModel(t)
+	model.SkipPreflightValidation = types.BoolValue(true)
+	padded := byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
+		f.ClusterName = types.StringValue(" ra-cluster ")
+		f.DataBucket = types.StringValue("data\n")
+		f.NodeRoleArns = types.ListValueMust(types.StringType, []attr.Value{types.StringValue(" arn:aws:iam::123456789012:role/node")})
+	})
+	model.RestrictedFacts = padded
+	plan := tfsdk.Plan{Schema: schemaResp.Schema}
+	if diags := plan.Set(ctx, &model); diags.HasError() {
+		t.Fatalf("set plan: %v", diags)
+	}
+
+	mc := minimock.NewController(t)
+	client := api.NewClientMock(mc)
+	client.CreateByocInfrastructureMock.
+		Expect(ctx, byocRestrictedCreateRequest()).
+		Return(&api.ByocInfrastructure{Id: byocInfraID, State: api.ByocStateAwaitingConnector, AccessModel: api.ByocAccessModelRestricted}, nil)
+	client.GetByocInfrastructureMock.
+		Expect(ctx, byocInfraID).
+		Return(byocRestrictedDetails(api.ByocStateAwaitingConnector), nil)
+	r.client = client
+
+	resp := resource.CreateResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
+	r.Create(ctx, resource.CreateRequest{Plan: plan, Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: plan.Raw}}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Create diagnostics: %v", resp.Diagnostics)
+	}
+	var state models.ByocInfrastructureResourceModel
+	if diags := resp.State.Get(ctx, &state); diags.HasError() {
+		t.Fatalf("read state: %v", diags)
+	}
+	var facts models.ByocRestrictedFactsModel
+	if diags := state.RestrictedFacts.As(ctx, &facts, basetypes.ObjectAsOptions{}); diags.HasError() {
+		t.Fatalf("read facts: %v", diags)
+	}
+	if facts.ClusterName.ValueString() != " ra-cluster " || facts.DataBucket.ValueString() != "data\n" {
+		t.Errorf("facts = %+v; want the configured spelling kept, or apply reports an inconsistent result", facts)
+	}
+}
+
 func TestByocInfrastructureResourceCreateRestrictedConflictSuggestsImport(t *testing.T) {
 	t.Setenv(utils.SuppressBetaWarningsEnvVar, "true")
 	ctx := context.Background()
@@ -288,6 +335,68 @@ func TestByocMergeReportedRestrictedFacts(t *testing.T) {
 	if !got.Equal(want) {
 		t.Errorf("got %v; want unknowns the API doesn't report nulled and reported ones filled: %v", got, want)
 	}
+
+	padded := byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
+		f.NamespacePrefix = types.StringValue("ns-")
+		f.ClusterName = types.StringValue(" ra-cluster ")
+		f.BackupBucket = types.StringValue(" old-backup ")
+	})
+	got, diags = models.ByocMergeReportedRestrictedFacts(ctx, byocRestrictedReportedFacts(), padded)
+	if diags.HasError() {
+		t.Fatalf("merge padded: %v", diags)
+	}
+	want = byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
+		f.NamespacePrefix = types.StringValue("ns-")
+		f.ClusterName = types.StringValue(" ra-cluster ")
+	})
+	if !got.Equal(want) {
+		t.Errorf("got %v; want a value that only lost its whitespace kept and a changed one refreshed: %v", got, want)
+	}
+}
+
+func TestByocFactValuesEquivalent(t *testing.T) {
+	list := func(values ...string) types.List {
+		elements := make([]attr.Value, 0, len(values))
+		for _, v := range values {
+			elements = append(elements, types.StringValue(v))
+		}
+		return types.ListValueMust(types.StringType, elements)
+	}
+	cases := []struct {
+		name string
+		a, b attr.Value
+		want bool
+	}{
+		{name: "equal", a: types.StringValue("a"), b: types.StringValue("a"), want: true},
+		{name: "surrounding whitespace", a: types.StringValue(" a\t"), b: types.StringValue("a"), want: true},
+		{name: "inner whitespace", a: types.StringValue("a b"), b: types.StringValue("ab")},
+		{name: "different", a: types.StringValue("a"), b: types.StringValue("b")},
+		{name: "null and value", a: types.StringNull(), b: types.StringValue("")},
+		{name: "both null", a: types.StringNull(), b: types.StringNull(), want: true},
+		{name: "unknown", a: types.StringUnknown(), b: types.StringValue("a")},
+		{name: "list entries", a: list(" a", "b "), b: list("a", "b"), want: true},
+		{name: "list order", a: list("a", "b"), b: list("b", "a")},
+		{name: "list length", a: list("a"), b: list("a", "b")},
+		{name: "bools", a: types.BoolValue(true), b: types.BoolValue(false)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := models.ByocFactValuesEquivalent(tc.a, tc.b); got != tc.want {
+				t.Errorf("ByocFactValuesEquivalent(%v, %v) = %v; want %v", tc.a, tc.b, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestByocFactNotBlank(t *testing.T) {
+	ctx := context.Background()
+	for value, wantError := range map[string]bool{"data": false, " data ": false, "": true, " \t\n": true} {
+		resp := validator.StringResponse{}
+		byocFactNotBlank.ValidateString(ctx, validator.StringRequest{Path: path.Root("data_bucket"), ConfigValue: types.StringValue(value)}, &resp)
+		if resp.Diagnostics.HasError() != wantError {
+			t.Errorf("%q: diagnostics %v; want error %v", value, resp.Diagnostics, wantError)
+		}
+	}
 }
 
 func TestByocCheckRestrictedFactsUnchanged(t *testing.T) {
@@ -311,6 +420,7 @@ func TestByocCheckRestrictedFactsUnchanged(t *testing.T) {
 	}{
 		{name: "unchanged", planned: facts, prior: facts},
 		{name: "unknown fact", planned: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.DataBucket = types.StringUnknown() }), prior: facts},
+		{name: "surrounding whitespace only", planned: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.DataBucket = types.StringValue(" data ") }), prior: facts},
 		{
 			name:         "changed fact",
 			planned:      byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.ClusterName = types.StringValue("other") }),

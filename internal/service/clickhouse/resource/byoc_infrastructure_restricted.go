@@ -3,6 +3,7 @@ package resource
 import (
 	"context"
 	"fmt"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -82,11 +83,14 @@ func (byocFactKeepState) PlanModifyBool(_ context.Context, req planmodifier.Bool
 	}
 }
 
+// The API trims facts, so a blank one would register as missing.
+var byocFactNotBlank = stringvalidator.RegexMatches(regexp.MustCompile(`\S`), "must not be blank")
+
 func byocRequiredFactString(description string) schema.StringAttribute {
 	return schema.StringAttribute{
 		Description: description,
 		Required:    true,
-		Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
+		Validators:  []validator.String{byocFactNotBlank},
 	}
 }
 
@@ -98,7 +102,7 @@ func byocOptionalFactString(description string) schema.StringAttribute {
 		Description:   description + byocFactOptionalSuffix,
 		Optional:      true,
 		Computed:      true,
-		Validators:    []validator.String{stringvalidator.LengthAtLeast(1)},
+		Validators:    []validator.String{byocFactNotBlank},
 		PlanModifiers: []planmodifier.String{byocFactKeepState{}},
 	}
 }
@@ -109,7 +113,7 @@ func byocOptionalFactList(description string, validators ...validator.List) sche
 		Optional:      true,
 		Computed:      true,
 		ElementType:   types.StringType,
-		Validators:    validators,
+		Validators:    append(validators, listvalidator.ValueStringsAre(byocFactNotBlank)),
 		PlanModifiers: []planmodifier.List{byocFactKeepState{}},
 	}
 }
@@ -157,7 +161,7 @@ func byocCheckRestrictedFactsUnchanged(planned, prior types.Object, imported boo
 	priorValues := prior.Attributes()
 	for name, value := range planned.Attributes() {
 		priorValue := priorValues[name]
-		if value.IsUnknown() || value.Equal(priorValue) || (imported && priorValue.IsNull()) {
+		if value.IsUnknown() || models.ByocFactValuesEquivalent(value, priorValue) || (imported && priorValue.IsNull()) {
 			continue
 		}
 		detail := fmt.Sprintf("The registration has %s = %s, and the data plane accepts no change to a registration after create. Set it back to the registered value.", name, priorValue)

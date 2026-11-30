@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -72,10 +73,16 @@ func ByocMergeReportedRestrictedFacts(ctx context.Context, reported *api.ByocRep
 		}
 	}
 
+	// The API stores facts trimmed, so a reported value that only drops the
+	// configured surrounding whitespace keeps the configured spelling.
 	var diags diag.Diagnostics
 	setString := func(name string, v *string) {
-		if v != nil {
-			values[name] = types.StringValue(*v)
+		if v == nil {
+			return
+		}
+		reportedValue := types.StringValue(*v)
+		if !ByocFactValuesEquivalent(values[name], reportedValue) {
+			values[name] = reportedValue
 		}
 	}
 	setBool := func(name string, v *bool) {
@@ -89,7 +96,9 @@ func ByocMergeReportedRestrictedFacts(ctx context.Context, reported *api.ByocRep
 		}
 		list, d := stringListOrNull(ctx, v)
 		diags.Append(d...)
-		values[name] = list
+		if !ByocFactValuesEquivalent(values[name], list) {
+			values[name] = list
+		}
 	}
 	setString("cluster_name", reported.ClusterName)
 	setString("platform_node_group", reported.PlatformNodeGroup)
@@ -114,9 +123,39 @@ func ByocMergeReportedRestrictedFacts(ctx context.Context, reported *api.ByocRep
 	return obj, diags
 }
 
-// ByocRestrictedFactsFromObject builds the API facts from a known object.
-// Null and unknown optional attributes are omitted so the API applies its
-// defaults.
+// ByocFactValuesEquivalent reports whether two fact values are equal once
+// the surrounding whitespace of each string, or of each list entry, is
+// trimmed, as the API does before storing a registration.
+func ByocFactValuesEquivalent(a, b attr.Value) bool {
+	if a.Equal(b) {
+		return true
+	}
+	if a.IsNull() || a.IsUnknown() || b.IsNull() || b.IsUnknown() {
+		return false
+	}
+	switch x := a.(type) {
+	case types.String:
+		y, ok := b.(types.String)
+		return ok && strings.TrimSpace(x.ValueString()) == strings.TrimSpace(y.ValueString())
+	case types.List:
+		y, ok := b.(types.List)
+		if !ok || len(x.Elements()) != len(y.Elements()) {
+			return false
+		}
+		yElements := y.Elements()
+		for i, element := range x.Elements() {
+			if !ByocFactValuesEquivalent(element, yElements[i]) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// ByocRestrictedFactsFromObject builds the API facts from a known object,
+// with surrounding whitespace trimmed. Null and unknown optional attributes
+// are omitted so the API applies its defaults.
 func ByocRestrictedFactsFromObject(ctx context.Context, obj types.Object) (*api.ByocRestrictedFacts, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	if obj.IsNull() || obj.IsUnknown() {
@@ -128,15 +167,15 @@ func ByocRestrictedFactsFromObject(ctx context.Context, obj types.Object) (*api.
 		return nil, diags
 	}
 	facts := &api.ByocRestrictedFacts{
-		ClusterName:              model.ClusterName.ValueString(),
+		ClusterName:              strings.TrimSpace(model.ClusterName.ValueString()),
 		PlatformNodeGroup:        knownStringPointer(model.PlatformNodeGroup),
 		NamespacePrefix:          knownStringPointer(model.NamespacePrefix),
 		ExecutorRoleArn:          knownStringPointer(model.ExecutorRoleArn),
-		ImageMode:                model.ImageMode.ValueString(),
+		ImageMode:                strings.TrimSpace(model.ImageMode.ValueString()),
 		ImageRegistry:            knownStringPointer(model.ImageRegistry),
-		DataBucket:               model.DataBucket.ValueString(),
-		BackupBucket:             model.BackupBucket.ValueString(),
-		StorageRoleArn:           model.StorageRoleArn.ValueString(),
+		DataBucket:               strings.TrimSpace(model.DataBucket.ValueString()),
+		BackupBucket:             strings.TrimSpace(model.BackupBucket.ValueString()),
+		StorageRoleArn:           strings.TrimSpace(model.StorageRoleArn.ValueString()),
 		ScraperEndpoint:          knownStringPointer(model.ScraperEndpoint),
 		EnableMonitoring:         knownBoolPointer(model.EnableMonitoring),
 		EnableSnapshotController: knownBoolPointer(model.EnableSnapshotController),
@@ -148,6 +187,8 @@ func ByocRestrictedFactsFromObject(ctx context.Context, obj types.Object) (*api.
 	if !model.NodeRoleArns.IsNull() && !model.NodeRoleArns.IsUnknown() {
 		diags.Append(model.NodeRoleArns.ElementsAs(ctx, &facts.NodeRoleArns, false)...)
 	}
+	trimEach(facts.AvailabilityZones)
+	trimEach(facts.NodeRoleArns)
 	return facts, diags
 }
 
@@ -274,7 +315,14 @@ func knownStringPointer(v types.String) *string {
 	if v.IsNull() || v.IsUnknown() {
 		return nil
 	}
-	return v.ValueStringPointer()
+	trimmed := strings.TrimSpace(v.ValueString())
+	return &trimmed
+}
+
+func trimEach(values []string) {
+	for i, value := range values {
+		values[i] = strings.TrimSpace(value)
+	}
 }
 
 func knownBoolPointer(v types.Bool) *bool {
