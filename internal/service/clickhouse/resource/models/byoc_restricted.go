@@ -51,37 +51,65 @@ func ByocRestrictedFactsAttrTypes() map[string]attr.Type {
 	}
 }
 
-// ByocRestrictedFactsObjectFromAPI maps the read-back facts; nil yields null.
-func ByocRestrictedFactsObjectFromAPI(ctx context.Context, facts *api.ByocRestrictedFacts) (types.Object, diag.Diagnostics) {
-	if facts == nil {
-		return types.ObjectNull(ByocRestrictedFactsAttrTypes()), nil
+// ByocMergeReportedRestrictedFacts refreshes the facts the API reports and
+// keeps prior's value for the ones it leaves out, so a fact applied with
+// Terraform survives the read. Unknown prior values become null; nil
+// reported facts (a standard infrastructure) keep prior as it is.
+func ByocMergeReportedRestrictedFacts(ctx context.Context, reported *api.ByocReportedRestrictedFacts, prior types.Object) (types.Object, diag.Diagnostics) {
+	if reported == nil {
+		return ByocResolveUnknownRestrictedFacts(ctx, prior)
 	}
+	attrTypes := ByocRestrictedFactsAttrTypes()
+	values := map[string]attr.Value{}
+	for name, t := range attrTypes {
+		values[name] = nullValueOf(t)
+	}
+	if !prior.IsNull() && !prior.IsUnknown() {
+		for name, value := range prior.Attributes() {
+			if !value.IsUnknown() {
+				values[name] = value
+			}
+		}
+	}
+
 	var diags diag.Diagnostics
-	zones, d := stringListOrNull(ctx, facts.AvailabilityZones)
-	diags.Append(d...)
-	nodeRoles, d := stringListOrNull(ctx, facts.NodeRoleArns)
-	diags.Append(d...)
+	setString := func(name string, v *string) {
+		if v != nil {
+			values[name] = types.StringValue(*v)
+		}
+	}
+	setBool := func(name string, v *bool) {
+		if v != nil {
+			values[name] = types.BoolValue(*v)
+		}
+	}
+	setList := func(name string, v []string) {
+		if v == nil {
+			return
+		}
+		list, d := stringListOrNull(ctx, v)
+		diags.Append(d...)
+		values[name] = list
+	}
+	setString("cluster_name", reported.ClusterName)
+	setString("platform_node_group", reported.PlatformNodeGroup)
+	setList("availability_zones", reported.AvailabilityZones)
+	setString("namespace_prefix", reported.NamespacePrefix)
+	setString("executor_role_arn", reported.ExecutorRoleArn)
+	setList("node_role_arns", reported.NodeRoleArns)
+	setString("image_mode", reported.ImageMode)
+	setString("image_registry", reported.ImageRegistry)
+	setString("data_bucket", reported.DataBucket)
+	setString("backup_bucket", reported.BackupBucket)
+	setString("storage_role_arn", reported.StorageRoleArn)
+	setString("scraper_endpoint", reported.ScraperEndpoint)
+	setBool("enable_monitoring", reported.EnableMonitoring)
+	setBool("enable_snapshot_controller", reported.EnableSnapshotController)
+	setBool("enable_autoscaler", reported.EnableAutoscaler)
 	if diags.HasError() {
-		return types.ObjectNull(ByocRestrictedFactsAttrTypes()), diags
+		return types.ObjectNull(attrTypes), diags
 	}
-	model := ByocRestrictedFactsModel{
-		ClusterName:              types.StringValue(facts.ClusterName),
-		PlatformNodeGroup:        types.StringPointerValue(facts.PlatformNodeGroup),
-		AvailabilityZones:        zones,
-		NamespacePrefix:          types.StringPointerValue(facts.NamespacePrefix),
-		ExecutorRoleArn:          types.StringPointerValue(facts.ExecutorRoleArn),
-		NodeRoleArns:             nodeRoles,
-		ImageMode:                types.StringValue(facts.ImageMode),
-		ImageRegistry:            types.StringPointerValue(facts.ImageRegistry),
-		DataBucket:               types.StringValue(facts.DataBucket),
-		BackupBucket:             types.StringValue(facts.BackupBucket),
-		StorageRoleArn:           types.StringValue(facts.StorageRoleArn),
-		ScraperEndpoint:          types.StringPointerValue(facts.ScraperEndpoint),
-		EnableMonitoring:         types.BoolPointerValue(facts.EnableMonitoring),
-		EnableSnapshotController: types.BoolPointerValue(facts.EnableSnapshotController),
-		EnableAutoscaler:         types.BoolPointerValue(facts.EnableAutoscaler),
-	}
-	obj, d := types.ObjectValueFrom(ctx, ByocRestrictedFactsAttrTypes(), model)
+	obj, d := types.ObjectValue(attrTypes, values)
 	diags.Append(d...)
 	return obj, diags
 }

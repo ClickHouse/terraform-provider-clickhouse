@@ -40,6 +40,7 @@ var (
 	_ resource.ResourceWithConfigure      = (*ByocInfrastructureResource)(nil)
 	_ resource.ResourceWithImportState    = (*ByocInfrastructureResource)(nil)
 	_ resource.ResourceWithValidateConfig = (*ByocInfrastructureResource)(nil)
+	_ resource.ResourceWithModifyPlan     = (*ByocInfrastructureResource)(nil)
 )
 
 // Write-only creation parameters are never returned by the API, so an
@@ -515,6 +516,22 @@ func (r *ByocInfrastructureResource) ValidateConfig(ctx context.Context, req res
 	}
 }
 
+// ModifyPlan fails a plan that changes the registration of a restricted
+// infrastructure it keeps, instead of replacing it.
+func (r *ByocInfrastructureResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	var plan, state models.ByocInfrastructureResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() || byocRestrictedReplaced(&plan, &state) {
+		return
+	}
+	imported := byocWasImported(ctx, req.Private, &resp.Diagnostics)
+	byocCheckRestrictedFactsUnchanged(plan.RestrictedFacts, state.RestrictedFacts, imported, &resp.Diagnostics)
+}
+
 func (r *ByocInfrastructureResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
@@ -962,7 +979,7 @@ func applyByocDetailsToResourceState(ctx context.Context, details *api.ByocInfra
 	model.Tags = tagsValue
 
 	model.AccessModel = types.StringValue(byocAccessModelOrStandard(details.AccessModel))
-	model.RestrictedFacts, d = models.ByocRestrictedFactsObjectFromAPI(ctx, details.RestrictedFacts)
+	model.RestrictedFacts, d = models.ByocMergeReportedRestrictedFacts(ctx, details.RestrictedFacts, model.RestrictedFacts)
 	diags.Append(d...)
 
 	return diags

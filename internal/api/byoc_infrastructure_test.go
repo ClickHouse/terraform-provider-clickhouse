@@ -225,15 +225,15 @@ func TestGetByocInfrastructure_RestrictedDecodesFactsAndConnector(t *testing.T) 
 	if err != nil {
 		t.Fatalf("GetByocInfrastructure: %v", err)
 	}
-	wantFacts := &ByocRestrictedFacts{
-		ClusterName:       "ra-cluster",
+	wantFacts := &ByocReportedRestrictedFacts{
+		ClusterName:       strPtr("ra-cluster"),
 		PlatformNodeGroup: strPtr("system"),
 		AvailabilityZones: []string{"us-east-2a", "us-east-2b", "us-east-2c"},
-		ImageMode:         ByocImageModeBundle,
+		ImageMode:         strPtr(ByocImageModeBundle),
 		ImageRegistry:     strPtr("registry.example.com/ch"),
-		DataBucket:        "data",
-		BackupBucket:      "backup",
-		StorageRoleArn:    "arn:aws:iam::123456789012:role/storage",
+		DataBucket:        strPtr("data"),
+		BackupBucket:      strPtr("backup"),
+		StorageRoleArn:    strPtr("arn:aws:iam::123456789012:role/storage"),
 		EnableMonitoring:  boolPtr(false),
 	}
 	if diff := cmp.Diff(wantFacts, got.RestrictedFacts); diff != "" {

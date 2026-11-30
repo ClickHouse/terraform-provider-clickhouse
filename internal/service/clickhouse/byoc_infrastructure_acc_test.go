@@ -241,10 +241,15 @@ func (m *byocMockAPI) createRestricted(w http.ResponseWriter, id, displayName st
 		http.Error(w, `{"error":"BAD_REQUEST: restrictedFacts is required"}`, http.StatusBadRequest)
 		return
 	}
-	facts := *req.RestrictedFacts
-	if facts.PlatformNodeGroup == nil {
-		system := "system"
-		facts.PlatformNodeGroup = &system
+	// The API reads the registration back from the data plane, which reports
+	// only these facts.
+	sent := req.RestrictedFacts
+	facts := api.ByocReportedRestrictedFacts{
+		ClusterName:     &sent.ClusterName,
+		NamespacePrefix: sent.NamespacePrefix,
+		DataBucket:      &sent.DataBucket,
+		BackupBucket:    &sent.BackupBucket,
+		StorageRoleArn:  &sent.StorageRoleArn,
 	}
 	disabled := false
 	infra := &byocMockInfra{
@@ -266,6 +271,34 @@ func (m *byocMockAPI) createRestricted(w http.ResponseWriter, id, displayName st
 	}
 	m.infras[id] = infra
 	writeByocResult(w, byocSummary(infra))
+}
+
+// seedRestricted registers a ready restricted-access infrastructure outside
+// Terraform, as an import would find it.
+func (m *byocMockAPI) seedRestricted(displayName string, facts api.ByocReportedRestrictedFacts) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.nextID++
+	id := fmt.Sprintf("byoc-mock-%d", m.nextID)
+	disabled := false
+	m.infras[id] = &byocMockInfra{
+		details: api.ByocInfrastructureDetails{
+			Id:                        id,
+			State:                     api.ByocStateReady,
+			AccountId:                 "999999999999",
+			RegionId:                  "us-east-1",
+			CloudProvider:             "aws",
+			DisplayName:               displayName,
+			EnablePrivateLink:         &disabled,
+			EnablePrivateLoadBalancer: &disabled,
+			EnablePublicLoadBalancer:  &disabled,
+			IsByoVpc:                  &disabled,
+			AccessModel:               api.ByocAccessModelRestricted,
+			RestrictedFacts:           &facts,
+		},
+		tags: map[string]string{},
+	}
+	return id
 }
 
 // handleEnrollmentToken answers 409 for the first tokenConflicts calls, as

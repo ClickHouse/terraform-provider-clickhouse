@@ -26,7 +26,7 @@ func byocComputedStringList(description string) schema.ListAttribute {
 
 func byocRestrictedFactsDataSourceSchema() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
-		Description: "Registration of the customer-provisioned cluster of a restricted-access infrastructure. Null for standard infrastructures. Optional values left to the API default are null.",
+		Description: "Registration of the customer-provisioned cluster of a restricted-access infrastructure, as the data plane reports it. Null for standard infrastructures. Facts the data plane doesn't report are null; today it reports the cluster name, namespace prefix, buckets and storage role.",
 		Computed:    true,
 		Attributes: map[string]schema.Attribute{
 			"cluster_name":               byocComputedString("Name of the EKS cluster the connector runs in."),

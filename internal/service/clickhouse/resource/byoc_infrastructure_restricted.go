@@ -6,16 +6,15 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
@@ -43,84 +42,129 @@ func byocAccessModelRequiresReplace() planmodifier.String {
 	)
 }
 
-const byocFactsPresenceReplaceDescription = "Requires replacement when the registration is added or removed."
-
-// byocRestrictedFactsPresenceRequiresReplace replaces only on null <-> set:
-// per-attribute changes are handled by the nested attributes, because the
-// parent runs its modifiers before the children resolve their unknowns.
-func byocRestrictedFactsPresenceRequiresReplace() planmodifier.Object {
-	return objectplanmodifier.RequiresReplaceIf(
-		func(_ context.Context, req planmodifier.ObjectRequest, resp *objectplanmodifier.RequiresReplaceIfFuncResponse) {
-			if req.PlanValue.IsUnknown() || req.State.Raw.IsNull() {
-				return
-			}
-			resp.RequiresReplace = req.StateValue.IsNull() != req.PlanValue.IsNull()
-		},
-		byocFactsPresenceReplaceDescription, byocFactsPresenceReplaceDescription,
-	)
-}
-
-func byocBoolRequiresReplaceIfKnown() planmodifier.Bool {
-	return boolplanmodifier.RequiresReplaceIf(
-		func(_ context.Context, req planmodifier.BoolRequest, resp *boolplanmodifier.RequiresReplaceIfFuncResponse) {
-			resp.RequiresReplace = isKnown(req.PlanValue)
-		},
-		byocReplaceIfKnownDescription, byocReplaceIfKnownDescription,
-	)
-}
-
 const byocFactOptionalSuffix = " Omitting it keeps the registered value (the API default on create)."
+
+const byocFactKeepStateDescription = "Keeps the prior value, null included, when the configuration omits the fact."
+
+// byocFactKeepState is UseStateForUnknown that also keeps a null prior
+// value: the data plane doesn't report most facts, so an omitted fact can
+// be null in state, and UseStateForUnknown would plan it unknown on every
+// run.
+type byocFactKeepState struct{}
+
+func (byocFactKeepState) Description(context.Context) string {
+	return byocFactKeepStateDescription
+}
+
+func (byocFactKeepState) MarkdownDescription(context.Context) string {
+	return byocFactKeepStateDescription
+}
+
+func byocFactKeepsState(state tfsdk.State, config attr.Value) bool {
+	return !state.Raw.IsNull() && config.IsNull()
+}
+
+func (byocFactKeepState) PlanModifyString(_ context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if byocFactKeepsState(req.State, req.ConfigValue) {
+		resp.PlanValue = req.StateValue
+	}
+}
+
+func (byocFactKeepState) PlanModifyList(_ context.Context, req planmodifier.ListRequest, resp *planmodifier.ListResponse) {
+	if byocFactKeepsState(req.State, req.ConfigValue) {
+		resp.PlanValue = req.StateValue
+	}
+}
+
+func (byocFactKeepState) PlanModifyBool(_ context.Context, req planmodifier.BoolRequest, resp *planmodifier.BoolResponse) {
+	if byocFactKeepsState(req.State, req.ConfigValue) {
+		resp.PlanValue = req.StateValue
+	}
+}
 
 func byocRequiredFactString(description string) schema.StringAttribute {
 	return schema.StringAttribute{
 		Description: description,
 		Required:    true,
 		Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
-		PlanModifiers: []planmodifier.String{
-			stringplanmodifier.RequiresReplace(),
-		},
 	}
 }
 
-// Optional facts are computed so an omitted value adopts the registered one
+// Optional facts are computed so an omitted value keeps the registered one
 // (API defaults, or values set when registered outside Terraform and
-// imported) instead of forcing a replacement.
+// imported).
 func byocOptionalFactString(description string) schema.StringAttribute {
 	return schema.StringAttribute{
-		Description: description + byocFactOptionalSuffix,
-		Optional:    true,
-		Computed:    true,
-		Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
-		PlanModifiers: []planmodifier.String{
-			stringplanmodifier.UseStateForUnknown(),
-			byocStringRequiresReplaceIfKnown(),
-		},
+		Description:   description + byocFactOptionalSuffix,
+		Optional:      true,
+		Computed:      true,
+		Validators:    []validator.String{stringvalidator.LengthAtLeast(1)},
+		PlanModifiers: []planmodifier.String{byocFactKeepState{}},
 	}
 }
 
 func byocOptionalFactList(description string, validators ...validator.List) schema.ListAttribute {
 	return schema.ListAttribute{
-		Description: description + byocFactOptionalSuffix,
-		Optional:    true,
-		Computed:    true,
-		ElementType: types.StringType,
-		Validators:  validators,
-		PlanModifiers: []planmodifier.List{
-			listplanmodifier.UseStateForUnknown(),
-			byocListRequiresReplaceIfKnown(),
-		},
+		Description:   description + byocFactOptionalSuffix,
+		Optional:      true,
+		Computed:      true,
+		ElementType:   types.StringType,
+		Validators:    validators,
+		PlanModifiers: []planmodifier.List{byocFactKeepState{}},
 	}
 }
 
 func byocOptionalFactBool(description string) schema.BoolAttribute {
 	return schema.BoolAttribute{
-		Description: description + byocFactOptionalSuffix,
-		Optional:    true,
-		Computed:    true,
-		PlanModifiers: []planmodifier.Bool{
-			boolplanmodifier.UseStateForUnknown(),
-			byocBoolRequiresReplaceIfKnown(),
-		},
+		Description:   description + byocFactOptionalSuffix,
+		Optional:      true,
+		Computed:      true,
+		PlanModifiers: []planmodifier.Bool{byocFactKeepState{}},
+	}
+}
+
+// byocRestrictedReplaced reports whether the plan replaces a restricted
+// infrastructure, which registers the facts again. Resource-level ModifyPlan
+// doesn't see the attributes' RequiresReplace, and the standard-only
+// attributes that also replace are null on both sides of a restricted plan.
+func byocRestrictedReplaced(plan, state *models.ByocInfrastructureResourceModel) bool {
+	return !isKnown(plan.AccessModel) || !isKnown(plan.RegionID) || !isKnown(plan.AccountID) ||
+		byocAccessModelOrStandard(plan.AccessModel.ValueString()) != byocAccessModelOrStandard(state.AccessModel.ValueString()) ||
+		!plan.RegionID.Equal(state.RegionID) ||
+		!plan.AccountID.Equal(state.AccountID)
+}
+
+// byocCheckRestrictedFactsUnchanged fails a plan that changes the
+// registration: the data plane accepts no change after create, and
+// replacing would register the cluster again. A fact the API doesn't report
+// is null after import, so configuring it then adopts the value.
+func byocCheckRestrictedFactsUnchanged(planned, prior types.Object, imported bool, diags *diag.Diagnostics) {
+	factsPath := path.Root("restricted_facts")
+	const changeHint = " To register the cluster again, destroy the infrastructure first (for example with 'terraform destroy -target=<resource address>'), then apply."
+	if planned.IsUnknown() || (planned.IsNull() && prior.IsNull()) {
+		return
+	}
+	if prior.IsNull() {
+		if !imported {
+			diags.AddAttributeError(factsPath, "restricted_facts can't be added after create", "The registration is set when the infrastructure is created, and the data plane accepts no change to it."+changeHint)
+		}
+		return
+	}
+	if planned.IsNull() {
+		diags.AddAttributeError(factsPath, "restricted_facts can't be removed", "A restricted-access infrastructure keeps its registration, and the data plane accepts no change to it. Restore restricted_facts."+changeHint)
+		return
+	}
+	priorValues := prior.Attributes()
+	for name, value := range planned.Attributes() {
+		priorValue := priorValues[name]
+		if value.IsUnknown() || value.Equal(priorValue) || (imported && priorValue.IsNull()) {
+			continue
+		}
+		detail := fmt.Sprintf("The registration has %s = %s, and the data plane accepts no change to a registration after create. Set it back to the registered value.", name, priorValue)
+		if priorValue.IsNull() {
+			detail = fmt.Sprintf("%s was left out when the infrastructure was created, and the data plane accepts no change to a registration after create. Remove it from restricted_facts.", name)
+		}
+		diags.AddAttributeError(factsPath.AtName(name), fmt.Sprintf("restricted_facts.%s can't change after create", name), detail+changeHint)
 	}
 }
 
@@ -141,11 +185,8 @@ func byocAccessModelSchema() schema.StringAttribute {
 
 func byocRestrictedFactsSchema() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
-		Description: "Restricted access only (AWS only), and required then: registration of the customer-provisioned cluster. The API does not accept changes after registration, so changing any attribute requires replacement.",
+		Description: "Restricted access only (AWS only), and required then: registration of the customer-provisioned cluster. The data plane accepts no change after registration, so changing an attribute, or adding or removing the block, fails the plan. The API reports only some of the facts (today the cluster name, namespace prefix, buckets and storage role); the rest keep the value applied with Terraform, and after import they are taken from the configuration.",
 		Optional:    true,
-		PlanModifiers: []planmodifier.Object{
-			byocRestrictedFactsPresenceRequiresReplace(),
-		},
 		Attributes: map[string]schema.Attribute{
 			"cluster_name":        byocRequiredFactString("Name of the customer-provisioned EKS cluster."),
 			"platform_node_group": byocOptionalFactString("Node group the platform components run on. The API defaults to 'system'."),
@@ -166,9 +207,6 @@ func byocRestrictedFactsSchema() schema.SingleNestedAttribute {
 				Required:    true,
 				Validators: []validator.String{
 					stringvalidator.OneOf(api.ByocImageModeDirect, api.ByocImageModeBundle),
-				},
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"image_registry":             byocOptionalFactString("Bundle image mode only, and required then: OCI repository root holding the platform images."),

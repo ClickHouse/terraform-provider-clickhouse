@@ -29,8 +29,10 @@ registered, in the `infra-awaiting-connector` state. Mint a token with
 with `clickhouse_byoc_infrastructure_ready` before deploying services. The API
 accepts no changes to a restricted-access infrastructure after registration
 other than `display_name`, so the networking, connectivity, tag and
-customer-authorized access attributes are rejected, and changing
-`restricted_facts` requires replacement. Restricted access is AWS only.
+customer-authorized access attributes are rejected, and a plan that changes
+`restricted_facts` fails. The API reports only part of the registration, so
+the rest keeps the value applied with Terraform; after import, it is taken from
+the configuration. Restricted access is AWS only.
 
 ~> **Note:** This resource is in beta. Its behavior may change in future provider versions.
 

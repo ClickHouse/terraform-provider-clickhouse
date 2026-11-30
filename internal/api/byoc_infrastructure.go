@@ -81,6 +81,28 @@ type ByocRestrictedFacts struct {
 	EnableAutoscaler         *bool    `json:"enableAutoscaler,omitempty"`
 }
 
+// ByocReportedRestrictedFacts is the registration as the data plane reports
+// it on read. Every field is optional: the data plane leaves out the facts it
+// doesn't report (today all but the cluster name, namespace prefix, buckets
+// and storage role).
+type ByocReportedRestrictedFacts struct {
+	ClusterName              *string  `json:"clusterName,omitempty"`
+	PlatformNodeGroup        *string  `json:"platformNodeGroup,omitempty"`
+	AvailabilityZones        []string `json:"availabilityZones,omitempty"`
+	NamespacePrefix          *string  `json:"namespacePrefix,omitempty"`
+	ExecutorRoleArn          *string  `json:"executorRoleArn,omitempty"`
+	NodeRoleArns             []string `json:"nodeRoleArns,omitempty"`
+	ImageMode                *string  `json:"imageMode,omitempty"`
+	ImageRegistry            *string  `json:"imageRegistry,omitempty"`
+	DataBucket               *string  `json:"dataBucket,omitempty"`
+	BackupBucket             *string  `json:"backupBucket,omitempty"`
+	StorageRoleArn           *string  `json:"storageRoleArn,omitempty"`
+	ScraperEndpoint          *string  `json:"scraperEndpoint,omitempty"`
+	EnableMonitoring         *bool    `json:"enableMonitoring,omitempty"`
+	EnableSnapshotController *bool    `json:"enableSnapshotController,omitempty"`
+	EnableAutoscaler         *bool    `json:"enableAutoscaler,omitempty"`
+}
+
 // ByocConnector is the liveness of the connector of a restricted-access
 // infrastructure. PlatformDetail is set only when the customer has to act.
 type ByocConnector struct {
@@ -117,26 +139,26 @@ type ByocEnrollmentToken struct {
 // plane. Write-only create parameters (externalId, Azure credentials, public
 // subnet IDs, availability zone suffixes) are never returned.
 type ByocInfrastructureDetails struct {
-	Id                           string               `json:"id"`
-	State                        string               `json:"state"`
-	AccountId                    string               `json:"accountId"`
-	RegionId                     string               `json:"regionId"`
-	CloudProvider                string               `json:"cloudProvider"`
-	DisplayName                  string               `json:"displayName"`
-	EnablePrivateLink            *bool                `json:"enablePrivateLink,omitempty"`
-	EnablePrivateLoadBalancer    *bool                `json:"enablePrivateLoadBalancer,omitempty"`
-	EnablePublicLoadBalancer     *bool                `json:"enablePublicLoadBalancer,omitempty"`
-	GcpPscSubnetId               *string              `json:"gcpPscSubnetId,omitempty"`
-	VpcCidrRange                 *string              `json:"vpcCidrRange,omitempty"`
-	VpcAvailabilityZoneList      []string             `json:"vpcAvailabilityZoneList,omitempty"`
-	IsByoVpc                     *bool                `json:"isByoVpc,omitempty"`
-	ByoVpcId                     *string              `json:"byoVpcId,omitempty"`
-	ByoVpcPrivateSubnetIds       []string             `json:"byoVpcPrivateSubnetIds,omitempty"`
-	ByoVpcPodCidrRangeNames      []string             `json:"byoVpcPodCidrRangeNames,omitempty"`
-	ByoVpcSharedVpcHostProjectId *string              `json:"byoVpcSharedVpcHostProjectId,omitempty"`
-	AccessModel                  string               `json:"accessModel,omitempty"`
-	RestrictedFacts              *ByocRestrictedFacts `json:"restrictedFacts,omitempty"`
-	Connector                    *ByocConnector       `json:"connector,omitempty"`
+	Id                           string                       `json:"id"`
+	State                        string                       `json:"state"`
+	AccountId                    string                       `json:"accountId"`
+	RegionId                     string                       `json:"regionId"`
+	CloudProvider                string                       `json:"cloudProvider"`
+	DisplayName                  string                       `json:"displayName"`
+	EnablePrivateLink            *bool                        `json:"enablePrivateLink,omitempty"`
+	EnablePrivateLoadBalancer    *bool                        `json:"enablePrivateLoadBalancer,omitempty"`
+	EnablePublicLoadBalancer     *bool                        `json:"enablePublicLoadBalancer,omitempty"`
+	GcpPscSubnetId               *string                      `json:"gcpPscSubnetId,omitempty"`
+	VpcCidrRange                 *string                      `json:"vpcCidrRange,omitempty"`
+	VpcAvailabilityZoneList      []string                     `json:"vpcAvailabilityZoneList,omitempty"`
+	IsByoVpc                     *bool                        `json:"isByoVpc,omitempty"`
+	ByoVpcId                     *string                      `json:"byoVpcId,omitempty"`
+	ByoVpcPrivateSubnetIds       []string                     `json:"byoVpcPrivateSubnetIds,omitempty"`
+	ByoVpcPodCidrRangeNames      []string                     `json:"byoVpcPodCidrRangeNames,omitempty"`
+	ByoVpcSharedVpcHostProjectId *string                      `json:"byoVpcSharedVpcHostProjectId,omitempty"`
+	AccessModel                  string                       `json:"accessModel,omitempty"`
+	RestrictedFacts              *ByocReportedRestrictedFacts `json:"restrictedFacts,omitempty"`
+	Connector                    *ByocConnector               `json:"connector,omitempty"`
 }
 
 // ByocInfrastructureCreateRequest is the payload for creating a BYOC

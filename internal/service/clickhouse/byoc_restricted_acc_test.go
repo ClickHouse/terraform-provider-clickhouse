@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -78,7 +79,9 @@ func TestAccByocInfrastructureRestricted(t *testing.T) {
 					mock.checkTokensMinted(1),
 					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "access_model", "restricted"),
 					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "state", api.ByocStateAwaitingConnector),
-					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.platform_node_group", "system"),
+					resource.TestCheckNoResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.platform_node_group"),
+					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.image_mode", "direct"),
+					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.availability_zones.#", "3"),
 					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "tags.%", "0"),
 					resource.TestCheckResourceAttr("clickhouse_byoc_enrollment_token.test", "token", "enroll-byoc-mock-1-1"),
 					resource.TestCheckResourceAttr("clickhouse_byoc_enrollment_token.test", "expires_at", "2026-01-01T04:00:00Z"),
@@ -125,12 +128,119 @@ func TestAccByocInfrastructureRestricted(t *testing.T) {
 				),
 			},
 			{
+				Config:      byocRestrictedAccFactsConfig(mock.server.URL, `data_bucket = "ra-data-moved"`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`restricted_facts.data_bucket can't change after create`),
+			},
+			{
+				Config:      byocRestrictedAccFactsConfig(mock.server.URL, `data_bucket = "ra-data"`+"\n    platform_node_group = \"system\""),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`restricted_facts.platform_node_group can't change after create`),
+			},
+			{
 				ResourceName:      "clickhouse_byoc_infrastructure.test",
 				ImportState:       true,
 				ImportStateVerify: true,
+				// The data plane doesn't report these, so an import can't read them.
+				ImportStateVerifyIgnore: byocRestrictedUnreportedFacts,
 			},
 		},
 	})
+}
+
+// TestAccByocInfrastructureRestrictedImportAdoptsFacts imports an
+// infrastructure registered outside Terraform: the import holds only the
+// facts the data plane reports, and the configured rest is adopted in place.
+func TestAccByocInfrastructureRestrictedImportAdoptsFacts(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("acceptance tests skipped unless env 'TF_ACC' is set")
+	}
+
+	mock := newByocMockAPI(t)
+	clusterName, dataBucket, backupBucket, storageRole := "ra-cluster", "ra-data", "ra-backup", "arn:aws:iam::999999999999:role/storage"
+	id := mock.seedRestricted("tf-acc-byoc-ra-renamed", api.ByocReportedRestrictedFacts{
+		ClusterName:    &clusterName,
+		DataBucket:     &dataBucket,
+		BackupBucket:   &backupBucket,
+		StorageRoleArn: &storageRole,
+	})
+	config := byocAccProviderConfig(mock.server.URL) + `
+resource "clickhouse_byoc_infrastructure" "test" {
+  region_id    = "us-east-1"
+  account_id   = "999999999999"
+  display_name = "tf-acc-byoc-ra-renamed"
+  access_model = "restricted"
+
+  restricted_facts = {
+    cluster_name       = "ra-cluster"
+    availability_zones = ["us-east-1a", "us-east-1b", "us-east-1c"]
+    image_mode         = "direct"
+    executor_role_arn  = "arn:aws:iam::999999999999:role/executor"
+    node_role_arns     = ["arn:aws:iam::999999999999:role/node"]
+    data_bucket        = "ra-data"
+    backup_bucket      = "ra-backup"
+    storage_role_arn   = "arn:aws:iam::999999999999:role/storage"
+    enable_monitoring  = false
+  }
+}
+`
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             mock.checkDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config:             config,
+				ResourceName:       "clickhouse_byoc_infrastructure.test",
+				ImportState:        true,
+				ImportStateId:      id,
+				ImportStatePersist: true,
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					if got := states[0].Attributes["restricted_facts.image_mode"]; got != "" {
+						return fmt.Errorf("imported image_mode = %q; want it unset, the data plane doesn't report it", got)
+					}
+					return nil
+				},
+			},
+			{
+				Config: config,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("clickhouse_byoc_infrastructure.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					mock.checkCreateCount(0),
+					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "id", id),
+					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.image_mode", "direct"),
+					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.availability_zones.#", "3"),
+				),
+			},
+			{
+				Config:   config,
+				PlanOnly: true,
+			},
+			{
+				Config:      strings.Replace(config, `cluster_name       = "ra-cluster"`, `cluster_name       = "other-cluster"`, 1),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`restricted_facts.cluster_name can't change after create`),
+			},
+		},
+	})
+}
+
+var byocRestrictedUnreportedFacts = []string{
+	"restricted_facts.availability_zones",
+	"restricted_facts.executor_role_arn",
+	"restricted_facts.node_role_arns",
+	"restricted_facts.image_mode",
+	"restricted_facts.enable_monitoring",
+}
+
+// byocRestrictedAccFactsConfig is the infrastructure of
+// byocRestrictedAccConfig, renamed, with the data bucket line replaced.
+func byocRestrictedAccFactsConfig(apiURL, dataBucket string) string {
+	return strings.Replace(byocRestrictedAccConfig(apiURL, "tf-acc-byoc-ra-renamed"), `data_bucket        = "ra-data"`, dataBucket, 1)
 }
 
 // TestAccByocInfrastructureRestrictedRejectsStandardOnlyAttributes covers the
@@ -317,7 +427,7 @@ data "clickhouse_byoc_infrastructures" "all" {}
 					resource.TestCheckResourceAttr("data.clickhouse_byoc_infrastructure.ra", "cloud_provider", "aws"),
 					resource.TestCheckResourceAttrSet("data.clickhouse_byoc_infrastructure.ra", "state"),
 					resource.TestCheckResourceAttrSet("data.clickhouse_byoc_infrastructure.ra", "restricted_facts.cluster_name"),
-					resource.TestCheckResourceAttrSet("data.clickhouse_byoc_infrastructure.ra", "restricted_facts.image_mode"),
+					resource.TestCheckResourceAttrSet("data.clickhouse_byoc_infrastructure.ra", "restricted_facts.data_bucket"),
 					resource.TestCheckResourceAttr("data.clickhouse_byoc_infrastructure.ra", "tags.%", "0"),
 					resource.TestCheckNoResourceAttr("data.clickhouse_byoc_infrastructure.ra", "customer_authorized_access.enabled"),
 					resource.TestCheckTypeSetElemNestedAttrs("data.clickhouse_byoc_infrastructures.all", "infrastructures.*", map[string]string{

@@ -357,11 +357,10 @@ func TestByocInfrastructureDataSourceReadRestrictedSkipsUnsupportedEndpoints(t *
 			DisplayName:       "ra",
 			EnablePrivateLink: boolPointer(false),
 			AccessModel:       api.ByocAccessModelRestricted,
-			RestrictedFacts: &api.ByocRestrictedFacts{
-				ClusterName:  "ra-cluster",
-				ImageMode:    api.ByocImageModeBundle,
-				DataBucket:   "data",
-				BackupBucket: "backup",
+			RestrictedFacts: &api.ByocReportedRestrictedFacts{
+				ClusterName:  stringPointer("ra-cluster"),
+				DataBucket:   stringPointer("data"),
+				BackupBucket: stringPointer("backup"),
 			},
 			Connector: &api.ByocConnector{
 				Components: []api.ByocConnectorComponent{{Name: "executor", State: "connected"}},
@@ -384,7 +383,11 @@ func TestByocInfrastructureDataSourceReadRestrictedSkipsUnsupportedEndpoints(t *
 		t.Errorf("state = %v; want %s", got.State, api.ByocStateAwaitingConnector)
 	}
 	if got.RestrictedFacts.IsNull() || got.Connector.IsNull() {
-		t.Errorf("restricted_facts = %v, connector = %v; want both set", got.RestrictedFacts, got.Connector)
+		t.Fatalf("restricted_facts = %v, connector = %v; want both set", got.RestrictedFacts, got.Connector)
+	}
+	facts := got.RestrictedFacts.Attributes()
+	if facts["cluster_name"].String() != `"ra-cluster"` || !facts["image_mode"].IsNull() {
+		t.Errorf("restricted_facts = %v; want the reported cluster name and a null image_mode the data plane doesn't report", got.RestrictedFacts)
 	}
 	if got.Tags.IsNull() || len(got.Tags.Elements()) != 0 {
 		t.Errorf("tags = %v; want known empty map", got.Tags)

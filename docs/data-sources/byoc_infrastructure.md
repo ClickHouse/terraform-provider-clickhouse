@@ -87,7 +87,7 @@ output "byoc_state" {
 - `is_byo_vpc` (Boolean) Whether the infrastructure runs inside a customer-managed VPC instead of a ClickHouse-managed one.
 - `private_endpoint_config` (Attributes) Private link endpoint service of the infrastructure. Null unless private link is enabled. (see [below for nested schema](#nestedatt--private_endpoint_config))
 - `region_id` (String) Region the infrastructure is deployed in (e.g. 'us-east-1').
-- `restricted_facts` (Attributes) Registration of the customer-provisioned cluster of a restricted-access infrastructure. Null for standard infrastructures. Optional values left to the API default are null. (see [below for nested schema](#nestedatt--restricted_facts))
+- `restricted_facts` (Attributes) Registration of the customer-provisioned cluster of a restricted-access infrastructure, as the data plane reports it. Null for standard infrastructures. Facts the data plane doesn't report are null; today it reports the cluster name, namespace prefix, buckets and storage role. (see [below for nested schema](#nestedatt--restricted_facts))
 - `state` (String) Provisioning state of the infrastructure (e.g. 'infra-provisioning', 'infra-ready', 'infra-terminating').
 - `tags` (Map of String) Tags applied to the cloud resources of the infrastructure. Empty for restricted-access infrastructures, whose cloud resources ClickHouse does not manage.
 - `vpc_availability_zone_list` (List of String) Availability zones the infrastructure VPC spans.
