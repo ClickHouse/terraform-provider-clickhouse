@@ -139,7 +139,7 @@ func byocRestrictedReplaced(plan, state *models.ByocInfrastructureResourceModel)
 }
 
 // byocCheckRestrictedFactsUnchanged fails a plan that changes the
-// registration: the data plane accepts no change after create, and
+// registration: the API accepts no change after create, and
 // replacing would register the cluster again. A fact the API doesn't report
 // is null after import, so configuring it then adopts the value.
 func byocCheckRestrictedFactsUnchanged(planned, prior types.Object, imported bool, diags *diag.Diagnostics) {
@@ -150,12 +150,12 @@ func byocCheckRestrictedFactsUnchanged(planned, prior types.Object, imported boo
 	}
 	if prior.IsNull() {
 		if !imported {
-			diags.AddAttributeError(factsPath, "restricted_facts can't be added after create", "The registration is set when the infrastructure is created, and the data plane accepts no change to it."+changeHint)
+			diags.AddAttributeError(factsPath, "restricted_facts can't be added after create", "The registration is set when the infrastructure is created, and the API accepts no change to it."+changeHint)
 		}
 		return
 	}
 	if planned.IsNull() {
-		diags.AddAttributeError(factsPath, "restricted_facts can't be removed", "A restricted-access infrastructure keeps its registration, and the data plane accepts no change to it. Restore restricted_facts."+changeHint)
+		diags.AddAttributeError(factsPath, "restricted_facts can't be removed", "A restricted-access infrastructure keeps its registration, and the API accepts no change to it. Restore restricted_facts."+changeHint)
 		return
 	}
 	priorValues := prior.Attributes()
@@ -164,9 +164,9 @@ func byocCheckRestrictedFactsUnchanged(planned, prior types.Object, imported boo
 		if value.IsUnknown() || models.ByocFactValuesEquivalent(value, priorValue) || (imported && priorValue.IsNull()) {
 			continue
 		}
-		detail := fmt.Sprintf("The registration has %s = %s, and the data plane accepts no change to a registration after create. Set it back to the registered value.", name, priorValue)
+		detail := fmt.Sprintf("The registration has %s = %s, and the API accepts no change to a registration after create. Set it back to the registered value.", name, priorValue)
 		if priorValue.IsNull() {
-			detail = fmt.Sprintf("%s was left out when the infrastructure was created, and the data plane accepts no change to a registration after create. Remove it from restricted_facts.", name)
+			detail = fmt.Sprintf("%s was left out when the infrastructure was created, and the API accepts no change to a registration after create. Remove it from restricted_facts: the API applied its default for %s then, so removing it changes nothing.", name, name)
 		}
 		diags.AddAttributeError(factsPath.AtName(name), fmt.Sprintf("restricted_facts.%s can't change after create", name), detail+changeHint)
 	}
@@ -189,7 +189,7 @@ func byocAccessModelSchema() schema.StringAttribute {
 
 func byocRestrictedFactsSchema() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
-		Description: "Restricted access only (AWS only), and required then: registration of the customer-provisioned cluster. The data plane accepts no change after registration, so changing an attribute, or adding or removing the block, fails the plan. The API reports only some of the facts (today the cluster name, namespace prefix, buckets and storage role); the rest keep the value applied with Terraform, and after import they are taken from the configuration.",
+		Description: "Restricted access only (AWS only), and required then: registration of the customer-provisioned cluster. The API accepts no change after registration, so changing an attribute, or adding or removing the block, fails the plan. The API reports only some of the facts (today the cluster name, namespace prefix, buckets and storage role); the rest keep the value applied with Terraform, and after import they are taken from the configuration.",
 		Optional:    true,
 		Attributes: map[string]schema.Attribute{
 			"cluster_name":        byocRequiredFactString("Name of the customer-provisioned EKS cluster."),
