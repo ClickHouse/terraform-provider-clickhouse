@@ -23,6 +23,8 @@ type Client interface {
 	DeleteByocInfrastructure(ctx context.Context, byocId string) error
 	GetByocInfrastructureTags(ctx context.Context, byocId string) (map[string]string, error)
 	GetByocInfrastructurePrivateEndpointConfig(ctx context.Context, byocId string) (*ByocInfrastructurePrivateEndpointConfig, error)
+	GetByocInfrastructureCustomerAuthorizedAccess(ctx context.Context, byocId string) (*ByocInfrastructureCustomerAuthorizedAccess, error)
+	UpdateByocInfrastructureCustomerAuthorizedAccess(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest) (*ByocInfrastructureCustomerAuthorizedAccess, error)
 	WaitForByocInfrastructureState(ctx context.Context, byocId string, stateChecker func(string) bool, maxWaitSeconds int) error
 	GetOrgPrivateEndpointConfig(ctx context.Context, cloudProvider string, region string) (*OrgPrivateEndpointConfig, error)
 	CreateService(ctx context.Context, s Service) (*Service, string, error)
@@ -35,6 +37,13 @@ type Client interface {
 	GetUpgradeWindow(ctx context.Context, serviceId string) (*UpgradeWindow, error)
 	UpdateUpgradeWindow(ctx context.Context, serviceId string, u UpgradeWindowUpdate) (*UpgradeWindow, error)
 	DeleteUpgradeWindow(ctx context.Context, serviceId string) error
+	ListServiceClickhouseSettings(ctx context.Context, serviceId string) (map[string]string, error)
+	UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any) (*ServiceClickhouseSettingsUpdateResult, error)
+	DeleteServiceClickhouseSetting(ctx context.Context, serviceId string, settingName string) error
+	GetJWTProvider(ctx context.Context, serviceID, name string) (*JWTProvider, error)
+	CreateJWTProvider(ctx context.Context, serviceID string, provider JWTProvider) (*JWTProvider, error)
+	UpdateJWTProvider(ctx context.Context, serviceID, name string, update JWTProviderUpdate) (*JWTProvider, error)
+	DeleteJWTProvider(ctx context.Context, serviceID, name string) error
 	UpdateServicePassword(ctx context.Context, serviceId string, u ServicePasswordUpdate) (*ServicePasswordUpdateResult, error)
 	DeleteService(ctx context.Context, serviceId string) (*Service, error)
 	GetOrganization(ctx context.Context) (*OrgResult, error)
@@ -45,6 +54,8 @@ type Client interface {
 	UpdateBackupConfiguration(ctx context.Context, serviceId string, b BackupConfiguration) (*BackupConfiguration, error)
 	GetSnapshotConfiguration(ctx context.Context, serviceId string) (*SnapshotConfiguration, error)
 	UpdateSnapshotConfiguration(ctx context.Context, serviceId string, s SnapshotConfiguration) (*SnapshotConfiguration, error)
+	GetReplicaAwareRouting(ctx context.Context, serviceId string) (*ReplicaAwareRouting, error)
+	UpdateReplicaAwareRouting(ctx context.Context, serviceId string, routing ReplicaAwareRouting) (*ReplicaAwareRouting, error)
 	RotateTDEKey(ctx context.Context, serviceId string, keyId string) error
 
 	CreateUDFUploadSession(ctx context.Context) (*UDFUploadSession, error)
@@ -102,6 +113,10 @@ type Client interface {
 	ListMembers(ctx context.Context) ([]Member, error)
 	GetMember(ctx context.Context, userID string) (*Member, error)
 
+	ListMemberNotificationSettings(ctx context.Context, userID string) ([]NotificationSetting, error)
+	UpdateMemberNotificationSettings(ctx context.Context, userID string, rules []NotificationSettingRule) ([]NotificationSetting, error)
+	ListNotificationTypes(ctx context.Context) ([]NotificationType, error)
+
 	ListRoles(ctx context.Context) ([]RBACRole, error)
 	GetRole(ctx context.Context, roleId string) (*RBACRole, error)
 	CreateRole(ctx context.Context, req RoleCreateRequest) (*RBACRole, error)
@@ -121,4 +136,9 @@ type Client interface {
 	GetPostgresConfig(ctx context.Context, postgresId string) (*PostgresConfig, error)
 	ReplacePostgresConfig(ctx context.Context, postgresId string, body PostgresConfig) (*PostgresConfigUpdateResponse, error)
 	GetPostgresCaCertificates(ctx context.Context, postgresId string) ([]byte, error)
+	GetPostgresPrivateEndpoint(ctx context.Context, postgresId string) (*PostgresPrivateEndpoint, error)
+	CreatePostgresPrivateEndpoint(ctx context.Context, postgresId string) (*PostgresPrivateEndpoint, error)
+	UpdatePostgresPrivateEndpoint(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) (*PostgresPrivateEndpoint, error)
+	DeletePostgresPrivateEndpoint(ctx context.Context, postgresId string) error
+	WaitForPostgresPrivateEndpoint(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int) error
 }

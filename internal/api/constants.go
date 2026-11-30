@@ -19,10 +19,14 @@ const (
 	serviceStateCommandAwake = "awake"
 
 	ResponseHeaderRateLimitReset = "X-RateLimit-Reset"
+	ResponseHeaderRetryAfter     = "Retry-After"
 
 	ComplianceTypeHIPAA = "hipaa"
 	ComplianceTypePCI   = "pci"
 
 	AutoscalingModeVertical   = "vertical"
 	AutoscalingModeHorizontal = "horizontal"
+
+	// ProfileGen2 is the instance profile of a service on Gen 2 hardware.
+	ProfileGen2 = "v2-default"
 )

@@ -395,6 +395,7 @@ type ClickPipePostgresSettingsModel struct {
 	ReplicationMode                types.String `tfsdk:"replication_mode"`
 	ReplicationSlotName            types.String `tfsdk:"replication_slot_name"`
 	AllowNullableColumns           types.Bool   `tfsdk:"allow_nullable_columns"`
+	UseJsonNativeFormat            types.Bool   `tfsdk:"use_json_native_format"`
 	InitialLoadParallelism         types.Int64  `tfsdk:"initial_load_parallelism"`
 	SnapshotNumRowsPerPartition    types.Int64  `tfsdk:"snapshot_num_rows_per_partition"`
 	SnapshotNumberOfParallelTables types.Int64  `tfsdk:"snapshot_number_of_parallel_tables"`
@@ -411,6 +412,7 @@ func (m ClickPipePostgresSettingsModel) ObjectType() types.ObjectType {
 			"replication_mode":                   types.StringType,
 			"replication_slot_name":              types.StringType,
 			"allow_nullable_columns":             types.BoolType,
+			"use_json_native_format":             types.BoolType,
 			"initial_load_parallelism":           types.Int64Type,
 			"snapshot_num_rows_per_partition":    types.Int64Type,
 			"snapshot_number_of_parallel_tables": types.Int64Type,
@@ -428,6 +430,7 @@ func (m ClickPipePostgresSettingsModel) ObjectValue() types.Object {
 		"replication_mode":                   m.ReplicationMode,
 		"replication_slot_name":              m.ReplicationSlotName,
 		"allow_nullable_columns":             m.AllowNullableColumns,
+		"use_json_native_format":             m.UseJsonNativeFormat,
 		"initial_load_parallelism":           m.InitialLoadParallelism,
 		"snapshot_num_rows_per_partition":    m.SnapshotNumRowsPerPartition,
 		"snapshot_number_of_parallel_tables": m.SnapshotNumberOfParallelTables,
@@ -750,6 +753,7 @@ type ClickPipeMySQLSettingsModel struct {
 	ReplicationMechanism           types.String `tfsdk:"replication_mechanism"`
 	UseCompression                 types.Bool   `tfsdk:"use_compression"`
 	AllowNullableColumns           types.Bool   `tfsdk:"allow_nullable_columns"`
+	UseJsonNativeFormat            types.Bool   `tfsdk:"use_json_native_format"`
 	InitialLoadParallelism         types.Int64  `tfsdk:"initial_load_parallelism"`
 	SnapshotNumRowsPerPartition    types.Int64  `tfsdk:"snapshot_num_rows_per_partition"`
 	SnapshotNumberOfParallelTables types.Int64  `tfsdk:"snapshot_number_of_parallel_tables"`
@@ -765,6 +769,7 @@ func (m ClickPipeMySQLSettingsModel) ObjectType() types.ObjectType {
 			"replication_mechanism":              types.StringType,
 			"use_compression":                    types.BoolType,
 			"allow_nullable_columns":             types.BoolType,
+			"use_json_native_format":             types.BoolType,
 			"initial_load_parallelism":           types.Int64Type,
 			"snapshot_num_rows_per_partition":    types.Int64Type,
 			"snapshot_number_of_parallel_tables": types.Int64Type,
@@ -781,6 +786,7 @@ func (m ClickPipeMySQLSettingsModel) ObjectValue() types.Object {
 		"replication_mechanism":              m.ReplicationMechanism,
 		"use_compression":                    m.UseCompression,
 		"allow_nullable_columns":             m.AllowNullableColumns,
+		"use_json_native_format":             m.UseJsonNativeFormat,
 		"initial_load_parallelism":           m.InitialLoadParallelism,
 		"snapshot_num_rows_per_partition":    m.SnapshotNumRowsPerPartition,
 		"snapshot_number_of_parallel_tables": m.SnapshotNumberOfParallelTables,
@@ -931,30 +937,90 @@ func (m ClickPipeMongoDBSettingsModel) ObjectValue() types.Object {
 	})
 }
 
+type ClickPipeMongoDBColumnModel struct {
+	Name types.String `tfsdk:"name"`
+	Type types.String `tfsdk:"type"`
+}
+
+func (m ClickPipeMongoDBColumnModel) ObjectType() types.ObjectType {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+			"type": types.StringType,
+		},
+	}
+}
+
+func (m ClickPipeMongoDBColumnModel) ObjectValue() types.Object {
+	return types.ObjectValueMust(m.ObjectType().AttrTypes, map[string]attr.Value{
+		"name": m.Name,
+		"type": m.Type,
+	})
+}
+
+// ClickPipeMongoDBStructuredIngestionModel maps to structuredIngestion in the API.
+// Its presence on a table mapping enables structured ingestion.
+type ClickPipeMongoDBStructuredIngestionModel struct {
+	DropUnexpectedValues types.Bool   `tfsdk:"drop_unexpected_values"`
+	Columns              types.List   `tfsdk:"columns"`
+	ExcludedColumns      types.Set    `tfsdk:"excluded_columns"`
+	SortingKeys          types.List   `tfsdk:"sorting_keys"`
+	PartitionByExpr      types.String `tfsdk:"partition_by_expr"`
+}
+
+func (m ClickPipeMongoDBStructuredIngestionModel) ObjectType() types.ObjectType {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"drop_unexpected_values": types.BoolType,
+			"columns":                types.ListType{ElemType: ClickPipeMongoDBColumnModel{}.ObjectType()},
+			"excluded_columns":       types.SetType{ElemType: types.StringType},
+			"sorting_keys":           types.ListType{ElemType: types.StringType},
+			"partition_by_expr":      types.StringType,
+		},
+	}
+}
+
+func (m ClickPipeMongoDBStructuredIngestionModel) ObjectValue() types.Object {
+	return types.ObjectValueMust(m.ObjectType().AttrTypes, map[string]attr.Value{
+		"drop_unexpected_values": m.DropUnexpectedValues,
+		"columns":                m.Columns,
+		"excluded_columns":       m.ExcludedColumns,
+		"sorting_keys":           m.SortingKeys,
+		"partition_by_expr":      m.PartitionByExpr,
+	})
+}
+
 type ClickPipeMongoDBTableMappingModel struct {
 	SourceDatabaseName types.String `tfsdk:"source_database_name"`
 	SourceCollection   types.String `tfsdk:"source_collection"`
 	TargetTable        types.String `tfsdk:"target_table"`
 	TableEngine        types.String `tfsdk:"table_engine"`
+	// PersistDeletedDocuments maps to mongoConfig.persistDeletedDocuments in the API.
+	PersistDeletedDocuments types.Bool   `tfsdk:"persist_deleted_documents"`
+	StructuredIngestion     types.Object `tfsdk:"structured_ingestion"`
 }
 
 func (m ClickPipeMongoDBTableMappingModel) ObjectType() types.ObjectType {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"source_database_name": types.StringType,
-			"source_collection":    types.StringType,
-			"target_table":         types.StringType,
-			"table_engine":         types.StringType,
+			"source_database_name":      types.StringType,
+			"source_collection":         types.StringType,
+			"target_table":              types.StringType,
+			"table_engine":              types.StringType,
+			"persist_deleted_documents": types.BoolType,
+			"structured_ingestion":      ClickPipeMongoDBStructuredIngestionModel{}.ObjectType(),
 		},
 	}
 }
 
 func (m ClickPipeMongoDBTableMappingModel) ObjectValue() types.Object {
 	return types.ObjectValueMust(m.ObjectType().AttrTypes, map[string]attr.Value{
-		"source_database_name": m.SourceDatabaseName,
-		"source_collection":    m.SourceCollection,
-		"target_table":         m.TargetTable,
-		"table_engine":         m.TableEngine,
+		"source_database_name":      m.SourceDatabaseName,
+		"source_collection":         m.SourceCollection,
+		"target_table":              m.TargetTable,
+		"table_engine":              m.TableEngine,
+		"persist_deleted_documents": m.PersistDeletedDocuments,
+		"structured_ingestion":      m.StructuredIngestion,
 	})
 }
 

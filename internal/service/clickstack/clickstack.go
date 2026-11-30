@@ -16,7 +16,7 @@ func (servicePackage) Meta() service.Metadata {
 		Name:      "clickstack",
 		HumanName: "ClickStack",
 		Owner:     "@ClickHouse/clickstack",
-		Stability: service.StabilityBeta,
+		Stability: service.StabilityStable,
 	}
 }
 
@@ -31,6 +31,7 @@ func (servicePackage) Resources() []func() upstreamresource.Resource {
 		NewWebhookResource,
 		NewSavedSearchResource,
 		NewAlertResource,
+		NewAppResource,
 	}
 }
 
@@ -38,5 +39,6 @@ func (servicePackage) DataSources() []func() upstreamdatasource.DataSource {
 	return []func() upstreamdatasource.DataSource{
 		NewDashboardDataSource,
 		NewRoleDataSource,
+		NewSourceDataSource,
 	}
 }

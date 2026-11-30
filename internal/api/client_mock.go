@@ -54,12 +54,26 @@ type ClientMock struct {
 	beforeCreateClickPipeCounter uint64
 	CreateClickPipeMock          mClientMockCreateClickPipe
 
+	funcCreateJWTProvider          func(ctx context.Context, serviceID string, provider JWTProvider) (jp1 *JWTProvider, err error)
+	funcCreateJWTProviderOrigin    string
+	inspectFuncCreateJWTProvider   func(ctx context.Context, serviceID string, provider JWTProvider)
+	afterCreateJWTProviderCounter  uint64
+	beforeCreateJWTProviderCounter uint64
+	CreateJWTProviderMock          mClientMockCreateJWTProvider
+
 	funcCreatePostgres          func(ctx context.Context, body PostgresCreate) (pp1 *Postgres, s1 string, err error)
 	funcCreatePostgresOrigin    string
 	inspectFuncCreatePostgres   func(ctx context.Context, body PostgresCreate)
 	afterCreatePostgresCounter  uint64
 	beforeCreatePostgresCounter uint64
 	CreatePostgresMock          mClientMockCreatePostgres
+
+	funcCreatePostgresPrivateEndpoint          func(ctx context.Context, postgresId string) (pp1 *PostgresPrivateEndpoint, err error)
+	funcCreatePostgresPrivateEndpointOrigin    string
+	inspectFuncCreatePostgresPrivateEndpoint   func(ctx context.Context, postgresId string)
+	afterCreatePostgresPrivateEndpointCounter  uint64
+	beforeCreatePostgresPrivateEndpointCounter uint64
+	CreatePostgresPrivateEndpointMock          mClientMockCreatePostgresPrivateEndpoint
 
 	funcCreatePostgresReadReplica          func(ctx context.Context, sourceId string, body PostgresReadReplicaRequest) (pp1 *Postgres, err error)
 	funcCreatePostgresReadReplicaOrigin    string
@@ -159,12 +173,26 @@ type ClientMock struct {
 	beforeDeleteClickPipeCounter uint64
 	DeleteClickPipeMock          mClientMockDeleteClickPipe
 
+	funcDeleteJWTProvider          func(ctx context.Context, serviceID string, name string) (err error)
+	funcDeleteJWTProviderOrigin    string
+	inspectFuncDeleteJWTProvider   func(ctx context.Context, serviceID string, name string)
+	afterDeleteJWTProviderCounter  uint64
+	beforeDeleteJWTProviderCounter uint64
+	DeleteJWTProviderMock          mClientMockDeleteJWTProvider
+
 	funcDeletePostgres          func(ctx context.Context, postgresId string) (err error)
 	funcDeletePostgresOrigin    string
 	inspectFuncDeletePostgres   func(ctx context.Context, postgresId string)
 	afterDeletePostgresCounter  uint64
 	beforeDeletePostgresCounter uint64
 	DeletePostgresMock          mClientMockDeletePostgres
+
+	funcDeletePostgresPrivateEndpoint          func(ctx context.Context, postgresId string) (err error)
+	funcDeletePostgresPrivateEndpointOrigin    string
+	inspectFuncDeletePostgresPrivateEndpoint   func(ctx context.Context, postgresId string)
+	afterDeletePostgresPrivateEndpointCounter  uint64
+	beforeDeletePostgresPrivateEndpointCounter uint64
+	DeletePostgresPrivateEndpointMock          mClientMockDeletePostgresPrivateEndpoint
 
 	funcDeleteQueryAPIEndpoint          func(ctx context.Context, serviceID string, endpointID string) (err error)
 	funcDeleteQueryAPIEndpointOrigin    string
@@ -222,6 +250,13 @@ type ClientMock struct {
 	beforeDeleteServiceCounter uint64
 	DeleteServiceMock          mClientMockDeleteService
 
+	funcDeleteServiceClickhouseSetting          func(ctx context.Context, serviceId string, settingName string) (err error)
+	funcDeleteServiceClickhouseSettingOrigin    string
+	inspectFuncDeleteServiceClickhouseSetting   func(ctx context.Context, serviceId string, settingName string)
+	afterDeleteServiceClickhouseSettingCounter  uint64
+	beforeDeleteServiceClickhouseSettingCounter uint64
+	DeleteServiceClickhouseSettingMock          mClientMockDeleteServiceClickhouseSetting
+
 	funcDeleteUDF          func(ctx context.Context, functionName string) (err error)
 	funcDeleteUDFOrigin    string
 	inspectFuncDeleteUDF   func(ctx context.Context, functionName string)
@@ -271,6 +306,13 @@ type ClientMock struct {
 	beforeGetByocInfrastructureCounter uint64
 	GetByocInfrastructureMock          mClientMockGetByocInfrastructure
 
+	funcGetByocInfrastructureCustomerAuthorizedAccess          func(ctx context.Context, byocId string) (bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error)
+	funcGetByocInfrastructureCustomerAuthorizedAccessOrigin    string
+	inspectFuncGetByocInfrastructureCustomerAuthorizedAccess   func(ctx context.Context, byocId string)
+	afterGetByocInfrastructureCustomerAuthorizedAccessCounter  uint64
+	beforeGetByocInfrastructureCustomerAuthorizedAccessCounter uint64
+	GetByocInfrastructureCustomerAuthorizedAccessMock          mClientMockGetByocInfrastructureCustomerAuthorizedAccess
+
 	funcGetByocInfrastructurePrivateEndpointConfig          func(ctx context.Context, byocId string) (bp1 *ByocInfrastructurePrivateEndpointConfig, err error)
 	funcGetByocInfrastructurePrivateEndpointConfigOrigin    string
 	inspectFuncGetByocInfrastructurePrivateEndpointConfig   func(ctx context.Context, byocId string)
@@ -312,6 +354,13 @@ type ClientMock struct {
 	afterGetClickPipesServiceContextCounter  uint64
 	beforeGetClickPipesServiceContextCounter uint64
 	GetClickPipesServiceContextMock          mClientMockGetClickPipesServiceContext
+
+	funcGetJWTProvider          func(ctx context.Context, serviceID string, name string) (jp1 *JWTProvider, err error)
+	funcGetJWTProviderOrigin    string
+	inspectFuncGetJWTProvider   func(ctx context.Context, serviceID string, name string)
+	afterGetJWTProviderCounter  uint64
+	beforeGetJWTProviderCounter uint64
+	GetJWTProviderMock          mClientMockGetJWTProvider
 
 	funcGetMember          func(ctx context.Context, userID string) (mp1 *Member, err error)
 	funcGetMemberOrigin    string
@@ -362,6 +411,13 @@ type ClientMock struct {
 	beforeGetPostgresConfigCounter uint64
 	GetPostgresConfigMock          mClientMockGetPostgresConfig
 
+	funcGetPostgresPrivateEndpoint          func(ctx context.Context, postgresId string) (pp1 *PostgresPrivateEndpoint, err error)
+	funcGetPostgresPrivateEndpointOrigin    string
+	inspectFuncGetPostgresPrivateEndpoint   func(ctx context.Context, postgresId string)
+	afterGetPostgresPrivateEndpointCounter  uint64
+	beforeGetPostgresPrivateEndpointCounter uint64
+	GetPostgresPrivateEndpointMock          mClientMockGetPostgresPrivateEndpoint
+
 	funcGetQueryAPIEndpoint          func(ctx context.Context, serviceID string, endpointID string) (qp1 *QueryAPIEndpoint, err error)
 	funcGetQueryAPIEndpointOrigin    string
 	inspectFuncGetQueryAPIEndpoint   func(ctx context.Context, serviceID string, endpointID string)
@@ -375,6 +431,13 @@ type ClientMock struct {
 	afterGetQueryEndpointCounter  uint64
 	beforeGetQueryEndpointCounter uint64
 	GetQueryEndpointMock          mClientMockGetQueryEndpoint
+
+	funcGetReplicaAwareRouting          func(ctx context.Context, serviceId string) (rp1 *ReplicaAwareRouting, err error)
+	funcGetReplicaAwareRoutingOrigin    string
+	inspectFuncGetReplicaAwareRouting   func(ctx context.Context, serviceId string)
+	afterGetReplicaAwareRoutingCounter  uint64
+	beforeGetReplicaAwareRoutingCounter uint64
+	GetReplicaAwareRoutingMock          mClientMockGetReplicaAwareRouting
 
 	funcGetReversePrivateEndpoint          func(ctx context.Context, serviceId string, reversePrivateEndpointId string) (rp1 *ReversePrivateEndpoint, err error)
 	funcGetReversePrivateEndpointOrigin    string
@@ -467,12 +530,26 @@ type ClientMock struct {
 	beforeGetUpgradeWindowCounter uint64
 	GetUpgradeWindowMock          mClientMockGetUpgradeWindow
 
+	funcListMemberNotificationSettings          func(ctx context.Context, userID string) (na1 []NotificationSetting, err error)
+	funcListMemberNotificationSettingsOrigin    string
+	inspectFuncListMemberNotificationSettings   func(ctx context.Context, userID string)
+	afterListMemberNotificationSettingsCounter  uint64
+	beforeListMemberNotificationSettingsCounter uint64
+	ListMemberNotificationSettingsMock          mClientMockListMemberNotificationSettings
+
 	funcListMembers          func(ctx context.Context) (ma1 []Member, err error)
 	funcListMembersOrigin    string
 	inspectFuncListMembers   func(ctx context.Context)
 	afterListMembersCounter  uint64
 	beforeListMembersCounter uint64
 	ListMembersMock          mClientMockListMembers
+
+	funcListNotificationTypes          func(ctx context.Context) (na1 []NotificationType, err error)
+	funcListNotificationTypesOrigin    string
+	inspectFuncListNotificationTypes   func(ctx context.Context)
+	afterListNotificationTypesCounter  uint64
+	beforeListNotificationTypesCounter uint64
+	ListNotificationTypesMock          mClientMockListNotificationTypes
 
 	funcListPostgres          func(ctx context.Context) (pa1 []PostgresListItem, err error)
 	funcListPostgresOrigin    string
@@ -501,6 +578,13 @@ type ClientMock struct {
 	afterListSSHKeysCounter  uint64
 	beforeListSSHKeysCounter uint64
 	ListSSHKeysMock          mClientMockListSSHKeys
+
+	funcListServiceClickhouseSettings          func(ctx context.Context, serviceId string) (m1 map[string]string, err error)
+	funcListServiceClickhouseSettingsOrigin    string
+	inspectFuncListServiceClickhouseSettings   func(ctx context.Context, serviceId string)
+	afterListServiceClickhouseSettingsCounter  uint64
+	beforeListServiceClickhouseSettingsCounter uint64
+	ListServiceClickhouseSettingsMock          mClientMockListServiceClickhouseSettings
 
 	funcListServiceProfiles          func(ctx context.Context, regionId string, byocId string) (sa1 []ServiceProfile, err error)
 	funcListServiceProfilesOrigin    string
@@ -572,6 +656,13 @@ type ClientMock struct {
 	beforeUpdateByocInfrastructureCounter uint64
 	UpdateByocInfrastructureMock          mClientMockUpdateByocInfrastructure
 
+	funcUpdateByocInfrastructureCustomerAuthorizedAccess          func(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest) (bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error)
+	funcUpdateByocInfrastructureCustomerAuthorizedAccessOrigin    string
+	inspectFuncUpdateByocInfrastructureCustomerAuthorizedAccess   func(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest)
+	afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter  uint64
+	beforeUpdateByocInfrastructureCustomerAuthorizedAccessCounter uint64
+	UpdateByocInfrastructureCustomerAuthorizedAccessMock          mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess
+
 	funcUpdateClickPipe          func(ctx context.Context, serviceId string, clickPipeId string, request ClickPipeUpdate) (cp1 *ClickPipe, err error)
 	funcUpdateClickPipeOrigin    string
 	inspectFuncUpdateClickPipe   func(ctx context.Context, serviceId string, clickPipeId string, request ClickPipeUpdate)
@@ -592,6 +683,20 @@ type ClientMock struct {
 	afterUpdateClickPipeSettingsCounter  uint64
 	beforeUpdateClickPipeSettingsCounter uint64
 	UpdateClickPipeSettingsMock          mClientMockUpdateClickPipeSettings
+
+	funcUpdateJWTProvider          func(ctx context.Context, serviceID string, name string, update JWTProviderUpdate) (jp1 *JWTProvider, err error)
+	funcUpdateJWTProviderOrigin    string
+	inspectFuncUpdateJWTProvider   func(ctx context.Context, serviceID string, name string, update JWTProviderUpdate)
+	afterUpdateJWTProviderCounter  uint64
+	beforeUpdateJWTProviderCounter uint64
+	UpdateJWTProviderMock          mClientMockUpdateJWTProvider
+
+	funcUpdateMemberNotificationSettings          func(ctx context.Context, userID string, rules []NotificationSettingRule) (na1 []NotificationSetting, err error)
+	funcUpdateMemberNotificationSettingsOrigin    string
+	inspectFuncUpdateMemberNotificationSettings   func(ctx context.Context, userID string, rules []NotificationSettingRule)
+	afterUpdateMemberNotificationSettingsCounter  uint64
+	beforeUpdateMemberNotificationSettingsCounter uint64
+	UpdateMemberNotificationSettingsMock          mClientMockUpdateMemberNotificationSettings
 
 	funcUpdateOrganization          func(ctx context.Context, orgUpdate OrganizationUpdate) (op1 *OrgResult, err error)
 	funcUpdateOrganizationOrigin    string
@@ -614,12 +719,26 @@ type ClientMock struct {
 	beforeUpdatePostgresCounter uint64
 	UpdatePostgresMock          mClientMockUpdatePostgres
 
+	funcUpdatePostgresPrivateEndpoint          func(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) (pp1 *PostgresPrivateEndpoint, err error)
+	funcUpdatePostgresPrivateEndpointOrigin    string
+	inspectFuncUpdatePostgresPrivateEndpoint   func(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate)
+	afterUpdatePostgresPrivateEndpointCounter  uint64
+	beforeUpdatePostgresPrivateEndpointCounter uint64
+	UpdatePostgresPrivateEndpointMock          mClientMockUpdatePostgresPrivateEndpoint
+
 	funcUpdateQueryAPIEndpoint          func(ctx context.Context, serviceID string, endpointID string, endpoint QueryAPIEndpointRequest) (qp1 *QueryAPIEndpoint, err error)
 	funcUpdateQueryAPIEndpointOrigin    string
 	inspectFuncUpdateQueryAPIEndpoint   func(ctx context.Context, serviceID string, endpointID string, endpoint QueryAPIEndpointRequest)
 	afterUpdateQueryAPIEndpointCounter  uint64
 	beforeUpdateQueryAPIEndpointCounter uint64
 	UpdateQueryAPIEndpointMock          mClientMockUpdateQueryAPIEndpoint
+
+	funcUpdateReplicaAwareRouting          func(ctx context.Context, serviceId string, routing ReplicaAwareRouting) (rp1 *ReplicaAwareRouting, err error)
+	funcUpdateReplicaAwareRoutingOrigin    string
+	inspectFuncUpdateReplicaAwareRouting   func(ctx context.Context, serviceId string, routing ReplicaAwareRouting)
+	afterUpdateReplicaAwareRoutingCounter  uint64
+	beforeUpdateReplicaAwareRoutingCounter uint64
+	UpdateReplicaAwareRoutingMock          mClientMockUpdateReplicaAwareRouting
 
 	funcUpdateReplicaScaling          func(ctx context.Context, serviceId string, s ReplicaScalingUpdate) (sp1 *Service, err error)
 	funcUpdateReplicaScalingOrigin    string
@@ -655,6 +774,13 @@ type ClientMock struct {
 	afterUpdateServiceCounter  uint64
 	beforeUpdateServiceCounter uint64
 	UpdateServiceMock          mClientMockUpdateService
+
+	funcUpdateServiceClickhouseSettings          func(ctx context.Context, serviceId string, settings map[string]any) (sp1 *ServiceClickhouseSettingsUpdateResult, err error)
+	funcUpdateServiceClickhouseSettingsOrigin    string
+	inspectFuncUpdateServiceClickhouseSettings   func(ctx context.Context, serviceId string, settings map[string]any)
+	afterUpdateServiceClickhouseSettingsCounter  uint64
+	beforeUpdateServiceClickhouseSettingsCounter uint64
+	UpdateServiceClickhouseSettingsMock          mClientMockUpdateServiceClickhouseSettings
 
 	funcUpdateServicePassword          func(ctx context.Context, serviceId string, u ServicePasswordUpdate) (sp1 *ServicePasswordUpdateResult, err error)
 	funcUpdateServicePasswordOrigin    string
@@ -733,6 +859,13 @@ type ClientMock struct {
 	beforeWaitForPostgresMatchCounter uint64
 	WaitForPostgresMatchMock          mClientMockWaitForPostgresMatch
 
+	funcWaitForPostgresPrivateEndpoint          func(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int) (err error)
+	funcWaitForPostgresPrivateEndpointOrigin    string
+	inspectFuncWaitForPostgresPrivateEndpoint   func(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int)
+	afterWaitForPostgresPrivateEndpointCounter  uint64
+	beforeWaitForPostgresPrivateEndpointCounter uint64
+	WaitForPostgresPrivateEndpointMock          mClientMockWaitForPostgresPrivateEndpoint
+
 	funcWaitForPostgresState          func(ctx context.Context, postgresId string, stateChecker func(string) bool, maxWaitSeconds int) (err error)
 	funcWaitForPostgresStateOrigin    string
 	inspectFuncWaitForPostgresState   func(ctx context.Context, postgresId string, stateChecker func(string) bool, maxWaitSeconds int)
@@ -785,8 +918,14 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.CreateClickPipeMock = mClientMockCreateClickPipe{mock: m}
 	m.CreateClickPipeMock.callArgs = []*ClientMockCreateClickPipeParams{}
 
+	m.CreateJWTProviderMock = mClientMockCreateJWTProvider{mock: m}
+	m.CreateJWTProviderMock.callArgs = []*ClientMockCreateJWTProviderParams{}
+
 	m.CreatePostgresMock = mClientMockCreatePostgres{mock: m}
 	m.CreatePostgresMock.callArgs = []*ClientMockCreatePostgresParams{}
+
+	m.CreatePostgresPrivateEndpointMock = mClientMockCreatePostgresPrivateEndpoint{mock: m}
+	m.CreatePostgresPrivateEndpointMock.callArgs = []*ClientMockCreatePostgresPrivateEndpointParams{}
 
 	m.CreatePostgresReadReplicaMock = mClientMockCreatePostgresReadReplica{mock: m}
 	m.CreatePostgresReadReplicaMock.callArgs = []*ClientMockCreatePostgresReadReplicaParams{}
@@ -830,8 +969,14 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.DeleteClickPipeMock = mClientMockDeleteClickPipe{mock: m}
 	m.DeleteClickPipeMock.callArgs = []*ClientMockDeleteClickPipeParams{}
 
+	m.DeleteJWTProviderMock = mClientMockDeleteJWTProvider{mock: m}
+	m.DeleteJWTProviderMock.callArgs = []*ClientMockDeleteJWTProviderParams{}
+
 	m.DeletePostgresMock = mClientMockDeletePostgres{mock: m}
 	m.DeletePostgresMock.callArgs = []*ClientMockDeletePostgresParams{}
+
+	m.DeletePostgresPrivateEndpointMock = mClientMockDeletePostgresPrivateEndpoint{mock: m}
+	m.DeletePostgresPrivateEndpointMock.callArgs = []*ClientMockDeletePostgresPrivateEndpointParams{}
 
 	m.DeleteQueryAPIEndpointMock = mClientMockDeleteQueryAPIEndpoint{mock: m}
 	m.DeleteQueryAPIEndpointMock.callArgs = []*ClientMockDeleteQueryAPIEndpointParams{}
@@ -857,6 +1002,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.DeleteServiceMock = mClientMockDeleteService{mock: m}
 	m.DeleteServiceMock.callArgs = []*ClientMockDeleteServiceParams{}
 
+	m.DeleteServiceClickhouseSettingMock = mClientMockDeleteServiceClickhouseSetting{mock: m}
+	m.DeleteServiceClickhouseSettingMock.callArgs = []*ClientMockDeleteServiceClickhouseSettingParams{}
+
 	m.DeleteUDFMock = mClientMockDeleteUDF{mock: m}
 	m.DeleteUDFMock.callArgs = []*ClientMockDeleteUDFParams{}
 
@@ -878,6 +1026,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.GetByocInfrastructureMock = mClientMockGetByocInfrastructure{mock: m}
 	m.GetByocInfrastructureMock.callArgs = []*ClientMockGetByocInfrastructureParams{}
 
+	m.GetByocInfrastructureCustomerAuthorizedAccessMock = mClientMockGetByocInfrastructureCustomerAuthorizedAccess{mock: m}
+	m.GetByocInfrastructureCustomerAuthorizedAccessMock.callArgs = []*ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams{}
+
 	m.GetByocInfrastructurePrivateEndpointConfigMock = mClientMockGetByocInfrastructurePrivateEndpointConfig{mock: m}
 	m.GetByocInfrastructurePrivateEndpointConfigMock.callArgs = []*ClientMockGetByocInfrastructurePrivateEndpointConfigParams{}
 
@@ -895,6 +1046,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.GetClickPipesServiceContextMock = mClientMockGetClickPipesServiceContext{mock: m}
 	m.GetClickPipesServiceContextMock.callArgs = []*ClientMockGetClickPipesServiceContextParams{}
+
+	m.GetJWTProviderMock = mClientMockGetJWTProvider{mock: m}
+	m.GetJWTProviderMock.callArgs = []*ClientMockGetJWTProviderParams{}
 
 	m.GetMemberMock = mClientMockGetMember{mock: m}
 	m.GetMemberMock.callArgs = []*ClientMockGetMemberParams{}
@@ -917,11 +1071,17 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.GetPostgresConfigMock = mClientMockGetPostgresConfig{mock: m}
 	m.GetPostgresConfigMock.callArgs = []*ClientMockGetPostgresConfigParams{}
 
+	m.GetPostgresPrivateEndpointMock = mClientMockGetPostgresPrivateEndpoint{mock: m}
+	m.GetPostgresPrivateEndpointMock.callArgs = []*ClientMockGetPostgresPrivateEndpointParams{}
+
 	m.GetQueryAPIEndpointMock = mClientMockGetQueryAPIEndpoint{mock: m}
 	m.GetQueryAPIEndpointMock.callArgs = []*ClientMockGetQueryAPIEndpointParams{}
 
 	m.GetQueryEndpointMock = mClientMockGetQueryEndpoint{mock: m}
 	m.GetQueryEndpointMock.callArgs = []*ClientMockGetQueryEndpointParams{}
+
+	m.GetReplicaAwareRoutingMock = mClientMockGetReplicaAwareRouting{mock: m}
+	m.GetReplicaAwareRoutingMock.callArgs = []*ClientMockGetReplicaAwareRoutingParams{}
 
 	m.GetReversePrivateEndpointMock = mClientMockGetReversePrivateEndpoint{mock: m}
 	m.GetReversePrivateEndpointMock.callArgs = []*ClientMockGetReversePrivateEndpointParams{}
@@ -962,8 +1122,14 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.GetUpgradeWindowMock = mClientMockGetUpgradeWindow{mock: m}
 	m.GetUpgradeWindowMock.callArgs = []*ClientMockGetUpgradeWindowParams{}
 
+	m.ListMemberNotificationSettingsMock = mClientMockListMemberNotificationSettings{mock: m}
+	m.ListMemberNotificationSettingsMock.callArgs = []*ClientMockListMemberNotificationSettingsParams{}
+
 	m.ListMembersMock = mClientMockListMembers{mock: m}
 	m.ListMembersMock.callArgs = []*ClientMockListMembersParams{}
+
+	m.ListNotificationTypesMock = mClientMockListNotificationTypes{mock: m}
+	m.ListNotificationTypesMock.callArgs = []*ClientMockListNotificationTypesParams{}
 
 	m.ListPostgresMock = mClientMockListPostgres{mock: m}
 	m.ListPostgresMock.callArgs = []*ClientMockListPostgresParams{}
@@ -976,6 +1142,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.ListSSHKeysMock = mClientMockListSSHKeys{mock: m}
 	m.ListSSHKeysMock.callArgs = []*ClientMockListSSHKeysParams{}
+
+	m.ListServiceClickhouseSettingsMock = mClientMockListServiceClickhouseSettings{mock: m}
+	m.ListServiceClickhouseSettingsMock.callArgs = []*ClientMockListServiceClickhouseSettingsParams{}
 
 	m.ListServiceProfilesMock = mClientMockListServiceProfiles{mock: m}
 	m.ListServiceProfilesMock.callArgs = []*ClientMockListServiceProfilesParams{}
@@ -1007,6 +1176,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.UpdateByocInfrastructureMock = mClientMockUpdateByocInfrastructure{mock: m}
 	m.UpdateByocInfrastructureMock.callArgs = []*ClientMockUpdateByocInfrastructureParams{}
 
+	m.UpdateByocInfrastructureCustomerAuthorizedAccessMock = mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess{mock: m}
+	m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.callArgs = []*ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams{}
+
 	m.UpdateClickPipeMock = mClientMockUpdateClickPipe{mock: m}
 	m.UpdateClickPipeMock.callArgs = []*ClientMockUpdateClickPipeParams{}
 
@@ -1015,6 +1187,12 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.UpdateClickPipeSettingsMock = mClientMockUpdateClickPipeSettings{mock: m}
 	m.UpdateClickPipeSettingsMock.callArgs = []*ClientMockUpdateClickPipeSettingsParams{}
+
+	m.UpdateJWTProviderMock = mClientMockUpdateJWTProvider{mock: m}
+	m.UpdateJWTProviderMock.callArgs = []*ClientMockUpdateJWTProviderParams{}
+
+	m.UpdateMemberNotificationSettingsMock = mClientMockUpdateMemberNotificationSettings{mock: m}
+	m.UpdateMemberNotificationSettingsMock.callArgs = []*ClientMockUpdateMemberNotificationSettingsParams{}
 
 	m.UpdateOrganizationMock = mClientMockUpdateOrganization{mock: m}
 	m.UpdateOrganizationMock.callArgs = []*ClientMockUpdateOrganizationParams{}
@@ -1025,8 +1203,14 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.UpdatePostgresMock = mClientMockUpdatePostgres{mock: m}
 	m.UpdatePostgresMock.callArgs = []*ClientMockUpdatePostgresParams{}
 
+	m.UpdatePostgresPrivateEndpointMock = mClientMockUpdatePostgresPrivateEndpoint{mock: m}
+	m.UpdatePostgresPrivateEndpointMock.callArgs = []*ClientMockUpdatePostgresPrivateEndpointParams{}
+
 	m.UpdateQueryAPIEndpointMock = mClientMockUpdateQueryAPIEndpoint{mock: m}
 	m.UpdateQueryAPIEndpointMock.callArgs = []*ClientMockUpdateQueryAPIEndpointParams{}
+
+	m.UpdateReplicaAwareRoutingMock = mClientMockUpdateReplicaAwareRouting{mock: m}
+	m.UpdateReplicaAwareRoutingMock.callArgs = []*ClientMockUpdateReplicaAwareRoutingParams{}
 
 	m.UpdateReplicaScalingMock = mClientMockUpdateReplicaScaling{mock: m}
 	m.UpdateReplicaScalingMock.callArgs = []*ClientMockUpdateReplicaScalingParams{}
@@ -1042,6 +1226,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.UpdateServiceMock = mClientMockUpdateService{mock: m}
 	m.UpdateServiceMock.callArgs = []*ClientMockUpdateServiceParams{}
+
+	m.UpdateServiceClickhouseSettingsMock = mClientMockUpdateServiceClickhouseSettings{mock: m}
+	m.UpdateServiceClickhouseSettingsMock.callArgs = []*ClientMockUpdateServiceClickhouseSettingsParams{}
 
 	m.UpdateServicePasswordMock = mClientMockUpdateServicePassword{mock: m}
 	m.UpdateServicePasswordMock.callArgs = []*ClientMockUpdateServicePasswordParams{}
@@ -1075,6 +1262,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.WaitForPostgresMatchMock = mClientMockWaitForPostgresMatch{mock: m}
 	m.WaitForPostgresMatchMock.callArgs = []*ClientMockWaitForPostgresMatchParams{}
+
+	m.WaitForPostgresPrivateEndpointMock = mClientMockWaitForPostgresPrivateEndpoint{mock: m}
+	m.WaitForPostgresPrivateEndpointMock.callArgs = []*ClientMockWaitForPostgresPrivateEndpointParams{}
 
 	m.WaitForPostgresStateMock = mClientMockWaitForPostgresState{mock: m}
 	m.WaitForPostgresStateMock.callArgs = []*ClientMockWaitForPostgresStateParams{}
@@ -2963,6 +3153,380 @@ func (m *ClientMock) MinimockCreateClickPipeInspect() {
 	}
 }
 
+type mClientMockCreateJWTProvider struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockCreateJWTProviderExpectation
+	expectations       []*ClientMockCreateJWTProviderExpectation
+
+	callArgs []*ClientMockCreateJWTProviderParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockCreateJWTProviderExpectation specifies expectation struct of the Client.CreateJWTProvider
+type ClientMockCreateJWTProviderExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockCreateJWTProviderParams
+	paramPtrs          *ClientMockCreateJWTProviderParamPtrs
+	expectationOrigins ClientMockCreateJWTProviderExpectationOrigins
+	results            *ClientMockCreateJWTProviderResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockCreateJWTProviderParams contains parameters of the Client.CreateJWTProvider
+type ClientMockCreateJWTProviderParams struct {
+	ctx       context.Context
+	serviceID string
+	provider  JWTProvider
+}
+
+// ClientMockCreateJWTProviderParamPtrs contains pointers to parameters of the Client.CreateJWTProvider
+type ClientMockCreateJWTProviderParamPtrs struct {
+	ctx       *context.Context
+	serviceID *string
+	provider  *JWTProvider
+}
+
+// ClientMockCreateJWTProviderResults contains results of the Client.CreateJWTProvider
+type ClientMockCreateJWTProviderResults struct {
+	jp1 *JWTProvider
+	err error
+}
+
+// ClientMockCreateJWTProviderOrigins contains origins of expectations of the Client.CreateJWTProvider
+type ClientMockCreateJWTProviderExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceID string
+	originProvider  string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) Optional() *mClientMockCreateJWTProvider {
+	mmCreateJWTProvider.optional = true
+	return mmCreateJWTProvider
+}
+
+// Expect sets up expected params for Client.CreateJWTProvider
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) Expect(ctx context.Context, serviceID string, provider JWTProvider) *mClientMockCreateJWTProvider {
+	if mmCreateJWTProvider.mock.funcCreateJWTProvider != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Set")
+	}
+
+	if mmCreateJWTProvider.defaultExpectation == nil {
+		mmCreateJWTProvider.defaultExpectation = &ClientMockCreateJWTProviderExpectation{}
+	}
+
+	if mmCreateJWTProvider.defaultExpectation.paramPtrs != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by ExpectParams functions")
+	}
+
+	mmCreateJWTProvider.defaultExpectation.params = &ClientMockCreateJWTProviderParams{ctx, serviceID, provider}
+	mmCreateJWTProvider.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmCreateJWTProvider.expectations {
+		if minimock.Equal(e.params, mmCreateJWTProvider.defaultExpectation.params) {
+			mmCreateJWTProvider.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmCreateJWTProvider.defaultExpectation.params)
+		}
+	}
+
+	return mmCreateJWTProvider
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.CreateJWTProvider
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) ExpectCtxParam1(ctx context.Context) *mClientMockCreateJWTProvider {
+	if mmCreateJWTProvider.mock.funcCreateJWTProvider != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Set")
+	}
+
+	if mmCreateJWTProvider.defaultExpectation == nil {
+		mmCreateJWTProvider.defaultExpectation = &ClientMockCreateJWTProviderExpectation{}
+	}
+
+	if mmCreateJWTProvider.defaultExpectation.params != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Expect")
+	}
+
+	if mmCreateJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmCreateJWTProvider.defaultExpectation.paramPtrs = &ClientMockCreateJWTProviderParamPtrs{}
+	}
+	mmCreateJWTProvider.defaultExpectation.paramPtrs.ctx = &ctx
+	mmCreateJWTProvider.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmCreateJWTProvider
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.CreateJWTProvider
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) ExpectServiceIDParam2(serviceID string) *mClientMockCreateJWTProvider {
+	if mmCreateJWTProvider.mock.funcCreateJWTProvider != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Set")
+	}
+
+	if mmCreateJWTProvider.defaultExpectation == nil {
+		mmCreateJWTProvider.defaultExpectation = &ClientMockCreateJWTProviderExpectation{}
+	}
+
+	if mmCreateJWTProvider.defaultExpectation.params != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Expect")
+	}
+
+	if mmCreateJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmCreateJWTProvider.defaultExpectation.paramPtrs = &ClientMockCreateJWTProviderParamPtrs{}
+	}
+	mmCreateJWTProvider.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmCreateJWTProvider.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmCreateJWTProvider
+}
+
+// ExpectProviderParam3 sets up expected param provider for Client.CreateJWTProvider
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) ExpectProviderParam3(provider JWTProvider) *mClientMockCreateJWTProvider {
+	if mmCreateJWTProvider.mock.funcCreateJWTProvider != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Set")
+	}
+
+	if mmCreateJWTProvider.defaultExpectation == nil {
+		mmCreateJWTProvider.defaultExpectation = &ClientMockCreateJWTProviderExpectation{}
+	}
+
+	if mmCreateJWTProvider.defaultExpectation.params != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Expect")
+	}
+
+	if mmCreateJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmCreateJWTProvider.defaultExpectation.paramPtrs = &ClientMockCreateJWTProviderParamPtrs{}
+	}
+	mmCreateJWTProvider.defaultExpectation.paramPtrs.provider = &provider
+	mmCreateJWTProvider.defaultExpectation.expectationOrigins.originProvider = minimock.CallerInfo(1)
+
+	return mmCreateJWTProvider
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.CreateJWTProvider
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) Inspect(f func(ctx context.Context, serviceID string, provider JWTProvider)) *mClientMockCreateJWTProvider {
+	if mmCreateJWTProvider.mock.inspectFuncCreateJWTProvider != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("Inspect function is already set for ClientMock.CreateJWTProvider")
+	}
+
+	mmCreateJWTProvider.mock.inspectFuncCreateJWTProvider = f
+
+	return mmCreateJWTProvider
+}
+
+// Return sets up results that will be returned by Client.CreateJWTProvider
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) Return(jp1 *JWTProvider, err error) *ClientMock {
+	if mmCreateJWTProvider.mock.funcCreateJWTProvider != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Set")
+	}
+
+	if mmCreateJWTProvider.defaultExpectation == nil {
+		mmCreateJWTProvider.defaultExpectation = &ClientMockCreateJWTProviderExpectation{mock: mmCreateJWTProvider.mock}
+	}
+	mmCreateJWTProvider.defaultExpectation.results = &ClientMockCreateJWTProviderResults{jp1, err}
+	mmCreateJWTProvider.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmCreateJWTProvider.mock
+}
+
+// Set uses given function f to mock the Client.CreateJWTProvider method
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) Set(f func(ctx context.Context, serviceID string, provider JWTProvider) (jp1 *JWTProvider, err error)) *ClientMock {
+	if mmCreateJWTProvider.defaultExpectation != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("Default expectation is already set for the Client.CreateJWTProvider method")
+	}
+
+	if len(mmCreateJWTProvider.expectations) > 0 {
+		mmCreateJWTProvider.mock.t.Fatalf("Some expectations are already set for the Client.CreateJWTProvider method")
+	}
+
+	mmCreateJWTProvider.mock.funcCreateJWTProvider = f
+	mmCreateJWTProvider.mock.funcCreateJWTProviderOrigin = minimock.CallerInfo(1)
+	return mmCreateJWTProvider.mock
+}
+
+// When sets expectation for the Client.CreateJWTProvider which will trigger the result defined by the following
+// Then helper
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) When(ctx context.Context, serviceID string, provider JWTProvider) *ClientMockCreateJWTProviderExpectation {
+	if mmCreateJWTProvider.mock.funcCreateJWTProvider != nil {
+		mmCreateJWTProvider.mock.t.Fatalf("ClientMock.CreateJWTProvider mock is already set by Set")
+	}
+
+	expectation := &ClientMockCreateJWTProviderExpectation{
+		mock:               mmCreateJWTProvider.mock,
+		params:             &ClientMockCreateJWTProviderParams{ctx, serviceID, provider},
+		expectationOrigins: ClientMockCreateJWTProviderExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmCreateJWTProvider.expectations = append(mmCreateJWTProvider.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.CreateJWTProvider return parameters for the expectation previously defined by the When method
+func (e *ClientMockCreateJWTProviderExpectation) Then(jp1 *JWTProvider, err error) *ClientMock {
+	e.results = &ClientMockCreateJWTProviderResults{jp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.CreateJWTProvider should be invoked
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) Times(n uint64) *mClientMockCreateJWTProvider {
+	if n == 0 {
+		mmCreateJWTProvider.mock.t.Fatalf("Times of ClientMock.CreateJWTProvider mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmCreateJWTProvider.expectedInvocations, n)
+	mmCreateJWTProvider.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmCreateJWTProvider
+}
+
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) invocationsDone() bool {
+	if len(mmCreateJWTProvider.expectations) == 0 && mmCreateJWTProvider.defaultExpectation == nil && mmCreateJWTProvider.mock.funcCreateJWTProvider == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmCreateJWTProvider.mock.afterCreateJWTProviderCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmCreateJWTProvider.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// CreateJWTProvider implements Client
+func (mmCreateJWTProvider *ClientMock) CreateJWTProvider(ctx context.Context, serviceID string, provider JWTProvider) (jp1 *JWTProvider, err error) {
+	mm_atomic.AddUint64(&mmCreateJWTProvider.beforeCreateJWTProviderCounter, 1)
+	defer mm_atomic.AddUint64(&mmCreateJWTProvider.afterCreateJWTProviderCounter, 1)
+
+	mmCreateJWTProvider.t.Helper()
+
+	if mmCreateJWTProvider.inspectFuncCreateJWTProvider != nil {
+		mmCreateJWTProvider.inspectFuncCreateJWTProvider(ctx, serviceID, provider)
+	}
+
+	mm_params := ClientMockCreateJWTProviderParams{ctx, serviceID, provider}
+
+	// Record call args
+	mmCreateJWTProvider.CreateJWTProviderMock.mutex.Lock()
+	mmCreateJWTProvider.CreateJWTProviderMock.callArgs = append(mmCreateJWTProvider.CreateJWTProviderMock.callArgs, &mm_params)
+	mmCreateJWTProvider.CreateJWTProviderMock.mutex.Unlock()
+
+	for _, e := range mmCreateJWTProvider.CreateJWTProviderMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.jp1, e.results.err
+		}
+	}
+
+	if mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation.Counter, 1)
+		mm_want := mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation.params
+		mm_want_ptrs := mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockCreateJWTProviderParams{ctx, serviceID, provider}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmCreateJWTProvider.t.Errorf("ClientMock.CreateJWTProvider got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmCreateJWTProvider.t.Errorf("ClientMock.CreateJWTProvider got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+			if mm_want_ptrs.provider != nil && !minimock.Equal(*mm_want_ptrs.provider, mm_got.provider) {
+				mmCreateJWTProvider.t.Errorf("ClientMock.CreateJWTProvider got unexpected parameter provider, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation.expectationOrigins.originProvider, *mm_want_ptrs.provider, mm_got.provider, minimock.Diff(*mm_want_ptrs.provider, mm_got.provider))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmCreateJWTProvider.t.Errorf("ClientMock.CreateJWTProvider got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmCreateJWTProvider.CreateJWTProviderMock.defaultExpectation.results
+		if mm_results == nil {
+			mmCreateJWTProvider.t.Fatal("No results are set for the ClientMock.CreateJWTProvider")
+		}
+		return (*mm_results).jp1, (*mm_results).err
+	}
+	if mmCreateJWTProvider.funcCreateJWTProvider != nil {
+		return mmCreateJWTProvider.funcCreateJWTProvider(ctx, serviceID, provider)
+	}
+	mmCreateJWTProvider.t.Fatalf("Unexpected call to ClientMock.CreateJWTProvider. %v %v %v", ctx, serviceID, provider)
+	return
+}
+
+// CreateJWTProviderAfterCounter returns a count of finished ClientMock.CreateJWTProvider invocations
+func (mmCreateJWTProvider *ClientMock) CreateJWTProviderAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreateJWTProvider.afterCreateJWTProviderCounter)
+}
+
+// CreateJWTProviderBeforeCounter returns a count of ClientMock.CreateJWTProvider invocations
+func (mmCreateJWTProvider *ClientMock) CreateJWTProviderBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreateJWTProvider.beforeCreateJWTProviderCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.CreateJWTProvider.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmCreateJWTProvider *mClientMockCreateJWTProvider) Calls() []*ClientMockCreateJWTProviderParams {
+	mmCreateJWTProvider.mutex.RLock()
+
+	argCopy := make([]*ClientMockCreateJWTProviderParams, len(mmCreateJWTProvider.callArgs))
+	copy(argCopy, mmCreateJWTProvider.callArgs)
+
+	mmCreateJWTProvider.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockCreateJWTProviderDone returns true if the count of the CreateJWTProvider invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockCreateJWTProviderDone() bool {
+	if m.CreateJWTProviderMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.CreateJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.CreateJWTProviderMock.invocationsDone()
+}
+
+// MinimockCreateJWTProviderInspect logs each unmet expectation
+func (m *ClientMock) MinimockCreateJWTProviderInspect() {
+	for _, e := range m.CreateJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.CreateJWTProvider at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterCreateJWTProviderCounter := mm_atomic.LoadUint64(&m.afterCreateJWTProviderCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.CreateJWTProviderMock.defaultExpectation != nil && afterCreateJWTProviderCounter < 1 {
+		if m.CreateJWTProviderMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.CreateJWTProvider at\n%s", m.CreateJWTProviderMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.CreateJWTProvider at\n%s with params: %#v", m.CreateJWTProviderMock.defaultExpectation.expectationOrigins.origin, *m.CreateJWTProviderMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcCreateJWTProvider != nil && afterCreateJWTProviderCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.CreateJWTProvider at\n%s", m.funcCreateJWTProviderOrigin)
+	}
+
+	if !m.CreateJWTProviderMock.invocationsDone() && afterCreateJWTProviderCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.CreateJWTProvider at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.CreateJWTProviderMock.expectedInvocations), m.CreateJWTProviderMock.expectedInvocationsOrigin, afterCreateJWTProviderCounter)
+	}
+}
+
 type mClientMockCreatePostgres struct {
 	optional           bool
 	mock               *ClientMock
@@ -3304,6 +3868,349 @@ func (m *ClientMock) MinimockCreatePostgresInspect() {
 	if !m.CreatePostgresMock.invocationsDone() && afterCreatePostgresCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.CreatePostgres at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.CreatePostgresMock.expectedInvocations), m.CreatePostgresMock.expectedInvocationsOrigin, afterCreatePostgresCounter)
+	}
+}
+
+type mClientMockCreatePostgresPrivateEndpoint struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockCreatePostgresPrivateEndpointExpectation
+	expectations       []*ClientMockCreatePostgresPrivateEndpointExpectation
+
+	callArgs []*ClientMockCreatePostgresPrivateEndpointParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockCreatePostgresPrivateEndpointExpectation specifies expectation struct of the Client.CreatePostgresPrivateEndpoint
+type ClientMockCreatePostgresPrivateEndpointExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockCreatePostgresPrivateEndpointParams
+	paramPtrs          *ClientMockCreatePostgresPrivateEndpointParamPtrs
+	expectationOrigins ClientMockCreatePostgresPrivateEndpointExpectationOrigins
+	results            *ClientMockCreatePostgresPrivateEndpointResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockCreatePostgresPrivateEndpointParams contains parameters of the Client.CreatePostgresPrivateEndpoint
+type ClientMockCreatePostgresPrivateEndpointParams struct {
+	ctx        context.Context
+	postgresId string
+}
+
+// ClientMockCreatePostgresPrivateEndpointParamPtrs contains pointers to parameters of the Client.CreatePostgresPrivateEndpoint
+type ClientMockCreatePostgresPrivateEndpointParamPtrs struct {
+	ctx        *context.Context
+	postgresId *string
+}
+
+// ClientMockCreatePostgresPrivateEndpointResults contains results of the Client.CreatePostgresPrivateEndpoint
+type ClientMockCreatePostgresPrivateEndpointResults struct {
+	pp1 *PostgresPrivateEndpoint
+	err error
+}
+
+// ClientMockCreatePostgresPrivateEndpointOrigins contains origins of expectations of the Client.CreatePostgresPrivateEndpoint
+type ClientMockCreatePostgresPrivateEndpointExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresId string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) Optional() *mClientMockCreatePostgresPrivateEndpoint {
+	mmCreatePostgresPrivateEndpoint.optional = true
+	return mmCreatePostgresPrivateEndpoint
+}
+
+// Expect sets up expected params for Client.CreatePostgresPrivateEndpoint
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) Expect(ctx context.Context, postgresId string) *mClientMockCreatePostgresPrivateEndpoint {
+	if mmCreatePostgresPrivateEndpoint.mock.funcCreatePostgresPrivateEndpoint != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.CreatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmCreatePostgresPrivateEndpoint.defaultExpectation = &ClientMockCreatePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation.paramPtrs != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.CreatePostgresPrivateEndpoint mock is already set by ExpectParams functions")
+	}
+
+	mmCreatePostgresPrivateEndpoint.defaultExpectation.params = &ClientMockCreatePostgresPrivateEndpointParams{ctx, postgresId}
+	mmCreatePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmCreatePostgresPrivateEndpoint.expectations {
+		if minimock.Equal(e.params, mmCreatePostgresPrivateEndpoint.defaultExpectation.params) {
+			mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmCreatePostgresPrivateEndpoint.defaultExpectation.params)
+		}
+	}
+
+	return mmCreatePostgresPrivateEndpoint
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.CreatePostgresPrivateEndpoint
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) ExpectCtxParam1(ctx context.Context) *mClientMockCreatePostgresPrivateEndpoint {
+	if mmCreatePostgresPrivateEndpoint.mock.funcCreatePostgresPrivateEndpoint != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.CreatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmCreatePostgresPrivateEndpoint.defaultExpectation = &ClientMockCreatePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.CreatePostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmCreatePostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockCreatePostgresPrivateEndpointParamPtrs{}
+	}
+	mmCreatePostgresPrivateEndpoint.defaultExpectation.paramPtrs.ctx = &ctx
+	mmCreatePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmCreatePostgresPrivateEndpoint
+}
+
+// ExpectPostgresIdParam2 sets up expected param postgresId for Client.CreatePostgresPrivateEndpoint
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) ExpectPostgresIdParam2(postgresId string) *mClientMockCreatePostgresPrivateEndpoint {
+	if mmCreatePostgresPrivateEndpoint.mock.funcCreatePostgresPrivateEndpoint != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.CreatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmCreatePostgresPrivateEndpoint.defaultExpectation = &ClientMockCreatePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.CreatePostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmCreatePostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockCreatePostgresPrivateEndpointParamPtrs{}
+	}
+	mmCreatePostgresPrivateEndpoint.defaultExpectation.paramPtrs.postgresId = &postgresId
+	mmCreatePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originPostgresId = minimock.CallerInfo(1)
+
+	return mmCreatePostgresPrivateEndpoint
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.CreatePostgresPrivateEndpoint
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) Inspect(f func(ctx context.Context, postgresId string)) *mClientMockCreatePostgresPrivateEndpoint {
+	if mmCreatePostgresPrivateEndpoint.mock.inspectFuncCreatePostgresPrivateEndpoint != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("Inspect function is already set for ClientMock.CreatePostgresPrivateEndpoint")
+	}
+
+	mmCreatePostgresPrivateEndpoint.mock.inspectFuncCreatePostgresPrivateEndpoint = f
+
+	return mmCreatePostgresPrivateEndpoint
+}
+
+// Return sets up results that will be returned by Client.CreatePostgresPrivateEndpoint
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) Return(pp1 *PostgresPrivateEndpoint, err error) *ClientMock {
+	if mmCreatePostgresPrivateEndpoint.mock.funcCreatePostgresPrivateEndpoint != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.CreatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmCreatePostgresPrivateEndpoint.defaultExpectation = &ClientMockCreatePostgresPrivateEndpointExpectation{mock: mmCreatePostgresPrivateEndpoint.mock}
+	}
+	mmCreatePostgresPrivateEndpoint.defaultExpectation.results = &ClientMockCreatePostgresPrivateEndpointResults{pp1, err}
+	mmCreatePostgresPrivateEndpoint.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmCreatePostgresPrivateEndpoint.mock
+}
+
+// Set uses given function f to mock the Client.CreatePostgresPrivateEndpoint method
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) Set(f func(ctx context.Context, postgresId string) (pp1 *PostgresPrivateEndpoint, err error)) *ClientMock {
+	if mmCreatePostgresPrivateEndpoint.defaultExpectation != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("Default expectation is already set for the Client.CreatePostgresPrivateEndpoint method")
+	}
+
+	if len(mmCreatePostgresPrivateEndpoint.expectations) > 0 {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("Some expectations are already set for the Client.CreatePostgresPrivateEndpoint method")
+	}
+
+	mmCreatePostgresPrivateEndpoint.mock.funcCreatePostgresPrivateEndpoint = f
+	mmCreatePostgresPrivateEndpoint.mock.funcCreatePostgresPrivateEndpointOrigin = minimock.CallerInfo(1)
+	return mmCreatePostgresPrivateEndpoint.mock
+}
+
+// When sets expectation for the Client.CreatePostgresPrivateEndpoint which will trigger the result defined by the following
+// Then helper
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) When(ctx context.Context, postgresId string) *ClientMockCreatePostgresPrivateEndpointExpectation {
+	if mmCreatePostgresPrivateEndpoint.mock.funcCreatePostgresPrivateEndpoint != nil {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.CreatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	expectation := &ClientMockCreatePostgresPrivateEndpointExpectation{
+		mock:               mmCreatePostgresPrivateEndpoint.mock,
+		params:             &ClientMockCreatePostgresPrivateEndpointParams{ctx, postgresId},
+		expectationOrigins: ClientMockCreatePostgresPrivateEndpointExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmCreatePostgresPrivateEndpoint.expectations = append(mmCreatePostgresPrivateEndpoint.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.CreatePostgresPrivateEndpoint return parameters for the expectation previously defined by the When method
+func (e *ClientMockCreatePostgresPrivateEndpointExpectation) Then(pp1 *PostgresPrivateEndpoint, err error) *ClientMock {
+	e.results = &ClientMockCreatePostgresPrivateEndpointResults{pp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.CreatePostgresPrivateEndpoint should be invoked
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) Times(n uint64) *mClientMockCreatePostgresPrivateEndpoint {
+	if n == 0 {
+		mmCreatePostgresPrivateEndpoint.mock.t.Fatalf("Times of ClientMock.CreatePostgresPrivateEndpoint mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmCreatePostgresPrivateEndpoint.expectedInvocations, n)
+	mmCreatePostgresPrivateEndpoint.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmCreatePostgresPrivateEndpoint
+}
+
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) invocationsDone() bool {
+	if len(mmCreatePostgresPrivateEndpoint.expectations) == 0 && mmCreatePostgresPrivateEndpoint.defaultExpectation == nil && mmCreatePostgresPrivateEndpoint.mock.funcCreatePostgresPrivateEndpoint == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmCreatePostgresPrivateEndpoint.mock.afterCreatePostgresPrivateEndpointCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmCreatePostgresPrivateEndpoint.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// CreatePostgresPrivateEndpoint implements Client
+func (mmCreatePostgresPrivateEndpoint *ClientMock) CreatePostgresPrivateEndpoint(ctx context.Context, postgresId string) (pp1 *PostgresPrivateEndpoint, err error) {
+	mm_atomic.AddUint64(&mmCreatePostgresPrivateEndpoint.beforeCreatePostgresPrivateEndpointCounter, 1)
+	defer mm_atomic.AddUint64(&mmCreatePostgresPrivateEndpoint.afterCreatePostgresPrivateEndpointCounter, 1)
+
+	mmCreatePostgresPrivateEndpoint.t.Helper()
+
+	if mmCreatePostgresPrivateEndpoint.inspectFuncCreatePostgresPrivateEndpoint != nil {
+		mmCreatePostgresPrivateEndpoint.inspectFuncCreatePostgresPrivateEndpoint(ctx, postgresId)
+	}
+
+	mm_params := ClientMockCreatePostgresPrivateEndpointParams{ctx, postgresId}
+
+	// Record call args
+	mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.mutex.Lock()
+	mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.callArgs = append(mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.callArgs, &mm_params)
+	mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.mutex.Unlock()
+
+	for _, e := range mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.pp1, e.results.err
+		}
+	}
+
+	if mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.defaultExpectation.Counter, 1)
+		mm_want := mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.defaultExpectation.params
+		mm_want_ptrs := mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockCreatePostgresPrivateEndpointParams{ctx, postgresId}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmCreatePostgresPrivateEndpoint.t.Errorf("ClientMock.CreatePostgresPrivateEndpoint got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresId != nil && !minimock.Equal(*mm_want_ptrs.postgresId, mm_got.postgresId) {
+				mmCreatePostgresPrivateEndpoint.t.Errorf("ClientMock.CreatePostgresPrivateEndpoint got unexpected parameter postgresId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originPostgresId, *mm_want_ptrs.postgresId, mm_got.postgresId, minimock.Diff(*mm_want_ptrs.postgresId, mm_got.postgresId))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmCreatePostgresPrivateEndpoint.t.Errorf("ClientMock.CreatePostgresPrivateEndpoint got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmCreatePostgresPrivateEndpoint.CreatePostgresPrivateEndpointMock.defaultExpectation.results
+		if mm_results == nil {
+			mmCreatePostgresPrivateEndpoint.t.Fatal("No results are set for the ClientMock.CreatePostgresPrivateEndpoint")
+		}
+		return (*mm_results).pp1, (*mm_results).err
+	}
+	if mmCreatePostgresPrivateEndpoint.funcCreatePostgresPrivateEndpoint != nil {
+		return mmCreatePostgresPrivateEndpoint.funcCreatePostgresPrivateEndpoint(ctx, postgresId)
+	}
+	mmCreatePostgresPrivateEndpoint.t.Fatalf("Unexpected call to ClientMock.CreatePostgresPrivateEndpoint. %v %v", ctx, postgresId)
+	return
+}
+
+// CreatePostgresPrivateEndpointAfterCounter returns a count of finished ClientMock.CreatePostgresPrivateEndpoint invocations
+func (mmCreatePostgresPrivateEndpoint *ClientMock) CreatePostgresPrivateEndpointAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreatePostgresPrivateEndpoint.afterCreatePostgresPrivateEndpointCounter)
+}
+
+// CreatePostgresPrivateEndpointBeforeCounter returns a count of ClientMock.CreatePostgresPrivateEndpoint invocations
+func (mmCreatePostgresPrivateEndpoint *ClientMock) CreatePostgresPrivateEndpointBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreatePostgresPrivateEndpoint.beforeCreatePostgresPrivateEndpointCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.CreatePostgresPrivateEndpoint.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmCreatePostgresPrivateEndpoint *mClientMockCreatePostgresPrivateEndpoint) Calls() []*ClientMockCreatePostgresPrivateEndpointParams {
+	mmCreatePostgresPrivateEndpoint.mutex.RLock()
+
+	argCopy := make([]*ClientMockCreatePostgresPrivateEndpointParams, len(mmCreatePostgresPrivateEndpoint.callArgs))
+	copy(argCopy, mmCreatePostgresPrivateEndpoint.callArgs)
+
+	mmCreatePostgresPrivateEndpoint.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockCreatePostgresPrivateEndpointDone returns true if the count of the CreatePostgresPrivateEndpoint invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockCreatePostgresPrivateEndpointDone() bool {
+	if m.CreatePostgresPrivateEndpointMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.CreatePostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.CreatePostgresPrivateEndpointMock.invocationsDone()
+}
+
+// MinimockCreatePostgresPrivateEndpointInspect logs each unmet expectation
+func (m *ClientMock) MinimockCreatePostgresPrivateEndpointInspect() {
+	for _, e := range m.CreatePostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.CreatePostgresPrivateEndpoint at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterCreatePostgresPrivateEndpointCounter := mm_atomic.LoadUint64(&m.afterCreatePostgresPrivateEndpointCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.CreatePostgresPrivateEndpointMock.defaultExpectation != nil && afterCreatePostgresPrivateEndpointCounter < 1 {
+		if m.CreatePostgresPrivateEndpointMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.CreatePostgresPrivateEndpoint at\n%s", m.CreatePostgresPrivateEndpointMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.CreatePostgresPrivateEndpoint at\n%s with params: %#v", m.CreatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *m.CreatePostgresPrivateEndpointMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcCreatePostgresPrivateEndpoint != nil && afterCreatePostgresPrivateEndpointCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.CreatePostgresPrivateEndpoint at\n%s", m.funcCreatePostgresPrivateEndpointOrigin)
+	}
+
+	if !m.CreatePostgresPrivateEndpointMock.invocationsDone() && afterCreatePostgresPrivateEndpointCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.CreatePostgresPrivateEndpoint at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.CreatePostgresPrivateEndpointMock.expectedInvocations), m.CreatePostgresPrivateEndpointMock.expectedInvocationsOrigin, afterCreatePostgresPrivateEndpointCounter)
 	}
 }
 
@@ -8324,6 +9231,379 @@ func (m *ClientMock) MinimockDeleteClickPipeInspect() {
 	}
 }
 
+type mClientMockDeleteJWTProvider struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockDeleteJWTProviderExpectation
+	expectations       []*ClientMockDeleteJWTProviderExpectation
+
+	callArgs []*ClientMockDeleteJWTProviderParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockDeleteJWTProviderExpectation specifies expectation struct of the Client.DeleteJWTProvider
+type ClientMockDeleteJWTProviderExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockDeleteJWTProviderParams
+	paramPtrs          *ClientMockDeleteJWTProviderParamPtrs
+	expectationOrigins ClientMockDeleteJWTProviderExpectationOrigins
+	results            *ClientMockDeleteJWTProviderResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockDeleteJWTProviderParams contains parameters of the Client.DeleteJWTProvider
+type ClientMockDeleteJWTProviderParams struct {
+	ctx       context.Context
+	serviceID string
+	name      string
+}
+
+// ClientMockDeleteJWTProviderParamPtrs contains pointers to parameters of the Client.DeleteJWTProvider
+type ClientMockDeleteJWTProviderParamPtrs struct {
+	ctx       *context.Context
+	serviceID *string
+	name      *string
+}
+
+// ClientMockDeleteJWTProviderResults contains results of the Client.DeleteJWTProvider
+type ClientMockDeleteJWTProviderResults struct {
+	err error
+}
+
+// ClientMockDeleteJWTProviderOrigins contains origins of expectations of the Client.DeleteJWTProvider
+type ClientMockDeleteJWTProviderExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceID string
+	originName      string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) Optional() *mClientMockDeleteJWTProvider {
+	mmDeleteJWTProvider.optional = true
+	return mmDeleteJWTProvider
+}
+
+// Expect sets up expected params for Client.DeleteJWTProvider
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) Expect(ctx context.Context, serviceID string, name string) *mClientMockDeleteJWTProvider {
+	if mmDeleteJWTProvider.mock.funcDeleteJWTProvider != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Set")
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation == nil {
+		mmDeleteJWTProvider.defaultExpectation = &ClientMockDeleteJWTProviderExpectation{}
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation.paramPtrs != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteJWTProvider.defaultExpectation.params = &ClientMockDeleteJWTProviderParams{ctx, serviceID, name}
+	mmDeleteJWTProvider.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteJWTProvider.expectations {
+		if minimock.Equal(e.params, mmDeleteJWTProvider.defaultExpectation.params) {
+			mmDeleteJWTProvider.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteJWTProvider.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteJWTProvider
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.DeleteJWTProvider
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) ExpectCtxParam1(ctx context.Context) *mClientMockDeleteJWTProvider {
+	if mmDeleteJWTProvider.mock.funcDeleteJWTProvider != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Set")
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation == nil {
+		mmDeleteJWTProvider.defaultExpectation = &ClientMockDeleteJWTProviderExpectation{}
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation.params != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Expect")
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmDeleteJWTProvider.defaultExpectation.paramPtrs = &ClientMockDeleteJWTProviderParamPtrs{}
+	}
+	mmDeleteJWTProvider.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteJWTProvider.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteJWTProvider
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.DeleteJWTProvider
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) ExpectServiceIDParam2(serviceID string) *mClientMockDeleteJWTProvider {
+	if mmDeleteJWTProvider.mock.funcDeleteJWTProvider != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Set")
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation == nil {
+		mmDeleteJWTProvider.defaultExpectation = &ClientMockDeleteJWTProviderExpectation{}
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation.params != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Expect")
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmDeleteJWTProvider.defaultExpectation.paramPtrs = &ClientMockDeleteJWTProviderParamPtrs{}
+	}
+	mmDeleteJWTProvider.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmDeleteJWTProvider.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmDeleteJWTProvider
+}
+
+// ExpectNameParam3 sets up expected param name for Client.DeleteJWTProvider
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) ExpectNameParam3(name string) *mClientMockDeleteJWTProvider {
+	if mmDeleteJWTProvider.mock.funcDeleteJWTProvider != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Set")
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation == nil {
+		mmDeleteJWTProvider.defaultExpectation = &ClientMockDeleteJWTProviderExpectation{}
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation.params != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Expect")
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmDeleteJWTProvider.defaultExpectation.paramPtrs = &ClientMockDeleteJWTProviderParamPtrs{}
+	}
+	mmDeleteJWTProvider.defaultExpectation.paramPtrs.name = &name
+	mmDeleteJWTProvider.defaultExpectation.expectationOrigins.originName = minimock.CallerInfo(1)
+
+	return mmDeleteJWTProvider
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.DeleteJWTProvider
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) Inspect(f func(ctx context.Context, serviceID string, name string)) *mClientMockDeleteJWTProvider {
+	if mmDeleteJWTProvider.mock.inspectFuncDeleteJWTProvider != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("Inspect function is already set for ClientMock.DeleteJWTProvider")
+	}
+
+	mmDeleteJWTProvider.mock.inspectFuncDeleteJWTProvider = f
+
+	return mmDeleteJWTProvider
+}
+
+// Return sets up results that will be returned by Client.DeleteJWTProvider
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) Return(err error) *ClientMock {
+	if mmDeleteJWTProvider.mock.funcDeleteJWTProvider != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Set")
+	}
+
+	if mmDeleteJWTProvider.defaultExpectation == nil {
+		mmDeleteJWTProvider.defaultExpectation = &ClientMockDeleteJWTProviderExpectation{mock: mmDeleteJWTProvider.mock}
+	}
+	mmDeleteJWTProvider.defaultExpectation.results = &ClientMockDeleteJWTProviderResults{err}
+	mmDeleteJWTProvider.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteJWTProvider.mock
+}
+
+// Set uses given function f to mock the Client.DeleteJWTProvider method
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) Set(f func(ctx context.Context, serviceID string, name string) (err error)) *ClientMock {
+	if mmDeleteJWTProvider.defaultExpectation != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("Default expectation is already set for the Client.DeleteJWTProvider method")
+	}
+
+	if len(mmDeleteJWTProvider.expectations) > 0 {
+		mmDeleteJWTProvider.mock.t.Fatalf("Some expectations are already set for the Client.DeleteJWTProvider method")
+	}
+
+	mmDeleteJWTProvider.mock.funcDeleteJWTProvider = f
+	mmDeleteJWTProvider.mock.funcDeleteJWTProviderOrigin = minimock.CallerInfo(1)
+	return mmDeleteJWTProvider.mock
+}
+
+// When sets expectation for the Client.DeleteJWTProvider which will trigger the result defined by the following
+// Then helper
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) When(ctx context.Context, serviceID string, name string) *ClientMockDeleteJWTProviderExpectation {
+	if mmDeleteJWTProvider.mock.funcDeleteJWTProvider != nil {
+		mmDeleteJWTProvider.mock.t.Fatalf("ClientMock.DeleteJWTProvider mock is already set by Set")
+	}
+
+	expectation := &ClientMockDeleteJWTProviderExpectation{
+		mock:               mmDeleteJWTProvider.mock,
+		params:             &ClientMockDeleteJWTProviderParams{ctx, serviceID, name},
+		expectationOrigins: ClientMockDeleteJWTProviderExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteJWTProvider.expectations = append(mmDeleteJWTProvider.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.DeleteJWTProvider return parameters for the expectation previously defined by the When method
+func (e *ClientMockDeleteJWTProviderExpectation) Then(err error) *ClientMock {
+	e.results = &ClientMockDeleteJWTProviderResults{err}
+	return e.mock
+}
+
+// Times sets number of times Client.DeleteJWTProvider should be invoked
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) Times(n uint64) *mClientMockDeleteJWTProvider {
+	if n == 0 {
+		mmDeleteJWTProvider.mock.t.Fatalf("Times of ClientMock.DeleteJWTProvider mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteJWTProvider.expectedInvocations, n)
+	mmDeleteJWTProvider.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteJWTProvider
+}
+
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) invocationsDone() bool {
+	if len(mmDeleteJWTProvider.expectations) == 0 && mmDeleteJWTProvider.defaultExpectation == nil && mmDeleteJWTProvider.mock.funcDeleteJWTProvider == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteJWTProvider.mock.afterDeleteJWTProviderCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteJWTProvider.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteJWTProvider implements Client
+func (mmDeleteJWTProvider *ClientMock) DeleteJWTProvider(ctx context.Context, serviceID string, name string) (err error) {
+	mm_atomic.AddUint64(&mmDeleteJWTProvider.beforeDeleteJWTProviderCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteJWTProvider.afterDeleteJWTProviderCounter, 1)
+
+	mmDeleteJWTProvider.t.Helper()
+
+	if mmDeleteJWTProvider.inspectFuncDeleteJWTProvider != nil {
+		mmDeleteJWTProvider.inspectFuncDeleteJWTProvider(ctx, serviceID, name)
+	}
+
+	mm_params := ClientMockDeleteJWTProviderParams{ctx, serviceID, name}
+
+	// Record call args
+	mmDeleteJWTProvider.DeleteJWTProviderMock.mutex.Lock()
+	mmDeleteJWTProvider.DeleteJWTProviderMock.callArgs = append(mmDeleteJWTProvider.DeleteJWTProviderMock.callArgs, &mm_params)
+	mmDeleteJWTProvider.DeleteJWTProviderMock.mutex.Unlock()
+
+	for _, e := range mmDeleteJWTProvider.DeleteJWTProviderMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockDeleteJWTProviderParams{ctx, serviceID, name}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteJWTProvider.t.Errorf("ClientMock.DeleteJWTProvider got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmDeleteJWTProvider.t.Errorf("ClientMock.DeleteJWTProvider got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+			if mm_want_ptrs.name != nil && !minimock.Equal(*mm_want_ptrs.name, mm_got.name) {
+				mmDeleteJWTProvider.t.Errorf("ClientMock.DeleteJWTProvider got unexpected parameter name, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation.expectationOrigins.originName, *mm_want_ptrs.name, mm_got.name, minimock.Diff(*mm_want_ptrs.name, mm_got.name))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteJWTProvider.t.Errorf("ClientMock.DeleteJWTProvider got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteJWTProvider.DeleteJWTProviderMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteJWTProvider.t.Fatal("No results are set for the ClientMock.DeleteJWTProvider")
+		}
+		return (*mm_results).err
+	}
+	if mmDeleteJWTProvider.funcDeleteJWTProvider != nil {
+		return mmDeleteJWTProvider.funcDeleteJWTProvider(ctx, serviceID, name)
+	}
+	mmDeleteJWTProvider.t.Fatalf("Unexpected call to ClientMock.DeleteJWTProvider. %v %v %v", ctx, serviceID, name)
+	return
+}
+
+// DeleteJWTProviderAfterCounter returns a count of finished ClientMock.DeleteJWTProvider invocations
+func (mmDeleteJWTProvider *ClientMock) DeleteJWTProviderAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteJWTProvider.afterDeleteJWTProviderCounter)
+}
+
+// DeleteJWTProviderBeforeCounter returns a count of ClientMock.DeleteJWTProvider invocations
+func (mmDeleteJWTProvider *ClientMock) DeleteJWTProviderBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteJWTProvider.beforeDeleteJWTProviderCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.DeleteJWTProvider.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteJWTProvider *mClientMockDeleteJWTProvider) Calls() []*ClientMockDeleteJWTProviderParams {
+	mmDeleteJWTProvider.mutex.RLock()
+
+	argCopy := make([]*ClientMockDeleteJWTProviderParams, len(mmDeleteJWTProvider.callArgs))
+	copy(argCopy, mmDeleteJWTProvider.callArgs)
+
+	mmDeleteJWTProvider.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteJWTProviderDone returns true if the count of the DeleteJWTProvider invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockDeleteJWTProviderDone() bool {
+	if m.DeleteJWTProviderMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteJWTProviderMock.invocationsDone()
+}
+
+// MinimockDeleteJWTProviderInspect logs each unmet expectation
+func (m *ClientMock) MinimockDeleteJWTProviderInspect() {
+	for _, e := range m.DeleteJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.DeleteJWTProvider at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteJWTProviderCounter := mm_atomic.LoadUint64(&m.afterDeleteJWTProviderCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteJWTProviderMock.defaultExpectation != nil && afterDeleteJWTProviderCounter < 1 {
+		if m.DeleteJWTProviderMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.DeleteJWTProvider at\n%s", m.DeleteJWTProviderMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.DeleteJWTProvider at\n%s with params: %#v", m.DeleteJWTProviderMock.defaultExpectation.expectationOrigins.origin, *m.DeleteJWTProviderMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteJWTProvider != nil && afterDeleteJWTProviderCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.DeleteJWTProvider at\n%s", m.funcDeleteJWTProviderOrigin)
+	}
+
+	if !m.DeleteJWTProviderMock.invocationsDone() && afterDeleteJWTProviderCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.DeleteJWTProvider at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteJWTProviderMock.expectedInvocations), m.DeleteJWTProviderMock.expectedInvocationsOrigin, afterDeleteJWTProviderCounter)
+	}
+}
+
 type mClientMockDeletePostgres struct {
 	optional           bool
 	mock               *ClientMock
@@ -8663,6 +9943,348 @@ func (m *ClientMock) MinimockDeletePostgresInspect() {
 	if !m.DeletePostgresMock.invocationsDone() && afterDeletePostgresCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.DeletePostgres at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.DeletePostgresMock.expectedInvocations), m.DeletePostgresMock.expectedInvocationsOrigin, afterDeletePostgresCounter)
+	}
+}
+
+type mClientMockDeletePostgresPrivateEndpoint struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockDeletePostgresPrivateEndpointExpectation
+	expectations       []*ClientMockDeletePostgresPrivateEndpointExpectation
+
+	callArgs []*ClientMockDeletePostgresPrivateEndpointParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockDeletePostgresPrivateEndpointExpectation specifies expectation struct of the Client.DeletePostgresPrivateEndpoint
+type ClientMockDeletePostgresPrivateEndpointExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockDeletePostgresPrivateEndpointParams
+	paramPtrs          *ClientMockDeletePostgresPrivateEndpointParamPtrs
+	expectationOrigins ClientMockDeletePostgresPrivateEndpointExpectationOrigins
+	results            *ClientMockDeletePostgresPrivateEndpointResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockDeletePostgresPrivateEndpointParams contains parameters of the Client.DeletePostgresPrivateEndpoint
+type ClientMockDeletePostgresPrivateEndpointParams struct {
+	ctx        context.Context
+	postgresId string
+}
+
+// ClientMockDeletePostgresPrivateEndpointParamPtrs contains pointers to parameters of the Client.DeletePostgresPrivateEndpoint
+type ClientMockDeletePostgresPrivateEndpointParamPtrs struct {
+	ctx        *context.Context
+	postgresId *string
+}
+
+// ClientMockDeletePostgresPrivateEndpointResults contains results of the Client.DeletePostgresPrivateEndpoint
+type ClientMockDeletePostgresPrivateEndpointResults struct {
+	err error
+}
+
+// ClientMockDeletePostgresPrivateEndpointOrigins contains origins of expectations of the Client.DeletePostgresPrivateEndpoint
+type ClientMockDeletePostgresPrivateEndpointExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresId string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) Optional() *mClientMockDeletePostgresPrivateEndpoint {
+	mmDeletePostgresPrivateEndpoint.optional = true
+	return mmDeletePostgresPrivateEndpoint
+}
+
+// Expect sets up expected params for Client.DeletePostgresPrivateEndpoint
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) Expect(ctx context.Context, postgresId string) *mClientMockDeletePostgresPrivateEndpoint {
+	if mmDeletePostgresPrivateEndpoint.mock.funcDeletePostgresPrivateEndpoint != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.DeletePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmDeletePostgresPrivateEndpoint.defaultExpectation = &ClientMockDeletePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation.paramPtrs != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.DeletePostgresPrivateEndpoint mock is already set by ExpectParams functions")
+	}
+
+	mmDeletePostgresPrivateEndpoint.defaultExpectation.params = &ClientMockDeletePostgresPrivateEndpointParams{ctx, postgresId}
+	mmDeletePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeletePostgresPrivateEndpoint.expectations {
+		if minimock.Equal(e.params, mmDeletePostgresPrivateEndpoint.defaultExpectation.params) {
+			mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeletePostgresPrivateEndpoint.defaultExpectation.params)
+		}
+	}
+
+	return mmDeletePostgresPrivateEndpoint
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.DeletePostgresPrivateEndpoint
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) ExpectCtxParam1(ctx context.Context) *mClientMockDeletePostgresPrivateEndpoint {
+	if mmDeletePostgresPrivateEndpoint.mock.funcDeletePostgresPrivateEndpoint != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.DeletePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmDeletePostgresPrivateEndpoint.defaultExpectation = &ClientMockDeletePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.DeletePostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmDeletePostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockDeletePostgresPrivateEndpointParamPtrs{}
+	}
+	mmDeletePostgresPrivateEndpoint.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeletePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeletePostgresPrivateEndpoint
+}
+
+// ExpectPostgresIdParam2 sets up expected param postgresId for Client.DeletePostgresPrivateEndpoint
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) ExpectPostgresIdParam2(postgresId string) *mClientMockDeletePostgresPrivateEndpoint {
+	if mmDeletePostgresPrivateEndpoint.mock.funcDeletePostgresPrivateEndpoint != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.DeletePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmDeletePostgresPrivateEndpoint.defaultExpectation = &ClientMockDeletePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.DeletePostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmDeletePostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockDeletePostgresPrivateEndpointParamPtrs{}
+	}
+	mmDeletePostgresPrivateEndpoint.defaultExpectation.paramPtrs.postgresId = &postgresId
+	mmDeletePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originPostgresId = minimock.CallerInfo(1)
+
+	return mmDeletePostgresPrivateEndpoint
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.DeletePostgresPrivateEndpoint
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) Inspect(f func(ctx context.Context, postgresId string)) *mClientMockDeletePostgresPrivateEndpoint {
+	if mmDeletePostgresPrivateEndpoint.mock.inspectFuncDeletePostgresPrivateEndpoint != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("Inspect function is already set for ClientMock.DeletePostgresPrivateEndpoint")
+	}
+
+	mmDeletePostgresPrivateEndpoint.mock.inspectFuncDeletePostgresPrivateEndpoint = f
+
+	return mmDeletePostgresPrivateEndpoint
+}
+
+// Return sets up results that will be returned by Client.DeletePostgresPrivateEndpoint
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) Return(err error) *ClientMock {
+	if mmDeletePostgresPrivateEndpoint.mock.funcDeletePostgresPrivateEndpoint != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.DeletePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmDeletePostgresPrivateEndpoint.defaultExpectation = &ClientMockDeletePostgresPrivateEndpointExpectation{mock: mmDeletePostgresPrivateEndpoint.mock}
+	}
+	mmDeletePostgresPrivateEndpoint.defaultExpectation.results = &ClientMockDeletePostgresPrivateEndpointResults{err}
+	mmDeletePostgresPrivateEndpoint.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeletePostgresPrivateEndpoint.mock
+}
+
+// Set uses given function f to mock the Client.DeletePostgresPrivateEndpoint method
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) Set(f func(ctx context.Context, postgresId string) (err error)) *ClientMock {
+	if mmDeletePostgresPrivateEndpoint.defaultExpectation != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("Default expectation is already set for the Client.DeletePostgresPrivateEndpoint method")
+	}
+
+	if len(mmDeletePostgresPrivateEndpoint.expectations) > 0 {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("Some expectations are already set for the Client.DeletePostgresPrivateEndpoint method")
+	}
+
+	mmDeletePostgresPrivateEndpoint.mock.funcDeletePostgresPrivateEndpoint = f
+	mmDeletePostgresPrivateEndpoint.mock.funcDeletePostgresPrivateEndpointOrigin = minimock.CallerInfo(1)
+	return mmDeletePostgresPrivateEndpoint.mock
+}
+
+// When sets expectation for the Client.DeletePostgresPrivateEndpoint which will trigger the result defined by the following
+// Then helper
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) When(ctx context.Context, postgresId string) *ClientMockDeletePostgresPrivateEndpointExpectation {
+	if mmDeletePostgresPrivateEndpoint.mock.funcDeletePostgresPrivateEndpoint != nil {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.DeletePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	expectation := &ClientMockDeletePostgresPrivateEndpointExpectation{
+		mock:               mmDeletePostgresPrivateEndpoint.mock,
+		params:             &ClientMockDeletePostgresPrivateEndpointParams{ctx, postgresId},
+		expectationOrigins: ClientMockDeletePostgresPrivateEndpointExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeletePostgresPrivateEndpoint.expectations = append(mmDeletePostgresPrivateEndpoint.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.DeletePostgresPrivateEndpoint return parameters for the expectation previously defined by the When method
+func (e *ClientMockDeletePostgresPrivateEndpointExpectation) Then(err error) *ClientMock {
+	e.results = &ClientMockDeletePostgresPrivateEndpointResults{err}
+	return e.mock
+}
+
+// Times sets number of times Client.DeletePostgresPrivateEndpoint should be invoked
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) Times(n uint64) *mClientMockDeletePostgresPrivateEndpoint {
+	if n == 0 {
+		mmDeletePostgresPrivateEndpoint.mock.t.Fatalf("Times of ClientMock.DeletePostgresPrivateEndpoint mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeletePostgresPrivateEndpoint.expectedInvocations, n)
+	mmDeletePostgresPrivateEndpoint.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeletePostgresPrivateEndpoint
+}
+
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) invocationsDone() bool {
+	if len(mmDeletePostgresPrivateEndpoint.expectations) == 0 && mmDeletePostgresPrivateEndpoint.defaultExpectation == nil && mmDeletePostgresPrivateEndpoint.mock.funcDeletePostgresPrivateEndpoint == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeletePostgresPrivateEndpoint.mock.afterDeletePostgresPrivateEndpointCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeletePostgresPrivateEndpoint.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeletePostgresPrivateEndpoint implements Client
+func (mmDeletePostgresPrivateEndpoint *ClientMock) DeletePostgresPrivateEndpoint(ctx context.Context, postgresId string) (err error) {
+	mm_atomic.AddUint64(&mmDeletePostgresPrivateEndpoint.beforeDeletePostgresPrivateEndpointCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeletePostgresPrivateEndpoint.afterDeletePostgresPrivateEndpointCounter, 1)
+
+	mmDeletePostgresPrivateEndpoint.t.Helper()
+
+	if mmDeletePostgresPrivateEndpoint.inspectFuncDeletePostgresPrivateEndpoint != nil {
+		mmDeletePostgresPrivateEndpoint.inspectFuncDeletePostgresPrivateEndpoint(ctx, postgresId)
+	}
+
+	mm_params := ClientMockDeletePostgresPrivateEndpointParams{ctx, postgresId}
+
+	// Record call args
+	mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.mutex.Lock()
+	mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.callArgs = append(mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.callArgs, &mm_params)
+	mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.mutex.Unlock()
+
+	for _, e := range mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.defaultExpectation.params
+		mm_want_ptrs := mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockDeletePostgresPrivateEndpointParams{ctx, postgresId}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeletePostgresPrivateEndpoint.t.Errorf("ClientMock.DeletePostgresPrivateEndpoint got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresId != nil && !minimock.Equal(*mm_want_ptrs.postgresId, mm_got.postgresId) {
+				mmDeletePostgresPrivateEndpoint.t.Errorf("ClientMock.DeletePostgresPrivateEndpoint got unexpected parameter postgresId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originPostgresId, *mm_want_ptrs.postgresId, mm_got.postgresId, minimock.Diff(*mm_want_ptrs.postgresId, mm_got.postgresId))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeletePostgresPrivateEndpoint.t.Errorf("ClientMock.DeletePostgresPrivateEndpoint got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeletePostgresPrivateEndpoint.DeletePostgresPrivateEndpointMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeletePostgresPrivateEndpoint.t.Fatal("No results are set for the ClientMock.DeletePostgresPrivateEndpoint")
+		}
+		return (*mm_results).err
+	}
+	if mmDeletePostgresPrivateEndpoint.funcDeletePostgresPrivateEndpoint != nil {
+		return mmDeletePostgresPrivateEndpoint.funcDeletePostgresPrivateEndpoint(ctx, postgresId)
+	}
+	mmDeletePostgresPrivateEndpoint.t.Fatalf("Unexpected call to ClientMock.DeletePostgresPrivateEndpoint. %v %v", ctx, postgresId)
+	return
+}
+
+// DeletePostgresPrivateEndpointAfterCounter returns a count of finished ClientMock.DeletePostgresPrivateEndpoint invocations
+func (mmDeletePostgresPrivateEndpoint *ClientMock) DeletePostgresPrivateEndpointAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeletePostgresPrivateEndpoint.afterDeletePostgresPrivateEndpointCounter)
+}
+
+// DeletePostgresPrivateEndpointBeforeCounter returns a count of ClientMock.DeletePostgresPrivateEndpoint invocations
+func (mmDeletePostgresPrivateEndpoint *ClientMock) DeletePostgresPrivateEndpointBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeletePostgresPrivateEndpoint.beforeDeletePostgresPrivateEndpointCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.DeletePostgresPrivateEndpoint.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeletePostgresPrivateEndpoint *mClientMockDeletePostgresPrivateEndpoint) Calls() []*ClientMockDeletePostgresPrivateEndpointParams {
+	mmDeletePostgresPrivateEndpoint.mutex.RLock()
+
+	argCopy := make([]*ClientMockDeletePostgresPrivateEndpointParams, len(mmDeletePostgresPrivateEndpoint.callArgs))
+	copy(argCopy, mmDeletePostgresPrivateEndpoint.callArgs)
+
+	mmDeletePostgresPrivateEndpoint.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeletePostgresPrivateEndpointDone returns true if the count of the DeletePostgresPrivateEndpoint invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockDeletePostgresPrivateEndpointDone() bool {
+	if m.DeletePostgresPrivateEndpointMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeletePostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeletePostgresPrivateEndpointMock.invocationsDone()
+}
+
+// MinimockDeletePostgresPrivateEndpointInspect logs each unmet expectation
+func (m *ClientMock) MinimockDeletePostgresPrivateEndpointInspect() {
+	for _, e := range m.DeletePostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.DeletePostgresPrivateEndpoint at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeletePostgresPrivateEndpointCounter := mm_atomic.LoadUint64(&m.afterDeletePostgresPrivateEndpointCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeletePostgresPrivateEndpointMock.defaultExpectation != nil && afterDeletePostgresPrivateEndpointCounter < 1 {
+		if m.DeletePostgresPrivateEndpointMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.DeletePostgresPrivateEndpoint at\n%s", m.DeletePostgresPrivateEndpointMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.DeletePostgresPrivateEndpoint at\n%s with params: %#v", m.DeletePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *m.DeletePostgresPrivateEndpointMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeletePostgresPrivateEndpoint != nil && afterDeletePostgresPrivateEndpointCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.DeletePostgresPrivateEndpoint at\n%s", m.funcDeletePostgresPrivateEndpointOrigin)
+	}
+
+	if !m.DeletePostgresPrivateEndpointMock.invocationsDone() && afterDeletePostgresPrivateEndpointCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.DeletePostgresPrivateEndpoint at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeletePostgresPrivateEndpointMock.expectedInvocations), m.DeletePostgresPrivateEndpointMock.expectedInvocationsOrigin, afterDeletePostgresPrivateEndpointCounter)
 	}
 }
 
@@ -11527,6 +13149,379 @@ func (m *ClientMock) MinimockDeleteServiceInspect() {
 	}
 }
 
+type mClientMockDeleteServiceClickhouseSetting struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockDeleteServiceClickhouseSettingExpectation
+	expectations       []*ClientMockDeleteServiceClickhouseSettingExpectation
+
+	callArgs []*ClientMockDeleteServiceClickhouseSettingParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockDeleteServiceClickhouseSettingExpectation specifies expectation struct of the Client.DeleteServiceClickhouseSetting
+type ClientMockDeleteServiceClickhouseSettingExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockDeleteServiceClickhouseSettingParams
+	paramPtrs          *ClientMockDeleteServiceClickhouseSettingParamPtrs
+	expectationOrigins ClientMockDeleteServiceClickhouseSettingExpectationOrigins
+	results            *ClientMockDeleteServiceClickhouseSettingResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockDeleteServiceClickhouseSettingParams contains parameters of the Client.DeleteServiceClickhouseSetting
+type ClientMockDeleteServiceClickhouseSettingParams struct {
+	ctx         context.Context
+	serviceId   string
+	settingName string
+}
+
+// ClientMockDeleteServiceClickhouseSettingParamPtrs contains pointers to parameters of the Client.DeleteServiceClickhouseSetting
+type ClientMockDeleteServiceClickhouseSettingParamPtrs struct {
+	ctx         *context.Context
+	serviceId   *string
+	settingName *string
+}
+
+// ClientMockDeleteServiceClickhouseSettingResults contains results of the Client.DeleteServiceClickhouseSetting
+type ClientMockDeleteServiceClickhouseSettingResults struct {
+	err error
+}
+
+// ClientMockDeleteServiceClickhouseSettingOrigins contains origins of expectations of the Client.DeleteServiceClickhouseSetting
+type ClientMockDeleteServiceClickhouseSettingExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originServiceId   string
+	originSettingName string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) Optional() *mClientMockDeleteServiceClickhouseSetting {
+	mmDeleteServiceClickhouseSetting.optional = true
+	return mmDeleteServiceClickhouseSetting
+}
+
+// Expect sets up expected params for Client.DeleteServiceClickhouseSetting
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) Expect(ctx context.Context, serviceId string, settingName string) *mClientMockDeleteServiceClickhouseSetting {
+	if mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSetting != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Set")
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation == nil {
+		mmDeleteServiceClickhouseSetting.defaultExpectation = &ClientMockDeleteServiceClickhouseSettingExpectation{}
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteServiceClickhouseSetting.defaultExpectation.params = &ClientMockDeleteServiceClickhouseSettingParams{ctx, serviceId, settingName}
+	mmDeleteServiceClickhouseSetting.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteServiceClickhouseSetting.expectations {
+		if minimock.Equal(e.params, mmDeleteServiceClickhouseSetting.defaultExpectation.params) {
+			mmDeleteServiceClickhouseSetting.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteServiceClickhouseSetting.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteServiceClickhouseSetting
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.DeleteServiceClickhouseSetting
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) ExpectCtxParam1(ctx context.Context) *mClientMockDeleteServiceClickhouseSetting {
+	if mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSetting != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Set")
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation == nil {
+		mmDeleteServiceClickhouseSetting.defaultExpectation = &ClientMockDeleteServiceClickhouseSettingExpectation{}
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation.params != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Expect")
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs == nil {
+		mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs = &ClientMockDeleteServiceClickhouseSettingParamPtrs{}
+	}
+	mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteServiceClickhouseSetting.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteServiceClickhouseSetting
+}
+
+// ExpectServiceIdParam2 sets up expected param serviceId for Client.DeleteServiceClickhouseSetting
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) ExpectServiceIdParam2(serviceId string) *mClientMockDeleteServiceClickhouseSetting {
+	if mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSetting != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Set")
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation == nil {
+		mmDeleteServiceClickhouseSetting.defaultExpectation = &ClientMockDeleteServiceClickhouseSettingExpectation{}
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation.params != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Expect")
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs == nil {
+		mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs = &ClientMockDeleteServiceClickhouseSettingParamPtrs{}
+	}
+	mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs.serviceId = &serviceId
+	mmDeleteServiceClickhouseSetting.defaultExpectation.expectationOrigins.originServiceId = minimock.CallerInfo(1)
+
+	return mmDeleteServiceClickhouseSetting
+}
+
+// ExpectSettingNameParam3 sets up expected param settingName for Client.DeleteServiceClickhouseSetting
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) ExpectSettingNameParam3(settingName string) *mClientMockDeleteServiceClickhouseSetting {
+	if mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSetting != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Set")
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation == nil {
+		mmDeleteServiceClickhouseSetting.defaultExpectation = &ClientMockDeleteServiceClickhouseSettingExpectation{}
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation.params != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Expect")
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs == nil {
+		mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs = &ClientMockDeleteServiceClickhouseSettingParamPtrs{}
+	}
+	mmDeleteServiceClickhouseSetting.defaultExpectation.paramPtrs.settingName = &settingName
+	mmDeleteServiceClickhouseSetting.defaultExpectation.expectationOrigins.originSettingName = minimock.CallerInfo(1)
+
+	return mmDeleteServiceClickhouseSetting
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.DeleteServiceClickhouseSetting
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) Inspect(f func(ctx context.Context, serviceId string, settingName string)) *mClientMockDeleteServiceClickhouseSetting {
+	if mmDeleteServiceClickhouseSetting.mock.inspectFuncDeleteServiceClickhouseSetting != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("Inspect function is already set for ClientMock.DeleteServiceClickhouseSetting")
+	}
+
+	mmDeleteServiceClickhouseSetting.mock.inspectFuncDeleteServiceClickhouseSetting = f
+
+	return mmDeleteServiceClickhouseSetting
+}
+
+// Return sets up results that will be returned by Client.DeleteServiceClickhouseSetting
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) Return(err error) *ClientMock {
+	if mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSetting != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Set")
+	}
+
+	if mmDeleteServiceClickhouseSetting.defaultExpectation == nil {
+		mmDeleteServiceClickhouseSetting.defaultExpectation = &ClientMockDeleteServiceClickhouseSettingExpectation{mock: mmDeleteServiceClickhouseSetting.mock}
+	}
+	mmDeleteServiceClickhouseSetting.defaultExpectation.results = &ClientMockDeleteServiceClickhouseSettingResults{err}
+	mmDeleteServiceClickhouseSetting.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteServiceClickhouseSetting.mock
+}
+
+// Set uses given function f to mock the Client.DeleteServiceClickhouseSetting method
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) Set(f func(ctx context.Context, serviceId string, settingName string) (err error)) *ClientMock {
+	if mmDeleteServiceClickhouseSetting.defaultExpectation != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("Default expectation is already set for the Client.DeleteServiceClickhouseSetting method")
+	}
+
+	if len(mmDeleteServiceClickhouseSetting.expectations) > 0 {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("Some expectations are already set for the Client.DeleteServiceClickhouseSetting method")
+	}
+
+	mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSetting = f
+	mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSettingOrigin = minimock.CallerInfo(1)
+	return mmDeleteServiceClickhouseSetting.mock
+}
+
+// When sets expectation for the Client.DeleteServiceClickhouseSetting which will trigger the result defined by the following
+// Then helper
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) When(ctx context.Context, serviceId string, settingName string) *ClientMockDeleteServiceClickhouseSettingExpectation {
+	if mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSetting != nil {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("ClientMock.DeleteServiceClickhouseSetting mock is already set by Set")
+	}
+
+	expectation := &ClientMockDeleteServiceClickhouseSettingExpectation{
+		mock:               mmDeleteServiceClickhouseSetting.mock,
+		params:             &ClientMockDeleteServiceClickhouseSettingParams{ctx, serviceId, settingName},
+		expectationOrigins: ClientMockDeleteServiceClickhouseSettingExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteServiceClickhouseSetting.expectations = append(mmDeleteServiceClickhouseSetting.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.DeleteServiceClickhouseSetting return parameters for the expectation previously defined by the When method
+func (e *ClientMockDeleteServiceClickhouseSettingExpectation) Then(err error) *ClientMock {
+	e.results = &ClientMockDeleteServiceClickhouseSettingResults{err}
+	return e.mock
+}
+
+// Times sets number of times Client.DeleteServiceClickhouseSetting should be invoked
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) Times(n uint64) *mClientMockDeleteServiceClickhouseSetting {
+	if n == 0 {
+		mmDeleteServiceClickhouseSetting.mock.t.Fatalf("Times of ClientMock.DeleteServiceClickhouseSetting mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteServiceClickhouseSetting.expectedInvocations, n)
+	mmDeleteServiceClickhouseSetting.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteServiceClickhouseSetting
+}
+
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) invocationsDone() bool {
+	if len(mmDeleteServiceClickhouseSetting.expectations) == 0 && mmDeleteServiceClickhouseSetting.defaultExpectation == nil && mmDeleteServiceClickhouseSetting.mock.funcDeleteServiceClickhouseSetting == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteServiceClickhouseSetting.mock.afterDeleteServiceClickhouseSettingCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteServiceClickhouseSetting.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteServiceClickhouseSetting implements Client
+func (mmDeleteServiceClickhouseSetting *ClientMock) DeleteServiceClickhouseSetting(ctx context.Context, serviceId string, settingName string) (err error) {
+	mm_atomic.AddUint64(&mmDeleteServiceClickhouseSetting.beforeDeleteServiceClickhouseSettingCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteServiceClickhouseSetting.afterDeleteServiceClickhouseSettingCounter, 1)
+
+	mmDeleteServiceClickhouseSetting.t.Helper()
+
+	if mmDeleteServiceClickhouseSetting.inspectFuncDeleteServiceClickhouseSetting != nil {
+		mmDeleteServiceClickhouseSetting.inspectFuncDeleteServiceClickhouseSetting(ctx, serviceId, settingName)
+	}
+
+	mm_params := ClientMockDeleteServiceClickhouseSettingParams{ctx, serviceId, settingName}
+
+	// Record call args
+	mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.mutex.Lock()
+	mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.callArgs = append(mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.callArgs, &mm_params)
+	mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.mutex.Unlock()
+
+	for _, e := range mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockDeleteServiceClickhouseSettingParams{ctx, serviceId, settingName}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteServiceClickhouseSetting.t.Errorf("ClientMock.DeleteServiceClickhouseSetting got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceId != nil && !minimock.Equal(*mm_want_ptrs.serviceId, mm_got.serviceId) {
+				mmDeleteServiceClickhouseSetting.t.Errorf("ClientMock.DeleteServiceClickhouseSetting got unexpected parameter serviceId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation.expectationOrigins.originServiceId, *mm_want_ptrs.serviceId, mm_got.serviceId, minimock.Diff(*mm_want_ptrs.serviceId, mm_got.serviceId))
+			}
+
+			if mm_want_ptrs.settingName != nil && !minimock.Equal(*mm_want_ptrs.settingName, mm_got.settingName) {
+				mmDeleteServiceClickhouseSetting.t.Errorf("ClientMock.DeleteServiceClickhouseSetting got unexpected parameter settingName, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation.expectationOrigins.originSettingName, *mm_want_ptrs.settingName, mm_got.settingName, minimock.Diff(*mm_want_ptrs.settingName, mm_got.settingName))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteServiceClickhouseSetting.t.Errorf("ClientMock.DeleteServiceClickhouseSetting got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteServiceClickhouseSetting.DeleteServiceClickhouseSettingMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteServiceClickhouseSetting.t.Fatal("No results are set for the ClientMock.DeleteServiceClickhouseSetting")
+		}
+		return (*mm_results).err
+	}
+	if mmDeleteServiceClickhouseSetting.funcDeleteServiceClickhouseSetting != nil {
+		return mmDeleteServiceClickhouseSetting.funcDeleteServiceClickhouseSetting(ctx, serviceId, settingName)
+	}
+	mmDeleteServiceClickhouseSetting.t.Fatalf("Unexpected call to ClientMock.DeleteServiceClickhouseSetting. %v %v %v", ctx, serviceId, settingName)
+	return
+}
+
+// DeleteServiceClickhouseSettingAfterCounter returns a count of finished ClientMock.DeleteServiceClickhouseSetting invocations
+func (mmDeleteServiceClickhouseSetting *ClientMock) DeleteServiceClickhouseSettingAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteServiceClickhouseSetting.afterDeleteServiceClickhouseSettingCounter)
+}
+
+// DeleteServiceClickhouseSettingBeforeCounter returns a count of ClientMock.DeleteServiceClickhouseSetting invocations
+func (mmDeleteServiceClickhouseSetting *ClientMock) DeleteServiceClickhouseSettingBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteServiceClickhouseSetting.beforeDeleteServiceClickhouseSettingCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.DeleteServiceClickhouseSetting.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteServiceClickhouseSetting *mClientMockDeleteServiceClickhouseSetting) Calls() []*ClientMockDeleteServiceClickhouseSettingParams {
+	mmDeleteServiceClickhouseSetting.mutex.RLock()
+
+	argCopy := make([]*ClientMockDeleteServiceClickhouseSettingParams, len(mmDeleteServiceClickhouseSetting.callArgs))
+	copy(argCopy, mmDeleteServiceClickhouseSetting.callArgs)
+
+	mmDeleteServiceClickhouseSetting.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteServiceClickhouseSettingDone returns true if the count of the DeleteServiceClickhouseSetting invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockDeleteServiceClickhouseSettingDone() bool {
+	if m.DeleteServiceClickhouseSettingMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteServiceClickhouseSettingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteServiceClickhouseSettingMock.invocationsDone()
+}
+
+// MinimockDeleteServiceClickhouseSettingInspect logs each unmet expectation
+func (m *ClientMock) MinimockDeleteServiceClickhouseSettingInspect() {
+	for _, e := range m.DeleteServiceClickhouseSettingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.DeleteServiceClickhouseSetting at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteServiceClickhouseSettingCounter := mm_atomic.LoadUint64(&m.afterDeleteServiceClickhouseSettingCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteServiceClickhouseSettingMock.defaultExpectation != nil && afterDeleteServiceClickhouseSettingCounter < 1 {
+		if m.DeleteServiceClickhouseSettingMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.DeleteServiceClickhouseSetting at\n%s", m.DeleteServiceClickhouseSettingMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.DeleteServiceClickhouseSetting at\n%s with params: %#v", m.DeleteServiceClickhouseSettingMock.defaultExpectation.expectationOrigins.origin, *m.DeleteServiceClickhouseSettingMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteServiceClickhouseSetting != nil && afterDeleteServiceClickhouseSettingCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.DeleteServiceClickhouseSetting at\n%s", m.funcDeleteServiceClickhouseSettingOrigin)
+	}
+
+	if !m.DeleteServiceClickhouseSettingMock.invocationsDone() && afterDeleteServiceClickhouseSettingCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.DeleteServiceClickhouseSetting at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteServiceClickhouseSettingMock.expectedInvocations), m.DeleteServiceClickhouseSettingMock.expectedInvocationsOrigin, afterDeleteServiceClickhouseSettingCounter)
+	}
+}
+
 type mClientMockDeleteUDF struct {
 	optional           bool
 	mock               *ClientMock
@@ -13956,6 +15951,349 @@ func (m *ClientMock) MinimockGetByocInfrastructureInspect() {
 	}
 }
 
+type mClientMockGetByocInfrastructureCustomerAuthorizedAccess struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation
+	expectations       []*ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation
+
+	callArgs []*ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation specifies expectation struct of the Client.GetByocInfrastructureCustomerAuthorizedAccess
+type ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams
+	paramPtrs          *ClientMockGetByocInfrastructureCustomerAuthorizedAccessParamPtrs
+	expectationOrigins ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectationOrigins
+	results            *ClientMockGetByocInfrastructureCustomerAuthorizedAccessResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams contains parameters of the Client.GetByocInfrastructureCustomerAuthorizedAccess
+type ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams struct {
+	ctx    context.Context
+	byocId string
+}
+
+// ClientMockGetByocInfrastructureCustomerAuthorizedAccessParamPtrs contains pointers to parameters of the Client.GetByocInfrastructureCustomerAuthorizedAccess
+type ClientMockGetByocInfrastructureCustomerAuthorizedAccessParamPtrs struct {
+	ctx    *context.Context
+	byocId *string
+}
+
+// ClientMockGetByocInfrastructureCustomerAuthorizedAccessResults contains results of the Client.GetByocInfrastructureCustomerAuthorizedAccess
+type ClientMockGetByocInfrastructureCustomerAuthorizedAccessResults struct {
+	bp1 *ByocInfrastructureCustomerAuthorizedAccess
+	err error
+}
+
+// ClientMockGetByocInfrastructureCustomerAuthorizedAccessOrigins contains origins of expectations of the Client.GetByocInfrastructureCustomerAuthorizedAccess
+type ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originByocId string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) Optional() *mClientMockGetByocInfrastructureCustomerAuthorizedAccess {
+	mmGetByocInfrastructureCustomerAuthorizedAccess.optional = true
+	return mmGetByocInfrastructureCustomerAuthorizedAccess
+}
+
+// Expect sets up expected params for Client.GetByocInfrastructureCustomerAuthorizedAccess
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) Expect(ctx context.Context, byocId string) *mClientMockGetByocInfrastructureCustomerAuthorizedAccess {
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.mock.funcGetByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation{}
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock is already set by ExpectParams functions")
+	}
+
+	mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams{ctx, byocId}
+	mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetByocInfrastructureCustomerAuthorizedAccess.expectations {
+		if minimock.Equal(e.params, mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params) {
+			mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params)
+		}
+	}
+
+	return mmGetByocInfrastructureCustomerAuthorizedAccess
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.GetByocInfrastructureCustomerAuthorizedAccess
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) ExpectCtxParam1(ctx context.Context) *mClientMockGetByocInfrastructureCustomerAuthorizedAccess {
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.mock.funcGetByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation{}
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock is already set by Expect")
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs == nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessParamPtrs{}
+	}
+	mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetByocInfrastructureCustomerAuthorizedAccess
+}
+
+// ExpectByocIdParam2 sets up expected param byocId for Client.GetByocInfrastructureCustomerAuthorizedAccess
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) ExpectByocIdParam2(byocId string) *mClientMockGetByocInfrastructureCustomerAuthorizedAccess {
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.mock.funcGetByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation{}
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock is already set by Expect")
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs == nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessParamPtrs{}
+	}
+	mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs.byocId = &byocId
+	mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.expectationOrigins.originByocId = minimock.CallerInfo(1)
+
+	return mmGetByocInfrastructureCustomerAuthorizedAccess
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.GetByocInfrastructureCustomerAuthorizedAccess
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) Inspect(f func(ctx context.Context, byocId string)) *mClientMockGetByocInfrastructureCustomerAuthorizedAccess {
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.mock.inspectFuncGetByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Inspect function is already set for ClientMock.GetByocInfrastructureCustomerAuthorizedAccess")
+	}
+
+	mmGetByocInfrastructureCustomerAuthorizedAccess.mock.inspectFuncGetByocInfrastructureCustomerAuthorizedAccess = f
+
+	return mmGetByocInfrastructureCustomerAuthorizedAccess
+}
+
+// Return sets up results that will be returned by Client.GetByocInfrastructureCustomerAuthorizedAccess
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) Return(bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error) *ClientMock {
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.mock.funcGetByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation{mock: mmGetByocInfrastructureCustomerAuthorizedAccess.mock}
+	}
+	mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.results = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessResults{bp1, err}
+	mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetByocInfrastructureCustomerAuthorizedAccess.mock
+}
+
+// Set uses given function f to mock the Client.GetByocInfrastructureCustomerAuthorizedAccess method
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) Set(f func(ctx context.Context, byocId string) (bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error)) *ClientMock {
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Default expectation is already set for the Client.GetByocInfrastructureCustomerAuthorizedAccess method")
+	}
+
+	if len(mmGetByocInfrastructureCustomerAuthorizedAccess.expectations) > 0 {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Some expectations are already set for the Client.GetByocInfrastructureCustomerAuthorizedAccess method")
+	}
+
+	mmGetByocInfrastructureCustomerAuthorizedAccess.mock.funcGetByocInfrastructureCustomerAuthorizedAccess = f
+	mmGetByocInfrastructureCustomerAuthorizedAccess.mock.funcGetByocInfrastructureCustomerAuthorizedAccessOrigin = minimock.CallerInfo(1)
+	return mmGetByocInfrastructureCustomerAuthorizedAccess.mock
+}
+
+// When sets expectation for the Client.GetByocInfrastructureCustomerAuthorizedAccess which will trigger the result defined by the following
+// Then helper
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) When(ctx context.Context, byocId string) *ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation {
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.mock.funcGetByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	expectation := &ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation{
+		mock:               mmGetByocInfrastructureCustomerAuthorizedAccess.mock,
+		params:             &ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams{ctx, byocId},
+		expectationOrigins: ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetByocInfrastructureCustomerAuthorizedAccess.expectations = append(mmGetByocInfrastructureCustomerAuthorizedAccess.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.GetByocInfrastructureCustomerAuthorizedAccess return parameters for the expectation previously defined by the When method
+func (e *ClientMockGetByocInfrastructureCustomerAuthorizedAccessExpectation) Then(bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error) *ClientMock {
+	e.results = &ClientMockGetByocInfrastructureCustomerAuthorizedAccessResults{bp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.GetByocInfrastructureCustomerAuthorizedAccess should be invoked
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) Times(n uint64) *mClientMockGetByocInfrastructureCustomerAuthorizedAccess {
+	if n == 0 {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Times of ClientMock.GetByocInfrastructureCustomerAuthorizedAccess mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetByocInfrastructureCustomerAuthorizedAccess.expectedInvocations, n)
+	mmGetByocInfrastructureCustomerAuthorizedAccess.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetByocInfrastructureCustomerAuthorizedAccess
+}
+
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) invocationsDone() bool {
+	if len(mmGetByocInfrastructureCustomerAuthorizedAccess.expectations) == 0 && mmGetByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil && mmGetByocInfrastructureCustomerAuthorizedAccess.mock.funcGetByocInfrastructureCustomerAuthorizedAccess == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetByocInfrastructureCustomerAuthorizedAccess.mock.afterGetByocInfrastructureCustomerAuthorizedAccessCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetByocInfrastructureCustomerAuthorizedAccess.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetByocInfrastructureCustomerAuthorizedAccess implements Client
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *ClientMock) GetByocInfrastructureCustomerAuthorizedAccess(ctx context.Context, byocId string) (bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error) {
+	mm_atomic.AddUint64(&mmGetByocInfrastructureCustomerAuthorizedAccess.beforeGetByocInfrastructureCustomerAuthorizedAccessCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetByocInfrastructureCustomerAuthorizedAccess.afterGetByocInfrastructureCustomerAuthorizedAccessCounter, 1)
+
+	mmGetByocInfrastructureCustomerAuthorizedAccess.t.Helper()
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.inspectFuncGetByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmGetByocInfrastructureCustomerAuthorizedAccess.inspectFuncGetByocInfrastructureCustomerAuthorizedAccess(ctx, byocId)
+	}
+
+	mm_params := ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams{ctx, byocId}
+
+	// Record call args
+	mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.mutex.Lock()
+	mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.callArgs = append(mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.callArgs, &mm_params)
+	mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.mutex.Unlock()
+
+	for _, e := range mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.bp1, e.results.err
+		}
+	}
+
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.params
+		mm_want_ptrs := mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams{ctx, byocId}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetByocInfrastructureCustomerAuthorizedAccess.t.Errorf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.byocId != nil && !minimock.Equal(*mm_want_ptrs.byocId, mm_got.byocId) {
+				mmGetByocInfrastructureCustomerAuthorizedAccess.t.Errorf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess got unexpected parameter byocId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.originByocId, *mm_want_ptrs.byocId, mm_got.byocId, minimock.Diff(*mm_want_ptrs.byocId, mm_got.byocId))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetByocInfrastructureCustomerAuthorizedAccess.t.Errorf("ClientMock.GetByocInfrastructureCustomerAuthorizedAccess got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetByocInfrastructureCustomerAuthorizedAccess.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetByocInfrastructureCustomerAuthorizedAccess.t.Fatal("No results are set for the ClientMock.GetByocInfrastructureCustomerAuthorizedAccess")
+		}
+		return (*mm_results).bp1, (*mm_results).err
+	}
+	if mmGetByocInfrastructureCustomerAuthorizedAccess.funcGetByocInfrastructureCustomerAuthorizedAccess != nil {
+		return mmGetByocInfrastructureCustomerAuthorizedAccess.funcGetByocInfrastructureCustomerAuthorizedAccess(ctx, byocId)
+	}
+	mmGetByocInfrastructureCustomerAuthorizedAccess.t.Fatalf("Unexpected call to ClientMock.GetByocInfrastructureCustomerAuthorizedAccess. %v %v", ctx, byocId)
+	return
+}
+
+// GetByocInfrastructureCustomerAuthorizedAccessAfterCounter returns a count of finished ClientMock.GetByocInfrastructureCustomerAuthorizedAccess invocations
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *ClientMock) GetByocInfrastructureCustomerAuthorizedAccessAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetByocInfrastructureCustomerAuthorizedAccess.afterGetByocInfrastructureCustomerAuthorizedAccessCounter)
+}
+
+// GetByocInfrastructureCustomerAuthorizedAccessBeforeCounter returns a count of ClientMock.GetByocInfrastructureCustomerAuthorizedAccess invocations
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *ClientMock) GetByocInfrastructureCustomerAuthorizedAccessBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetByocInfrastructureCustomerAuthorizedAccess.beforeGetByocInfrastructureCustomerAuthorizedAccessCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.GetByocInfrastructureCustomerAuthorizedAccess.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetByocInfrastructureCustomerAuthorizedAccess *mClientMockGetByocInfrastructureCustomerAuthorizedAccess) Calls() []*ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams {
+	mmGetByocInfrastructureCustomerAuthorizedAccess.mutex.RLock()
+
+	argCopy := make([]*ClientMockGetByocInfrastructureCustomerAuthorizedAccessParams, len(mmGetByocInfrastructureCustomerAuthorizedAccess.callArgs))
+	copy(argCopy, mmGetByocInfrastructureCustomerAuthorizedAccess.callArgs)
+
+	mmGetByocInfrastructureCustomerAuthorizedAccess.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetByocInfrastructureCustomerAuthorizedAccessDone returns true if the count of the GetByocInfrastructureCustomerAuthorizedAccess invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockGetByocInfrastructureCustomerAuthorizedAccessDone() bool {
+	if m.GetByocInfrastructureCustomerAuthorizedAccessMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetByocInfrastructureCustomerAuthorizedAccessMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetByocInfrastructureCustomerAuthorizedAccessMock.invocationsDone()
+}
+
+// MinimockGetByocInfrastructureCustomerAuthorizedAccessInspect logs each unmet expectation
+func (m *ClientMock) MinimockGetByocInfrastructureCustomerAuthorizedAccessInspect() {
+	for _, e := range m.GetByocInfrastructureCustomerAuthorizedAccessMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.GetByocInfrastructureCustomerAuthorizedAccess at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetByocInfrastructureCustomerAuthorizedAccessCounter := mm_atomic.LoadUint64(&m.afterGetByocInfrastructureCustomerAuthorizedAccessCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation != nil && afterGetByocInfrastructureCustomerAuthorizedAccessCounter < 1 {
+		if m.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.GetByocInfrastructureCustomerAuthorizedAccess at\n%s", m.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.GetByocInfrastructureCustomerAuthorizedAccess at\n%s with params: %#v", m.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.origin, *m.GetByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetByocInfrastructureCustomerAuthorizedAccess != nil && afterGetByocInfrastructureCustomerAuthorizedAccessCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.GetByocInfrastructureCustomerAuthorizedAccess at\n%s", m.funcGetByocInfrastructureCustomerAuthorizedAccessOrigin)
+	}
+
+	if !m.GetByocInfrastructureCustomerAuthorizedAccessMock.invocationsDone() && afterGetByocInfrastructureCustomerAuthorizedAccessCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.GetByocInfrastructureCustomerAuthorizedAccess at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetByocInfrastructureCustomerAuthorizedAccessMock.expectedInvocations), m.GetByocInfrastructureCustomerAuthorizedAccessMock.expectedInvocationsOrigin, afterGetByocInfrastructureCustomerAuthorizedAccessCounter)
+	}
+}
+
 type mClientMockGetByocInfrastructurePrivateEndpointConfig struct {
 	optional           bool
 	mock               *ClientMock
@@ -16073,6 +18411,380 @@ func (m *ClientMock) MinimockGetClickPipesServiceContextInspect() {
 	if !m.GetClickPipesServiceContextMock.invocationsDone() && afterGetClickPipesServiceContextCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.GetClickPipesServiceContext at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetClickPipesServiceContextMock.expectedInvocations), m.GetClickPipesServiceContextMock.expectedInvocationsOrigin, afterGetClickPipesServiceContextCounter)
+	}
+}
+
+type mClientMockGetJWTProvider struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockGetJWTProviderExpectation
+	expectations       []*ClientMockGetJWTProviderExpectation
+
+	callArgs []*ClientMockGetJWTProviderParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockGetJWTProviderExpectation specifies expectation struct of the Client.GetJWTProvider
+type ClientMockGetJWTProviderExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockGetJWTProviderParams
+	paramPtrs          *ClientMockGetJWTProviderParamPtrs
+	expectationOrigins ClientMockGetJWTProviderExpectationOrigins
+	results            *ClientMockGetJWTProviderResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockGetJWTProviderParams contains parameters of the Client.GetJWTProvider
+type ClientMockGetJWTProviderParams struct {
+	ctx       context.Context
+	serviceID string
+	name      string
+}
+
+// ClientMockGetJWTProviderParamPtrs contains pointers to parameters of the Client.GetJWTProvider
+type ClientMockGetJWTProviderParamPtrs struct {
+	ctx       *context.Context
+	serviceID *string
+	name      *string
+}
+
+// ClientMockGetJWTProviderResults contains results of the Client.GetJWTProvider
+type ClientMockGetJWTProviderResults struct {
+	jp1 *JWTProvider
+	err error
+}
+
+// ClientMockGetJWTProviderOrigins contains origins of expectations of the Client.GetJWTProvider
+type ClientMockGetJWTProviderExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceID string
+	originName      string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetJWTProvider *mClientMockGetJWTProvider) Optional() *mClientMockGetJWTProvider {
+	mmGetJWTProvider.optional = true
+	return mmGetJWTProvider
+}
+
+// Expect sets up expected params for Client.GetJWTProvider
+func (mmGetJWTProvider *mClientMockGetJWTProvider) Expect(ctx context.Context, serviceID string, name string) *mClientMockGetJWTProvider {
+	if mmGetJWTProvider.mock.funcGetJWTProvider != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Set")
+	}
+
+	if mmGetJWTProvider.defaultExpectation == nil {
+		mmGetJWTProvider.defaultExpectation = &ClientMockGetJWTProviderExpectation{}
+	}
+
+	if mmGetJWTProvider.defaultExpectation.paramPtrs != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by ExpectParams functions")
+	}
+
+	mmGetJWTProvider.defaultExpectation.params = &ClientMockGetJWTProviderParams{ctx, serviceID, name}
+	mmGetJWTProvider.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetJWTProvider.expectations {
+		if minimock.Equal(e.params, mmGetJWTProvider.defaultExpectation.params) {
+			mmGetJWTProvider.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetJWTProvider.defaultExpectation.params)
+		}
+	}
+
+	return mmGetJWTProvider
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.GetJWTProvider
+func (mmGetJWTProvider *mClientMockGetJWTProvider) ExpectCtxParam1(ctx context.Context) *mClientMockGetJWTProvider {
+	if mmGetJWTProvider.mock.funcGetJWTProvider != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Set")
+	}
+
+	if mmGetJWTProvider.defaultExpectation == nil {
+		mmGetJWTProvider.defaultExpectation = &ClientMockGetJWTProviderExpectation{}
+	}
+
+	if mmGetJWTProvider.defaultExpectation.params != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Expect")
+	}
+
+	if mmGetJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmGetJWTProvider.defaultExpectation.paramPtrs = &ClientMockGetJWTProviderParamPtrs{}
+	}
+	mmGetJWTProvider.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetJWTProvider.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetJWTProvider
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.GetJWTProvider
+func (mmGetJWTProvider *mClientMockGetJWTProvider) ExpectServiceIDParam2(serviceID string) *mClientMockGetJWTProvider {
+	if mmGetJWTProvider.mock.funcGetJWTProvider != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Set")
+	}
+
+	if mmGetJWTProvider.defaultExpectation == nil {
+		mmGetJWTProvider.defaultExpectation = &ClientMockGetJWTProviderExpectation{}
+	}
+
+	if mmGetJWTProvider.defaultExpectation.params != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Expect")
+	}
+
+	if mmGetJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmGetJWTProvider.defaultExpectation.paramPtrs = &ClientMockGetJWTProviderParamPtrs{}
+	}
+	mmGetJWTProvider.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmGetJWTProvider.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmGetJWTProvider
+}
+
+// ExpectNameParam3 sets up expected param name for Client.GetJWTProvider
+func (mmGetJWTProvider *mClientMockGetJWTProvider) ExpectNameParam3(name string) *mClientMockGetJWTProvider {
+	if mmGetJWTProvider.mock.funcGetJWTProvider != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Set")
+	}
+
+	if mmGetJWTProvider.defaultExpectation == nil {
+		mmGetJWTProvider.defaultExpectation = &ClientMockGetJWTProviderExpectation{}
+	}
+
+	if mmGetJWTProvider.defaultExpectation.params != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Expect")
+	}
+
+	if mmGetJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmGetJWTProvider.defaultExpectation.paramPtrs = &ClientMockGetJWTProviderParamPtrs{}
+	}
+	mmGetJWTProvider.defaultExpectation.paramPtrs.name = &name
+	mmGetJWTProvider.defaultExpectation.expectationOrigins.originName = minimock.CallerInfo(1)
+
+	return mmGetJWTProvider
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.GetJWTProvider
+func (mmGetJWTProvider *mClientMockGetJWTProvider) Inspect(f func(ctx context.Context, serviceID string, name string)) *mClientMockGetJWTProvider {
+	if mmGetJWTProvider.mock.inspectFuncGetJWTProvider != nil {
+		mmGetJWTProvider.mock.t.Fatalf("Inspect function is already set for ClientMock.GetJWTProvider")
+	}
+
+	mmGetJWTProvider.mock.inspectFuncGetJWTProvider = f
+
+	return mmGetJWTProvider
+}
+
+// Return sets up results that will be returned by Client.GetJWTProvider
+func (mmGetJWTProvider *mClientMockGetJWTProvider) Return(jp1 *JWTProvider, err error) *ClientMock {
+	if mmGetJWTProvider.mock.funcGetJWTProvider != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Set")
+	}
+
+	if mmGetJWTProvider.defaultExpectation == nil {
+		mmGetJWTProvider.defaultExpectation = &ClientMockGetJWTProviderExpectation{mock: mmGetJWTProvider.mock}
+	}
+	mmGetJWTProvider.defaultExpectation.results = &ClientMockGetJWTProviderResults{jp1, err}
+	mmGetJWTProvider.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetJWTProvider.mock
+}
+
+// Set uses given function f to mock the Client.GetJWTProvider method
+func (mmGetJWTProvider *mClientMockGetJWTProvider) Set(f func(ctx context.Context, serviceID string, name string) (jp1 *JWTProvider, err error)) *ClientMock {
+	if mmGetJWTProvider.defaultExpectation != nil {
+		mmGetJWTProvider.mock.t.Fatalf("Default expectation is already set for the Client.GetJWTProvider method")
+	}
+
+	if len(mmGetJWTProvider.expectations) > 0 {
+		mmGetJWTProvider.mock.t.Fatalf("Some expectations are already set for the Client.GetJWTProvider method")
+	}
+
+	mmGetJWTProvider.mock.funcGetJWTProvider = f
+	mmGetJWTProvider.mock.funcGetJWTProviderOrigin = minimock.CallerInfo(1)
+	return mmGetJWTProvider.mock
+}
+
+// When sets expectation for the Client.GetJWTProvider which will trigger the result defined by the following
+// Then helper
+func (mmGetJWTProvider *mClientMockGetJWTProvider) When(ctx context.Context, serviceID string, name string) *ClientMockGetJWTProviderExpectation {
+	if mmGetJWTProvider.mock.funcGetJWTProvider != nil {
+		mmGetJWTProvider.mock.t.Fatalf("ClientMock.GetJWTProvider mock is already set by Set")
+	}
+
+	expectation := &ClientMockGetJWTProviderExpectation{
+		mock:               mmGetJWTProvider.mock,
+		params:             &ClientMockGetJWTProviderParams{ctx, serviceID, name},
+		expectationOrigins: ClientMockGetJWTProviderExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetJWTProvider.expectations = append(mmGetJWTProvider.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.GetJWTProvider return parameters for the expectation previously defined by the When method
+func (e *ClientMockGetJWTProviderExpectation) Then(jp1 *JWTProvider, err error) *ClientMock {
+	e.results = &ClientMockGetJWTProviderResults{jp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.GetJWTProvider should be invoked
+func (mmGetJWTProvider *mClientMockGetJWTProvider) Times(n uint64) *mClientMockGetJWTProvider {
+	if n == 0 {
+		mmGetJWTProvider.mock.t.Fatalf("Times of ClientMock.GetJWTProvider mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetJWTProvider.expectedInvocations, n)
+	mmGetJWTProvider.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetJWTProvider
+}
+
+func (mmGetJWTProvider *mClientMockGetJWTProvider) invocationsDone() bool {
+	if len(mmGetJWTProvider.expectations) == 0 && mmGetJWTProvider.defaultExpectation == nil && mmGetJWTProvider.mock.funcGetJWTProvider == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetJWTProvider.mock.afterGetJWTProviderCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetJWTProvider.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetJWTProvider implements Client
+func (mmGetJWTProvider *ClientMock) GetJWTProvider(ctx context.Context, serviceID string, name string) (jp1 *JWTProvider, err error) {
+	mm_atomic.AddUint64(&mmGetJWTProvider.beforeGetJWTProviderCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetJWTProvider.afterGetJWTProviderCounter, 1)
+
+	mmGetJWTProvider.t.Helper()
+
+	if mmGetJWTProvider.inspectFuncGetJWTProvider != nil {
+		mmGetJWTProvider.inspectFuncGetJWTProvider(ctx, serviceID, name)
+	}
+
+	mm_params := ClientMockGetJWTProviderParams{ctx, serviceID, name}
+
+	// Record call args
+	mmGetJWTProvider.GetJWTProviderMock.mutex.Lock()
+	mmGetJWTProvider.GetJWTProviderMock.callArgs = append(mmGetJWTProvider.GetJWTProviderMock.callArgs, &mm_params)
+	mmGetJWTProvider.GetJWTProviderMock.mutex.Unlock()
+
+	for _, e := range mmGetJWTProvider.GetJWTProviderMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.jp1, e.results.err
+		}
+	}
+
+	if mmGetJWTProvider.GetJWTProviderMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetJWTProvider.GetJWTProviderMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetJWTProvider.GetJWTProviderMock.defaultExpectation.params
+		mm_want_ptrs := mmGetJWTProvider.GetJWTProviderMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockGetJWTProviderParams{ctx, serviceID, name}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetJWTProvider.t.Errorf("ClientMock.GetJWTProvider got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJWTProvider.GetJWTProviderMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmGetJWTProvider.t.Errorf("ClientMock.GetJWTProvider got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJWTProvider.GetJWTProviderMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+			if mm_want_ptrs.name != nil && !minimock.Equal(*mm_want_ptrs.name, mm_got.name) {
+				mmGetJWTProvider.t.Errorf("ClientMock.GetJWTProvider got unexpected parameter name, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJWTProvider.GetJWTProviderMock.defaultExpectation.expectationOrigins.originName, *mm_want_ptrs.name, mm_got.name, minimock.Diff(*mm_want_ptrs.name, mm_got.name))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetJWTProvider.t.Errorf("ClientMock.GetJWTProvider got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetJWTProvider.GetJWTProviderMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetJWTProvider.GetJWTProviderMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetJWTProvider.t.Fatal("No results are set for the ClientMock.GetJWTProvider")
+		}
+		return (*mm_results).jp1, (*mm_results).err
+	}
+	if mmGetJWTProvider.funcGetJWTProvider != nil {
+		return mmGetJWTProvider.funcGetJWTProvider(ctx, serviceID, name)
+	}
+	mmGetJWTProvider.t.Fatalf("Unexpected call to ClientMock.GetJWTProvider. %v %v %v", ctx, serviceID, name)
+	return
+}
+
+// GetJWTProviderAfterCounter returns a count of finished ClientMock.GetJWTProvider invocations
+func (mmGetJWTProvider *ClientMock) GetJWTProviderAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetJWTProvider.afterGetJWTProviderCounter)
+}
+
+// GetJWTProviderBeforeCounter returns a count of ClientMock.GetJWTProvider invocations
+func (mmGetJWTProvider *ClientMock) GetJWTProviderBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetJWTProvider.beforeGetJWTProviderCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.GetJWTProvider.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetJWTProvider *mClientMockGetJWTProvider) Calls() []*ClientMockGetJWTProviderParams {
+	mmGetJWTProvider.mutex.RLock()
+
+	argCopy := make([]*ClientMockGetJWTProviderParams, len(mmGetJWTProvider.callArgs))
+	copy(argCopy, mmGetJWTProvider.callArgs)
+
+	mmGetJWTProvider.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetJWTProviderDone returns true if the count of the GetJWTProvider invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockGetJWTProviderDone() bool {
+	if m.GetJWTProviderMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetJWTProviderMock.invocationsDone()
+}
+
+// MinimockGetJWTProviderInspect logs each unmet expectation
+func (m *ClientMock) MinimockGetJWTProviderInspect() {
+	for _, e := range m.GetJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.GetJWTProvider at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetJWTProviderCounter := mm_atomic.LoadUint64(&m.afterGetJWTProviderCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetJWTProviderMock.defaultExpectation != nil && afterGetJWTProviderCounter < 1 {
+		if m.GetJWTProviderMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.GetJWTProvider at\n%s", m.GetJWTProviderMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.GetJWTProvider at\n%s with params: %#v", m.GetJWTProviderMock.defaultExpectation.expectationOrigins.origin, *m.GetJWTProviderMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetJWTProvider != nil && afterGetJWTProviderCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.GetJWTProvider at\n%s", m.funcGetJWTProviderOrigin)
+	}
+
+	if !m.GetJWTProviderMock.invocationsDone() && afterGetJWTProviderCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.GetJWTProvider at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetJWTProviderMock.expectedInvocations), m.GetJWTProviderMock.expectedInvocationsOrigin, afterGetJWTProviderCounter)
 	}
 }
 
@@ -18446,6 +21158,349 @@ func (m *ClientMock) MinimockGetPostgresConfigInspect() {
 	}
 }
 
+type mClientMockGetPostgresPrivateEndpoint struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockGetPostgresPrivateEndpointExpectation
+	expectations       []*ClientMockGetPostgresPrivateEndpointExpectation
+
+	callArgs []*ClientMockGetPostgresPrivateEndpointParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockGetPostgresPrivateEndpointExpectation specifies expectation struct of the Client.GetPostgresPrivateEndpoint
+type ClientMockGetPostgresPrivateEndpointExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockGetPostgresPrivateEndpointParams
+	paramPtrs          *ClientMockGetPostgresPrivateEndpointParamPtrs
+	expectationOrigins ClientMockGetPostgresPrivateEndpointExpectationOrigins
+	results            *ClientMockGetPostgresPrivateEndpointResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockGetPostgresPrivateEndpointParams contains parameters of the Client.GetPostgresPrivateEndpoint
+type ClientMockGetPostgresPrivateEndpointParams struct {
+	ctx        context.Context
+	postgresId string
+}
+
+// ClientMockGetPostgresPrivateEndpointParamPtrs contains pointers to parameters of the Client.GetPostgresPrivateEndpoint
+type ClientMockGetPostgresPrivateEndpointParamPtrs struct {
+	ctx        *context.Context
+	postgresId *string
+}
+
+// ClientMockGetPostgresPrivateEndpointResults contains results of the Client.GetPostgresPrivateEndpoint
+type ClientMockGetPostgresPrivateEndpointResults struct {
+	pp1 *PostgresPrivateEndpoint
+	err error
+}
+
+// ClientMockGetPostgresPrivateEndpointOrigins contains origins of expectations of the Client.GetPostgresPrivateEndpoint
+type ClientMockGetPostgresPrivateEndpointExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresId string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) Optional() *mClientMockGetPostgresPrivateEndpoint {
+	mmGetPostgresPrivateEndpoint.optional = true
+	return mmGetPostgresPrivateEndpoint
+}
+
+// Expect sets up expected params for Client.GetPostgresPrivateEndpoint
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) Expect(ctx context.Context, postgresId string) *mClientMockGetPostgresPrivateEndpoint {
+	if mmGetPostgresPrivateEndpoint.mock.funcGetPostgresPrivateEndpoint != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.GetPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmGetPostgresPrivateEndpoint.defaultExpectation = &ClientMockGetPostgresPrivateEndpointExpectation{}
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation.paramPtrs != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.GetPostgresPrivateEndpoint mock is already set by ExpectParams functions")
+	}
+
+	mmGetPostgresPrivateEndpoint.defaultExpectation.params = &ClientMockGetPostgresPrivateEndpointParams{ctx, postgresId}
+	mmGetPostgresPrivateEndpoint.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetPostgresPrivateEndpoint.expectations {
+		if minimock.Equal(e.params, mmGetPostgresPrivateEndpoint.defaultExpectation.params) {
+			mmGetPostgresPrivateEndpoint.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetPostgresPrivateEndpoint.defaultExpectation.params)
+		}
+	}
+
+	return mmGetPostgresPrivateEndpoint
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.GetPostgresPrivateEndpoint
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) ExpectCtxParam1(ctx context.Context) *mClientMockGetPostgresPrivateEndpoint {
+	if mmGetPostgresPrivateEndpoint.mock.funcGetPostgresPrivateEndpoint != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.GetPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmGetPostgresPrivateEndpoint.defaultExpectation = &ClientMockGetPostgresPrivateEndpointExpectation{}
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.GetPostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmGetPostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockGetPostgresPrivateEndpointParamPtrs{}
+	}
+	mmGetPostgresPrivateEndpoint.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetPostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetPostgresPrivateEndpoint
+}
+
+// ExpectPostgresIdParam2 sets up expected param postgresId for Client.GetPostgresPrivateEndpoint
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) ExpectPostgresIdParam2(postgresId string) *mClientMockGetPostgresPrivateEndpoint {
+	if mmGetPostgresPrivateEndpoint.mock.funcGetPostgresPrivateEndpoint != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.GetPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmGetPostgresPrivateEndpoint.defaultExpectation = &ClientMockGetPostgresPrivateEndpointExpectation{}
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.GetPostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmGetPostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockGetPostgresPrivateEndpointParamPtrs{}
+	}
+	mmGetPostgresPrivateEndpoint.defaultExpectation.paramPtrs.postgresId = &postgresId
+	mmGetPostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originPostgresId = minimock.CallerInfo(1)
+
+	return mmGetPostgresPrivateEndpoint
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.GetPostgresPrivateEndpoint
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) Inspect(f func(ctx context.Context, postgresId string)) *mClientMockGetPostgresPrivateEndpoint {
+	if mmGetPostgresPrivateEndpoint.mock.inspectFuncGetPostgresPrivateEndpoint != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("Inspect function is already set for ClientMock.GetPostgresPrivateEndpoint")
+	}
+
+	mmGetPostgresPrivateEndpoint.mock.inspectFuncGetPostgresPrivateEndpoint = f
+
+	return mmGetPostgresPrivateEndpoint
+}
+
+// Return sets up results that will be returned by Client.GetPostgresPrivateEndpoint
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) Return(pp1 *PostgresPrivateEndpoint, err error) *ClientMock {
+	if mmGetPostgresPrivateEndpoint.mock.funcGetPostgresPrivateEndpoint != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.GetPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmGetPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmGetPostgresPrivateEndpoint.defaultExpectation = &ClientMockGetPostgresPrivateEndpointExpectation{mock: mmGetPostgresPrivateEndpoint.mock}
+	}
+	mmGetPostgresPrivateEndpoint.defaultExpectation.results = &ClientMockGetPostgresPrivateEndpointResults{pp1, err}
+	mmGetPostgresPrivateEndpoint.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetPostgresPrivateEndpoint.mock
+}
+
+// Set uses given function f to mock the Client.GetPostgresPrivateEndpoint method
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) Set(f func(ctx context.Context, postgresId string) (pp1 *PostgresPrivateEndpoint, err error)) *ClientMock {
+	if mmGetPostgresPrivateEndpoint.defaultExpectation != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("Default expectation is already set for the Client.GetPostgresPrivateEndpoint method")
+	}
+
+	if len(mmGetPostgresPrivateEndpoint.expectations) > 0 {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("Some expectations are already set for the Client.GetPostgresPrivateEndpoint method")
+	}
+
+	mmGetPostgresPrivateEndpoint.mock.funcGetPostgresPrivateEndpoint = f
+	mmGetPostgresPrivateEndpoint.mock.funcGetPostgresPrivateEndpointOrigin = minimock.CallerInfo(1)
+	return mmGetPostgresPrivateEndpoint.mock
+}
+
+// When sets expectation for the Client.GetPostgresPrivateEndpoint which will trigger the result defined by the following
+// Then helper
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) When(ctx context.Context, postgresId string) *ClientMockGetPostgresPrivateEndpointExpectation {
+	if mmGetPostgresPrivateEndpoint.mock.funcGetPostgresPrivateEndpoint != nil {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.GetPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	expectation := &ClientMockGetPostgresPrivateEndpointExpectation{
+		mock:               mmGetPostgresPrivateEndpoint.mock,
+		params:             &ClientMockGetPostgresPrivateEndpointParams{ctx, postgresId},
+		expectationOrigins: ClientMockGetPostgresPrivateEndpointExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetPostgresPrivateEndpoint.expectations = append(mmGetPostgresPrivateEndpoint.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.GetPostgresPrivateEndpoint return parameters for the expectation previously defined by the When method
+func (e *ClientMockGetPostgresPrivateEndpointExpectation) Then(pp1 *PostgresPrivateEndpoint, err error) *ClientMock {
+	e.results = &ClientMockGetPostgresPrivateEndpointResults{pp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.GetPostgresPrivateEndpoint should be invoked
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) Times(n uint64) *mClientMockGetPostgresPrivateEndpoint {
+	if n == 0 {
+		mmGetPostgresPrivateEndpoint.mock.t.Fatalf("Times of ClientMock.GetPostgresPrivateEndpoint mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetPostgresPrivateEndpoint.expectedInvocations, n)
+	mmGetPostgresPrivateEndpoint.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetPostgresPrivateEndpoint
+}
+
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) invocationsDone() bool {
+	if len(mmGetPostgresPrivateEndpoint.expectations) == 0 && mmGetPostgresPrivateEndpoint.defaultExpectation == nil && mmGetPostgresPrivateEndpoint.mock.funcGetPostgresPrivateEndpoint == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetPostgresPrivateEndpoint.mock.afterGetPostgresPrivateEndpointCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetPostgresPrivateEndpoint.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetPostgresPrivateEndpoint implements Client
+func (mmGetPostgresPrivateEndpoint *ClientMock) GetPostgresPrivateEndpoint(ctx context.Context, postgresId string) (pp1 *PostgresPrivateEndpoint, err error) {
+	mm_atomic.AddUint64(&mmGetPostgresPrivateEndpoint.beforeGetPostgresPrivateEndpointCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetPostgresPrivateEndpoint.afterGetPostgresPrivateEndpointCounter, 1)
+
+	mmGetPostgresPrivateEndpoint.t.Helper()
+
+	if mmGetPostgresPrivateEndpoint.inspectFuncGetPostgresPrivateEndpoint != nil {
+		mmGetPostgresPrivateEndpoint.inspectFuncGetPostgresPrivateEndpoint(ctx, postgresId)
+	}
+
+	mm_params := ClientMockGetPostgresPrivateEndpointParams{ctx, postgresId}
+
+	// Record call args
+	mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.mutex.Lock()
+	mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.callArgs = append(mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.callArgs, &mm_params)
+	mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.mutex.Unlock()
+
+	for _, e := range mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.pp1, e.results.err
+		}
+	}
+
+	if mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.defaultExpectation.params
+		mm_want_ptrs := mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockGetPostgresPrivateEndpointParams{ctx, postgresId}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetPostgresPrivateEndpoint.t.Errorf("ClientMock.GetPostgresPrivateEndpoint got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresId != nil && !minimock.Equal(*mm_want_ptrs.postgresId, mm_got.postgresId) {
+				mmGetPostgresPrivateEndpoint.t.Errorf("ClientMock.GetPostgresPrivateEndpoint got unexpected parameter postgresId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originPostgresId, *mm_want_ptrs.postgresId, mm_got.postgresId, minimock.Diff(*mm_want_ptrs.postgresId, mm_got.postgresId))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetPostgresPrivateEndpoint.t.Errorf("ClientMock.GetPostgresPrivateEndpoint got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetPostgresPrivateEndpoint.GetPostgresPrivateEndpointMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetPostgresPrivateEndpoint.t.Fatal("No results are set for the ClientMock.GetPostgresPrivateEndpoint")
+		}
+		return (*mm_results).pp1, (*mm_results).err
+	}
+	if mmGetPostgresPrivateEndpoint.funcGetPostgresPrivateEndpoint != nil {
+		return mmGetPostgresPrivateEndpoint.funcGetPostgresPrivateEndpoint(ctx, postgresId)
+	}
+	mmGetPostgresPrivateEndpoint.t.Fatalf("Unexpected call to ClientMock.GetPostgresPrivateEndpoint. %v %v", ctx, postgresId)
+	return
+}
+
+// GetPostgresPrivateEndpointAfterCounter returns a count of finished ClientMock.GetPostgresPrivateEndpoint invocations
+func (mmGetPostgresPrivateEndpoint *ClientMock) GetPostgresPrivateEndpointAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPostgresPrivateEndpoint.afterGetPostgresPrivateEndpointCounter)
+}
+
+// GetPostgresPrivateEndpointBeforeCounter returns a count of ClientMock.GetPostgresPrivateEndpoint invocations
+func (mmGetPostgresPrivateEndpoint *ClientMock) GetPostgresPrivateEndpointBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPostgresPrivateEndpoint.beforeGetPostgresPrivateEndpointCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.GetPostgresPrivateEndpoint.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetPostgresPrivateEndpoint *mClientMockGetPostgresPrivateEndpoint) Calls() []*ClientMockGetPostgresPrivateEndpointParams {
+	mmGetPostgresPrivateEndpoint.mutex.RLock()
+
+	argCopy := make([]*ClientMockGetPostgresPrivateEndpointParams, len(mmGetPostgresPrivateEndpoint.callArgs))
+	copy(argCopy, mmGetPostgresPrivateEndpoint.callArgs)
+
+	mmGetPostgresPrivateEndpoint.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetPostgresPrivateEndpointDone returns true if the count of the GetPostgresPrivateEndpoint invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockGetPostgresPrivateEndpointDone() bool {
+	if m.GetPostgresPrivateEndpointMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetPostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetPostgresPrivateEndpointMock.invocationsDone()
+}
+
+// MinimockGetPostgresPrivateEndpointInspect logs each unmet expectation
+func (m *ClientMock) MinimockGetPostgresPrivateEndpointInspect() {
+	for _, e := range m.GetPostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.GetPostgresPrivateEndpoint at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetPostgresPrivateEndpointCounter := mm_atomic.LoadUint64(&m.afterGetPostgresPrivateEndpointCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetPostgresPrivateEndpointMock.defaultExpectation != nil && afterGetPostgresPrivateEndpointCounter < 1 {
+		if m.GetPostgresPrivateEndpointMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.GetPostgresPrivateEndpoint at\n%s", m.GetPostgresPrivateEndpointMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.GetPostgresPrivateEndpoint at\n%s with params: %#v", m.GetPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *m.GetPostgresPrivateEndpointMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetPostgresPrivateEndpoint != nil && afterGetPostgresPrivateEndpointCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.GetPostgresPrivateEndpoint at\n%s", m.funcGetPostgresPrivateEndpointOrigin)
+	}
+
+	if !m.GetPostgresPrivateEndpointMock.invocationsDone() && afterGetPostgresPrivateEndpointCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.GetPostgresPrivateEndpoint at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetPostgresPrivateEndpointMock.expectedInvocations), m.GetPostgresPrivateEndpointMock.expectedInvocationsOrigin, afterGetPostgresPrivateEndpointCounter)
+	}
+}
+
 type mClientMockGetQueryAPIEndpoint struct {
 	optional           bool
 	mock               *ClientMock
@@ -19160,6 +22215,349 @@ func (m *ClientMock) MinimockGetQueryEndpointInspect() {
 	if !m.GetQueryEndpointMock.invocationsDone() && afterGetQueryEndpointCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.GetQueryEndpoint at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetQueryEndpointMock.expectedInvocations), m.GetQueryEndpointMock.expectedInvocationsOrigin, afterGetQueryEndpointCounter)
+	}
+}
+
+type mClientMockGetReplicaAwareRouting struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockGetReplicaAwareRoutingExpectation
+	expectations       []*ClientMockGetReplicaAwareRoutingExpectation
+
+	callArgs []*ClientMockGetReplicaAwareRoutingParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockGetReplicaAwareRoutingExpectation specifies expectation struct of the Client.GetReplicaAwareRouting
+type ClientMockGetReplicaAwareRoutingExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockGetReplicaAwareRoutingParams
+	paramPtrs          *ClientMockGetReplicaAwareRoutingParamPtrs
+	expectationOrigins ClientMockGetReplicaAwareRoutingExpectationOrigins
+	results            *ClientMockGetReplicaAwareRoutingResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockGetReplicaAwareRoutingParams contains parameters of the Client.GetReplicaAwareRouting
+type ClientMockGetReplicaAwareRoutingParams struct {
+	ctx       context.Context
+	serviceId string
+}
+
+// ClientMockGetReplicaAwareRoutingParamPtrs contains pointers to parameters of the Client.GetReplicaAwareRouting
+type ClientMockGetReplicaAwareRoutingParamPtrs struct {
+	ctx       *context.Context
+	serviceId *string
+}
+
+// ClientMockGetReplicaAwareRoutingResults contains results of the Client.GetReplicaAwareRouting
+type ClientMockGetReplicaAwareRoutingResults struct {
+	rp1 *ReplicaAwareRouting
+	err error
+}
+
+// ClientMockGetReplicaAwareRoutingOrigins contains origins of expectations of the Client.GetReplicaAwareRouting
+type ClientMockGetReplicaAwareRoutingExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceId string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) Optional() *mClientMockGetReplicaAwareRouting {
+	mmGetReplicaAwareRouting.optional = true
+	return mmGetReplicaAwareRouting
+}
+
+// Expect sets up expected params for Client.GetReplicaAwareRouting
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) Expect(ctx context.Context, serviceId string) *mClientMockGetReplicaAwareRouting {
+	if mmGetReplicaAwareRouting.mock.funcGetReplicaAwareRouting != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("ClientMock.GetReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation == nil {
+		mmGetReplicaAwareRouting.defaultExpectation = &ClientMockGetReplicaAwareRoutingExpectation{}
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation.paramPtrs != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("ClientMock.GetReplicaAwareRouting mock is already set by ExpectParams functions")
+	}
+
+	mmGetReplicaAwareRouting.defaultExpectation.params = &ClientMockGetReplicaAwareRoutingParams{ctx, serviceId}
+	mmGetReplicaAwareRouting.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetReplicaAwareRouting.expectations {
+		if minimock.Equal(e.params, mmGetReplicaAwareRouting.defaultExpectation.params) {
+			mmGetReplicaAwareRouting.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetReplicaAwareRouting.defaultExpectation.params)
+		}
+	}
+
+	return mmGetReplicaAwareRouting
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.GetReplicaAwareRouting
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) ExpectCtxParam1(ctx context.Context) *mClientMockGetReplicaAwareRouting {
+	if mmGetReplicaAwareRouting.mock.funcGetReplicaAwareRouting != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("ClientMock.GetReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation == nil {
+		mmGetReplicaAwareRouting.defaultExpectation = &ClientMockGetReplicaAwareRoutingExpectation{}
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation.params != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("ClientMock.GetReplicaAwareRouting mock is already set by Expect")
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation.paramPtrs == nil {
+		mmGetReplicaAwareRouting.defaultExpectation.paramPtrs = &ClientMockGetReplicaAwareRoutingParamPtrs{}
+	}
+	mmGetReplicaAwareRouting.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetReplicaAwareRouting.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetReplicaAwareRouting
+}
+
+// ExpectServiceIdParam2 sets up expected param serviceId for Client.GetReplicaAwareRouting
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) ExpectServiceIdParam2(serviceId string) *mClientMockGetReplicaAwareRouting {
+	if mmGetReplicaAwareRouting.mock.funcGetReplicaAwareRouting != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("ClientMock.GetReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation == nil {
+		mmGetReplicaAwareRouting.defaultExpectation = &ClientMockGetReplicaAwareRoutingExpectation{}
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation.params != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("ClientMock.GetReplicaAwareRouting mock is already set by Expect")
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation.paramPtrs == nil {
+		mmGetReplicaAwareRouting.defaultExpectation.paramPtrs = &ClientMockGetReplicaAwareRoutingParamPtrs{}
+	}
+	mmGetReplicaAwareRouting.defaultExpectation.paramPtrs.serviceId = &serviceId
+	mmGetReplicaAwareRouting.defaultExpectation.expectationOrigins.originServiceId = minimock.CallerInfo(1)
+
+	return mmGetReplicaAwareRouting
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.GetReplicaAwareRouting
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) Inspect(f func(ctx context.Context, serviceId string)) *mClientMockGetReplicaAwareRouting {
+	if mmGetReplicaAwareRouting.mock.inspectFuncGetReplicaAwareRouting != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("Inspect function is already set for ClientMock.GetReplicaAwareRouting")
+	}
+
+	mmGetReplicaAwareRouting.mock.inspectFuncGetReplicaAwareRouting = f
+
+	return mmGetReplicaAwareRouting
+}
+
+// Return sets up results that will be returned by Client.GetReplicaAwareRouting
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) Return(rp1 *ReplicaAwareRouting, err error) *ClientMock {
+	if mmGetReplicaAwareRouting.mock.funcGetReplicaAwareRouting != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("ClientMock.GetReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmGetReplicaAwareRouting.defaultExpectation == nil {
+		mmGetReplicaAwareRouting.defaultExpectation = &ClientMockGetReplicaAwareRoutingExpectation{mock: mmGetReplicaAwareRouting.mock}
+	}
+	mmGetReplicaAwareRouting.defaultExpectation.results = &ClientMockGetReplicaAwareRoutingResults{rp1, err}
+	mmGetReplicaAwareRouting.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetReplicaAwareRouting.mock
+}
+
+// Set uses given function f to mock the Client.GetReplicaAwareRouting method
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) Set(f func(ctx context.Context, serviceId string) (rp1 *ReplicaAwareRouting, err error)) *ClientMock {
+	if mmGetReplicaAwareRouting.defaultExpectation != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("Default expectation is already set for the Client.GetReplicaAwareRouting method")
+	}
+
+	if len(mmGetReplicaAwareRouting.expectations) > 0 {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("Some expectations are already set for the Client.GetReplicaAwareRouting method")
+	}
+
+	mmGetReplicaAwareRouting.mock.funcGetReplicaAwareRouting = f
+	mmGetReplicaAwareRouting.mock.funcGetReplicaAwareRoutingOrigin = minimock.CallerInfo(1)
+	return mmGetReplicaAwareRouting.mock
+}
+
+// When sets expectation for the Client.GetReplicaAwareRouting which will trigger the result defined by the following
+// Then helper
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) When(ctx context.Context, serviceId string) *ClientMockGetReplicaAwareRoutingExpectation {
+	if mmGetReplicaAwareRouting.mock.funcGetReplicaAwareRouting != nil {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("ClientMock.GetReplicaAwareRouting mock is already set by Set")
+	}
+
+	expectation := &ClientMockGetReplicaAwareRoutingExpectation{
+		mock:               mmGetReplicaAwareRouting.mock,
+		params:             &ClientMockGetReplicaAwareRoutingParams{ctx, serviceId},
+		expectationOrigins: ClientMockGetReplicaAwareRoutingExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetReplicaAwareRouting.expectations = append(mmGetReplicaAwareRouting.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.GetReplicaAwareRouting return parameters for the expectation previously defined by the When method
+func (e *ClientMockGetReplicaAwareRoutingExpectation) Then(rp1 *ReplicaAwareRouting, err error) *ClientMock {
+	e.results = &ClientMockGetReplicaAwareRoutingResults{rp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.GetReplicaAwareRouting should be invoked
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) Times(n uint64) *mClientMockGetReplicaAwareRouting {
+	if n == 0 {
+		mmGetReplicaAwareRouting.mock.t.Fatalf("Times of ClientMock.GetReplicaAwareRouting mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetReplicaAwareRouting.expectedInvocations, n)
+	mmGetReplicaAwareRouting.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetReplicaAwareRouting
+}
+
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) invocationsDone() bool {
+	if len(mmGetReplicaAwareRouting.expectations) == 0 && mmGetReplicaAwareRouting.defaultExpectation == nil && mmGetReplicaAwareRouting.mock.funcGetReplicaAwareRouting == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetReplicaAwareRouting.mock.afterGetReplicaAwareRoutingCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetReplicaAwareRouting.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetReplicaAwareRouting implements Client
+func (mmGetReplicaAwareRouting *ClientMock) GetReplicaAwareRouting(ctx context.Context, serviceId string) (rp1 *ReplicaAwareRouting, err error) {
+	mm_atomic.AddUint64(&mmGetReplicaAwareRouting.beforeGetReplicaAwareRoutingCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetReplicaAwareRouting.afterGetReplicaAwareRoutingCounter, 1)
+
+	mmGetReplicaAwareRouting.t.Helper()
+
+	if mmGetReplicaAwareRouting.inspectFuncGetReplicaAwareRouting != nil {
+		mmGetReplicaAwareRouting.inspectFuncGetReplicaAwareRouting(ctx, serviceId)
+	}
+
+	mm_params := ClientMockGetReplicaAwareRoutingParams{ctx, serviceId}
+
+	// Record call args
+	mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.mutex.Lock()
+	mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.callArgs = append(mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.callArgs, &mm_params)
+	mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.mutex.Unlock()
+
+	for _, e := range mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.rp1, e.results.err
+		}
+	}
+
+	if mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.defaultExpectation.params
+		mm_want_ptrs := mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockGetReplicaAwareRoutingParams{ctx, serviceId}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetReplicaAwareRouting.t.Errorf("ClientMock.GetReplicaAwareRouting got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceId != nil && !minimock.Equal(*mm_want_ptrs.serviceId, mm_got.serviceId) {
+				mmGetReplicaAwareRouting.t.Errorf("ClientMock.GetReplicaAwareRouting got unexpected parameter serviceId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.originServiceId, *mm_want_ptrs.serviceId, mm_got.serviceId, minimock.Diff(*mm_want_ptrs.serviceId, mm_got.serviceId))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetReplicaAwareRouting.t.Errorf("ClientMock.GetReplicaAwareRouting got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetReplicaAwareRouting.GetReplicaAwareRoutingMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetReplicaAwareRouting.t.Fatal("No results are set for the ClientMock.GetReplicaAwareRouting")
+		}
+		return (*mm_results).rp1, (*mm_results).err
+	}
+	if mmGetReplicaAwareRouting.funcGetReplicaAwareRouting != nil {
+		return mmGetReplicaAwareRouting.funcGetReplicaAwareRouting(ctx, serviceId)
+	}
+	mmGetReplicaAwareRouting.t.Fatalf("Unexpected call to ClientMock.GetReplicaAwareRouting. %v %v", ctx, serviceId)
+	return
+}
+
+// GetReplicaAwareRoutingAfterCounter returns a count of finished ClientMock.GetReplicaAwareRouting invocations
+func (mmGetReplicaAwareRouting *ClientMock) GetReplicaAwareRoutingAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetReplicaAwareRouting.afterGetReplicaAwareRoutingCounter)
+}
+
+// GetReplicaAwareRoutingBeforeCounter returns a count of ClientMock.GetReplicaAwareRouting invocations
+func (mmGetReplicaAwareRouting *ClientMock) GetReplicaAwareRoutingBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetReplicaAwareRouting.beforeGetReplicaAwareRoutingCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.GetReplicaAwareRouting.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetReplicaAwareRouting *mClientMockGetReplicaAwareRouting) Calls() []*ClientMockGetReplicaAwareRoutingParams {
+	mmGetReplicaAwareRouting.mutex.RLock()
+
+	argCopy := make([]*ClientMockGetReplicaAwareRoutingParams, len(mmGetReplicaAwareRouting.callArgs))
+	copy(argCopy, mmGetReplicaAwareRouting.callArgs)
+
+	mmGetReplicaAwareRouting.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetReplicaAwareRoutingDone returns true if the count of the GetReplicaAwareRouting invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockGetReplicaAwareRoutingDone() bool {
+	if m.GetReplicaAwareRoutingMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetReplicaAwareRoutingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetReplicaAwareRoutingMock.invocationsDone()
+}
+
+// MinimockGetReplicaAwareRoutingInspect logs each unmet expectation
+func (m *ClientMock) MinimockGetReplicaAwareRoutingInspect() {
+	for _, e := range m.GetReplicaAwareRoutingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.GetReplicaAwareRouting at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetReplicaAwareRoutingCounter := mm_atomic.LoadUint64(&m.afterGetReplicaAwareRoutingCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetReplicaAwareRoutingMock.defaultExpectation != nil && afterGetReplicaAwareRoutingCounter < 1 {
+		if m.GetReplicaAwareRoutingMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.GetReplicaAwareRouting at\n%s", m.GetReplicaAwareRoutingMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.GetReplicaAwareRouting at\n%s with params: %#v", m.GetReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.origin, *m.GetReplicaAwareRoutingMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetReplicaAwareRouting != nil && afterGetReplicaAwareRoutingCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.GetReplicaAwareRouting at\n%s", m.funcGetReplicaAwareRoutingOrigin)
+	}
+
+	if !m.GetReplicaAwareRoutingMock.invocationsDone() && afterGetReplicaAwareRoutingCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.GetReplicaAwareRouting at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetReplicaAwareRoutingMock.expectedInvocations), m.GetReplicaAwareRoutingMock.expectedInvocationsOrigin, afterGetReplicaAwareRoutingCounter)
 	}
 }
 
@@ -23744,6 +27142,349 @@ func (m *ClientMock) MinimockGetUpgradeWindowInspect() {
 	}
 }
 
+type mClientMockListMemberNotificationSettings struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockListMemberNotificationSettingsExpectation
+	expectations       []*ClientMockListMemberNotificationSettingsExpectation
+
+	callArgs []*ClientMockListMemberNotificationSettingsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockListMemberNotificationSettingsExpectation specifies expectation struct of the Client.ListMemberNotificationSettings
+type ClientMockListMemberNotificationSettingsExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockListMemberNotificationSettingsParams
+	paramPtrs          *ClientMockListMemberNotificationSettingsParamPtrs
+	expectationOrigins ClientMockListMemberNotificationSettingsExpectationOrigins
+	results            *ClientMockListMemberNotificationSettingsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockListMemberNotificationSettingsParams contains parameters of the Client.ListMemberNotificationSettings
+type ClientMockListMemberNotificationSettingsParams struct {
+	ctx    context.Context
+	userID string
+}
+
+// ClientMockListMemberNotificationSettingsParamPtrs contains pointers to parameters of the Client.ListMemberNotificationSettings
+type ClientMockListMemberNotificationSettingsParamPtrs struct {
+	ctx    *context.Context
+	userID *string
+}
+
+// ClientMockListMemberNotificationSettingsResults contains results of the Client.ListMemberNotificationSettings
+type ClientMockListMemberNotificationSettingsResults struct {
+	na1 []NotificationSetting
+	err error
+}
+
+// ClientMockListMemberNotificationSettingsOrigins contains origins of expectations of the Client.ListMemberNotificationSettings
+type ClientMockListMemberNotificationSettingsExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originUserID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) Optional() *mClientMockListMemberNotificationSettings {
+	mmListMemberNotificationSettings.optional = true
+	return mmListMemberNotificationSettings
+}
+
+// Expect sets up expected params for Client.ListMemberNotificationSettings
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) Expect(ctx context.Context, userID string) *mClientMockListMemberNotificationSettings {
+	if mmListMemberNotificationSettings.mock.funcListMemberNotificationSettings != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("ClientMock.ListMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation == nil {
+		mmListMemberNotificationSettings.defaultExpectation = &ClientMockListMemberNotificationSettingsExpectation{}
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation.paramPtrs != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("ClientMock.ListMemberNotificationSettings mock is already set by ExpectParams functions")
+	}
+
+	mmListMemberNotificationSettings.defaultExpectation.params = &ClientMockListMemberNotificationSettingsParams{ctx, userID}
+	mmListMemberNotificationSettings.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListMemberNotificationSettings.expectations {
+		if minimock.Equal(e.params, mmListMemberNotificationSettings.defaultExpectation.params) {
+			mmListMemberNotificationSettings.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListMemberNotificationSettings.defaultExpectation.params)
+		}
+	}
+
+	return mmListMemberNotificationSettings
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.ListMemberNotificationSettings
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) ExpectCtxParam1(ctx context.Context) *mClientMockListMemberNotificationSettings {
+	if mmListMemberNotificationSettings.mock.funcListMemberNotificationSettings != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("ClientMock.ListMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation == nil {
+		mmListMemberNotificationSettings.defaultExpectation = &ClientMockListMemberNotificationSettingsExpectation{}
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation.params != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("ClientMock.ListMemberNotificationSettings mock is already set by Expect")
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation.paramPtrs == nil {
+		mmListMemberNotificationSettings.defaultExpectation.paramPtrs = &ClientMockListMemberNotificationSettingsParamPtrs{}
+	}
+	mmListMemberNotificationSettings.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListMemberNotificationSettings.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListMemberNotificationSettings
+}
+
+// ExpectUserIDParam2 sets up expected param userID for Client.ListMemberNotificationSettings
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) ExpectUserIDParam2(userID string) *mClientMockListMemberNotificationSettings {
+	if mmListMemberNotificationSettings.mock.funcListMemberNotificationSettings != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("ClientMock.ListMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation == nil {
+		mmListMemberNotificationSettings.defaultExpectation = &ClientMockListMemberNotificationSettingsExpectation{}
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation.params != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("ClientMock.ListMemberNotificationSettings mock is already set by Expect")
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation.paramPtrs == nil {
+		mmListMemberNotificationSettings.defaultExpectation.paramPtrs = &ClientMockListMemberNotificationSettingsParamPtrs{}
+	}
+	mmListMemberNotificationSettings.defaultExpectation.paramPtrs.userID = &userID
+	mmListMemberNotificationSettings.defaultExpectation.expectationOrigins.originUserID = minimock.CallerInfo(1)
+
+	return mmListMemberNotificationSettings
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.ListMemberNotificationSettings
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) Inspect(f func(ctx context.Context, userID string)) *mClientMockListMemberNotificationSettings {
+	if mmListMemberNotificationSettings.mock.inspectFuncListMemberNotificationSettings != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("Inspect function is already set for ClientMock.ListMemberNotificationSettings")
+	}
+
+	mmListMemberNotificationSettings.mock.inspectFuncListMemberNotificationSettings = f
+
+	return mmListMemberNotificationSettings
+}
+
+// Return sets up results that will be returned by Client.ListMemberNotificationSettings
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) Return(na1 []NotificationSetting, err error) *ClientMock {
+	if mmListMemberNotificationSettings.mock.funcListMemberNotificationSettings != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("ClientMock.ListMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmListMemberNotificationSettings.defaultExpectation == nil {
+		mmListMemberNotificationSettings.defaultExpectation = &ClientMockListMemberNotificationSettingsExpectation{mock: mmListMemberNotificationSettings.mock}
+	}
+	mmListMemberNotificationSettings.defaultExpectation.results = &ClientMockListMemberNotificationSettingsResults{na1, err}
+	mmListMemberNotificationSettings.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListMemberNotificationSettings.mock
+}
+
+// Set uses given function f to mock the Client.ListMemberNotificationSettings method
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) Set(f func(ctx context.Context, userID string) (na1 []NotificationSetting, err error)) *ClientMock {
+	if mmListMemberNotificationSettings.defaultExpectation != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("Default expectation is already set for the Client.ListMemberNotificationSettings method")
+	}
+
+	if len(mmListMemberNotificationSettings.expectations) > 0 {
+		mmListMemberNotificationSettings.mock.t.Fatalf("Some expectations are already set for the Client.ListMemberNotificationSettings method")
+	}
+
+	mmListMemberNotificationSettings.mock.funcListMemberNotificationSettings = f
+	mmListMemberNotificationSettings.mock.funcListMemberNotificationSettingsOrigin = minimock.CallerInfo(1)
+	return mmListMemberNotificationSettings.mock
+}
+
+// When sets expectation for the Client.ListMemberNotificationSettings which will trigger the result defined by the following
+// Then helper
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) When(ctx context.Context, userID string) *ClientMockListMemberNotificationSettingsExpectation {
+	if mmListMemberNotificationSettings.mock.funcListMemberNotificationSettings != nil {
+		mmListMemberNotificationSettings.mock.t.Fatalf("ClientMock.ListMemberNotificationSettings mock is already set by Set")
+	}
+
+	expectation := &ClientMockListMemberNotificationSettingsExpectation{
+		mock:               mmListMemberNotificationSettings.mock,
+		params:             &ClientMockListMemberNotificationSettingsParams{ctx, userID},
+		expectationOrigins: ClientMockListMemberNotificationSettingsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListMemberNotificationSettings.expectations = append(mmListMemberNotificationSettings.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.ListMemberNotificationSettings return parameters for the expectation previously defined by the When method
+func (e *ClientMockListMemberNotificationSettingsExpectation) Then(na1 []NotificationSetting, err error) *ClientMock {
+	e.results = &ClientMockListMemberNotificationSettingsResults{na1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.ListMemberNotificationSettings should be invoked
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) Times(n uint64) *mClientMockListMemberNotificationSettings {
+	if n == 0 {
+		mmListMemberNotificationSettings.mock.t.Fatalf("Times of ClientMock.ListMemberNotificationSettings mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListMemberNotificationSettings.expectedInvocations, n)
+	mmListMemberNotificationSettings.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListMemberNotificationSettings
+}
+
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) invocationsDone() bool {
+	if len(mmListMemberNotificationSettings.expectations) == 0 && mmListMemberNotificationSettings.defaultExpectation == nil && mmListMemberNotificationSettings.mock.funcListMemberNotificationSettings == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListMemberNotificationSettings.mock.afterListMemberNotificationSettingsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListMemberNotificationSettings.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListMemberNotificationSettings implements Client
+func (mmListMemberNotificationSettings *ClientMock) ListMemberNotificationSettings(ctx context.Context, userID string) (na1 []NotificationSetting, err error) {
+	mm_atomic.AddUint64(&mmListMemberNotificationSettings.beforeListMemberNotificationSettingsCounter, 1)
+	defer mm_atomic.AddUint64(&mmListMemberNotificationSettings.afterListMemberNotificationSettingsCounter, 1)
+
+	mmListMemberNotificationSettings.t.Helper()
+
+	if mmListMemberNotificationSettings.inspectFuncListMemberNotificationSettings != nil {
+		mmListMemberNotificationSettings.inspectFuncListMemberNotificationSettings(ctx, userID)
+	}
+
+	mm_params := ClientMockListMemberNotificationSettingsParams{ctx, userID}
+
+	// Record call args
+	mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.mutex.Lock()
+	mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.callArgs = append(mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.callArgs, &mm_params)
+	mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.mutex.Unlock()
+
+	for _, e := range mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.na1, e.results.err
+		}
+	}
+
+	if mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.defaultExpectation.Counter, 1)
+		mm_want := mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.defaultExpectation.params
+		mm_want_ptrs := mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockListMemberNotificationSettingsParams{ctx, userID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListMemberNotificationSettings.t.Errorf("ClientMock.ListMemberNotificationSettings got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.userID != nil && !minimock.Equal(*mm_want_ptrs.userID, mm_got.userID) {
+				mmListMemberNotificationSettings.t.Errorf("ClientMock.ListMemberNotificationSettings got unexpected parameter userID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.originUserID, *mm_want_ptrs.userID, mm_got.userID, minimock.Diff(*mm_want_ptrs.userID, mm_got.userID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListMemberNotificationSettings.t.Errorf("ClientMock.ListMemberNotificationSettings got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListMemberNotificationSettings.ListMemberNotificationSettingsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListMemberNotificationSettings.t.Fatal("No results are set for the ClientMock.ListMemberNotificationSettings")
+		}
+		return (*mm_results).na1, (*mm_results).err
+	}
+	if mmListMemberNotificationSettings.funcListMemberNotificationSettings != nil {
+		return mmListMemberNotificationSettings.funcListMemberNotificationSettings(ctx, userID)
+	}
+	mmListMemberNotificationSettings.t.Fatalf("Unexpected call to ClientMock.ListMemberNotificationSettings. %v %v", ctx, userID)
+	return
+}
+
+// ListMemberNotificationSettingsAfterCounter returns a count of finished ClientMock.ListMemberNotificationSettings invocations
+func (mmListMemberNotificationSettings *ClientMock) ListMemberNotificationSettingsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListMemberNotificationSettings.afterListMemberNotificationSettingsCounter)
+}
+
+// ListMemberNotificationSettingsBeforeCounter returns a count of ClientMock.ListMemberNotificationSettings invocations
+func (mmListMemberNotificationSettings *ClientMock) ListMemberNotificationSettingsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListMemberNotificationSettings.beforeListMemberNotificationSettingsCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.ListMemberNotificationSettings.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListMemberNotificationSettings *mClientMockListMemberNotificationSettings) Calls() []*ClientMockListMemberNotificationSettingsParams {
+	mmListMemberNotificationSettings.mutex.RLock()
+
+	argCopy := make([]*ClientMockListMemberNotificationSettingsParams, len(mmListMemberNotificationSettings.callArgs))
+	copy(argCopy, mmListMemberNotificationSettings.callArgs)
+
+	mmListMemberNotificationSettings.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListMemberNotificationSettingsDone returns true if the count of the ListMemberNotificationSettings invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockListMemberNotificationSettingsDone() bool {
+	if m.ListMemberNotificationSettingsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListMemberNotificationSettingsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListMemberNotificationSettingsMock.invocationsDone()
+}
+
+// MinimockListMemberNotificationSettingsInspect logs each unmet expectation
+func (m *ClientMock) MinimockListMemberNotificationSettingsInspect() {
+	for _, e := range m.ListMemberNotificationSettingsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.ListMemberNotificationSettings at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListMemberNotificationSettingsCounter := mm_atomic.LoadUint64(&m.afterListMemberNotificationSettingsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListMemberNotificationSettingsMock.defaultExpectation != nil && afterListMemberNotificationSettingsCounter < 1 {
+		if m.ListMemberNotificationSettingsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.ListMemberNotificationSettings at\n%s", m.ListMemberNotificationSettingsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.ListMemberNotificationSettings at\n%s with params: %#v", m.ListMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.origin, *m.ListMemberNotificationSettingsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListMemberNotificationSettings != nil && afterListMemberNotificationSettingsCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.ListMemberNotificationSettings at\n%s", m.funcListMemberNotificationSettingsOrigin)
+	}
+
+	if !m.ListMemberNotificationSettingsMock.invocationsDone() && afterListMemberNotificationSettingsCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.ListMemberNotificationSettings at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListMemberNotificationSettingsMock.expectedInvocations), m.ListMemberNotificationSettingsMock.expectedInvocationsOrigin, afterListMemberNotificationSettingsCounter)
+	}
+}
+
 type mClientMockListMembers struct {
 	optional           bool
 	mock               *ClientMock
@@ -24053,6 +27794,318 @@ func (m *ClientMock) MinimockListMembersInspect() {
 	if !m.ListMembersMock.invocationsDone() && afterListMembersCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.ListMembers at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.ListMembersMock.expectedInvocations), m.ListMembersMock.expectedInvocationsOrigin, afterListMembersCounter)
+	}
+}
+
+type mClientMockListNotificationTypes struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockListNotificationTypesExpectation
+	expectations       []*ClientMockListNotificationTypesExpectation
+
+	callArgs []*ClientMockListNotificationTypesParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockListNotificationTypesExpectation specifies expectation struct of the Client.ListNotificationTypes
+type ClientMockListNotificationTypesExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockListNotificationTypesParams
+	paramPtrs          *ClientMockListNotificationTypesParamPtrs
+	expectationOrigins ClientMockListNotificationTypesExpectationOrigins
+	results            *ClientMockListNotificationTypesResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockListNotificationTypesParams contains parameters of the Client.ListNotificationTypes
+type ClientMockListNotificationTypesParams struct {
+	ctx context.Context
+}
+
+// ClientMockListNotificationTypesParamPtrs contains pointers to parameters of the Client.ListNotificationTypes
+type ClientMockListNotificationTypesParamPtrs struct {
+	ctx *context.Context
+}
+
+// ClientMockListNotificationTypesResults contains results of the Client.ListNotificationTypes
+type ClientMockListNotificationTypesResults struct {
+	na1 []NotificationType
+	err error
+}
+
+// ClientMockListNotificationTypesOrigins contains origins of expectations of the Client.ListNotificationTypes
+type ClientMockListNotificationTypesExpectationOrigins struct {
+	origin    string
+	originCtx string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListNotificationTypes *mClientMockListNotificationTypes) Optional() *mClientMockListNotificationTypes {
+	mmListNotificationTypes.optional = true
+	return mmListNotificationTypes
+}
+
+// Expect sets up expected params for Client.ListNotificationTypes
+func (mmListNotificationTypes *mClientMockListNotificationTypes) Expect(ctx context.Context) *mClientMockListNotificationTypes {
+	if mmListNotificationTypes.mock.funcListNotificationTypes != nil {
+		mmListNotificationTypes.mock.t.Fatalf("ClientMock.ListNotificationTypes mock is already set by Set")
+	}
+
+	if mmListNotificationTypes.defaultExpectation == nil {
+		mmListNotificationTypes.defaultExpectation = &ClientMockListNotificationTypesExpectation{}
+	}
+
+	if mmListNotificationTypes.defaultExpectation.paramPtrs != nil {
+		mmListNotificationTypes.mock.t.Fatalf("ClientMock.ListNotificationTypes mock is already set by ExpectParams functions")
+	}
+
+	mmListNotificationTypes.defaultExpectation.params = &ClientMockListNotificationTypesParams{ctx}
+	mmListNotificationTypes.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListNotificationTypes.expectations {
+		if minimock.Equal(e.params, mmListNotificationTypes.defaultExpectation.params) {
+			mmListNotificationTypes.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListNotificationTypes.defaultExpectation.params)
+		}
+	}
+
+	return mmListNotificationTypes
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.ListNotificationTypes
+func (mmListNotificationTypes *mClientMockListNotificationTypes) ExpectCtxParam1(ctx context.Context) *mClientMockListNotificationTypes {
+	if mmListNotificationTypes.mock.funcListNotificationTypes != nil {
+		mmListNotificationTypes.mock.t.Fatalf("ClientMock.ListNotificationTypes mock is already set by Set")
+	}
+
+	if mmListNotificationTypes.defaultExpectation == nil {
+		mmListNotificationTypes.defaultExpectation = &ClientMockListNotificationTypesExpectation{}
+	}
+
+	if mmListNotificationTypes.defaultExpectation.params != nil {
+		mmListNotificationTypes.mock.t.Fatalf("ClientMock.ListNotificationTypes mock is already set by Expect")
+	}
+
+	if mmListNotificationTypes.defaultExpectation.paramPtrs == nil {
+		mmListNotificationTypes.defaultExpectation.paramPtrs = &ClientMockListNotificationTypesParamPtrs{}
+	}
+	mmListNotificationTypes.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListNotificationTypes.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListNotificationTypes
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.ListNotificationTypes
+func (mmListNotificationTypes *mClientMockListNotificationTypes) Inspect(f func(ctx context.Context)) *mClientMockListNotificationTypes {
+	if mmListNotificationTypes.mock.inspectFuncListNotificationTypes != nil {
+		mmListNotificationTypes.mock.t.Fatalf("Inspect function is already set for ClientMock.ListNotificationTypes")
+	}
+
+	mmListNotificationTypes.mock.inspectFuncListNotificationTypes = f
+
+	return mmListNotificationTypes
+}
+
+// Return sets up results that will be returned by Client.ListNotificationTypes
+func (mmListNotificationTypes *mClientMockListNotificationTypes) Return(na1 []NotificationType, err error) *ClientMock {
+	if mmListNotificationTypes.mock.funcListNotificationTypes != nil {
+		mmListNotificationTypes.mock.t.Fatalf("ClientMock.ListNotificationTypes mock is already set by Set")
+	}
+
+	if mmListNotificationTypes.defaultExpectation == nil {
+		mmListNotificationTypes.defaultExpectation = &ClientMockListNotificationTypesExpectation{mock: mmListNotificationTypes.mock}
+	}
+	mmListNotificationTypes.defaultExpectation.results = &ClientMockListNotificationTypesResults{na1, err}
+	mmListNotificationTypes.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListNotificationTypes.mock
+}
+
+// Set uses given function f to mock the Client.ListNotificationTypes method
+func (mmListNotificationTypes *mClientMockListNotificationTypes) Set(f func(ctx context.Context) (na1 []NotificationType, err error)) *ClientMock {
+	if mmListNotificationTypes.defaultExpectation != nil {
+		mmListNotificationTypes.mock.t.Fatalf("Default expectation is already set for the Client.ListNotificationTypes method")
+	}
+
+	if len(mmListNotificationTypes.expectations) > 0 {
+		mmListNotificationTypes.mock.t.Fatalf("Some expectations are already set for the Client.ListNotificationTypes method")
+	}
+
+	mmListNotificationTypes.mock.funcListNotificationTypes = f
+	mmListNotificationTypes.mock.funcListNotificationTypesOrigin = minimock.CallerInfo(1)
+	return mmListNotificationTypes.mock
+}
+
+// When sets expectation for the Client.ListNotificationTypes which will trigger the result defined by the following
+// Then helper
+func (mmListNotificationTypes *mClientMockListNotificationTypes) When(ctx context.Context) *ClientMockListNotificationTypesExpectation {
+	if mmListNotificationTypes.mock.funcListNotificationTypes != nil {
+		mmListNotificationTypes.mock.t.Fatalf("ClientMock.ListNotificationTypes mock is already set by Set")
+	}
+
+	expectation := &ClientMockListNotificationTypesExpectation{
+		mock:               mmListNotificationTypes.mock,
+		params:             &ClientMockListNotificationTypesParams{ctx},
+		expectationOrigins: ClientMockListNotificationTypesExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListNotificationTypes.expectations = append(mmListNotificationTypes.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.ListNotificationTypes return parameters for the expectation previously defined by the When method
+func (e *ClientMockListNotificationTypesExpectation) Then(na1 []NotificationType, err error) *ClientMock {
+	e.results = &ClientMockListNotificationTypesResults{na1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.ListNotificationTypes should be invoked
+func (mmListNotificationTypes *mClientMockListNotificationTypes) Times(n uint64) *mClientMockListNotificationTypes {
+	if n == 0 {
+		mmListNotificationTypes.mock.t.Fatalf("Times of ClientMock.ListNotificationTypes mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListNotificationTypes.expectedInvocations, n)
+	mmListNotificationTypes.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListNotificationTypes
+}
+
+func (mmListNotificationTypes *mClientMockListNotificationTypes) invocationsDone() bool {
+	if len(mmListNotificationTypes.expectations) == 0 && mmListNotificationTypes.defaultExpectation == nil && mmListNotificationTypes.mock.funcListNotificationTypes == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListNotificationTypes.mock.afterListNotificationTypesCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListNotificationTypes.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListNotificationTypes implements Client
+func (mmListNotificationTypes *ClientMock) ListNotificationTypes(ctx context.Context) (na1 []NotificationType, err error) {
+	mm_atomic.AddUint64(&mmListNotificationTypes.beforeListNotificationTypesCounter, 1)
+	defer mm_atomic.AddUint64(&mmListNotificationTypes.afterListNotificationTypesCounter, 1)
+
+	mmListNotificationTypes.t.Helper()
+
+	if mmListNotificationTypes.inspectFuncListNotificationTypes != nil {
+		mmListNotificationTypes.inspectFuncListNotificationTypes(ctx)
+	}
+
+	mm_params := ClientMockListNotificationTypesParams{ctx}
+
+	// Record call args
+	mmListNotificationTypes.ListNotificationTypesMock.mutex.Lock()
+	mmListNotificationTypes.ListNotificationTypesMock.callArgs = append(mmListNotificationTypes.ListNotificationTypesMock.callArgs, &mm_params)
+	mmListNotificationTypes.ListNotificationTypesMock.mutex.Unlock()
+
+	for _, e := range mmListNotificationTypes.ListNotificationTypesMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.na1, e.results.err
+		}
+	}
+
+	if mmListNotificationTypes.ListNotificationTypesMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListNotificationTypes.ListNotificationTypesMock.defaultExpectation.Counter, 1)
+		mm_want := mmListNotificationTypes.ListNotificationTypesMock.defaultExpectation.params
+		mm_want_ptrs := mmListNotificationTypes.ListNotificationTypesMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockListNotificationTypesParams{ctx}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListNotificationTypes.t.Errorf("ClientMock.ListNotificationTypes got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListNotificationTypes.ListNotificationTypesMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListNotificationTypes.t.Errorf("ClientMock.ListNotificationTypes got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListNotificationTypes.ListNotificationTypesMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListNotificationTypes.ListNotificationTypesMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListNotificationTypes.t.Fatal("No results are set for the ClientMock.ListNotificationTypes")
+		}
+		return (*mm_results).na1, (*mm_results).err
+	}
+	if mmListNotificationTypes.funcListNotificationTypes != nil {
+		return mmListNotificationTypes.funcListNotificationTypes(ctx)
+	}
+	mmListNotificationTypes.t.Fatalf("Unexpected call to ClientMock.ListNotificationTypes. %v", ctx)
+	return
+}
+
+// ListNotificationTypesAfterCounter returns a count of finished ClientMock.ListNotificationTypes invocations
+func (mmListNotificationTypes *ClientMock) ListNotificationTypesAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListNotificationTypes.afterListNotificationTypesCounter)
+}
+
+// ListNotificationTypesBeforeCounter returns a count of ClientMock.ListNotificationTypes invocations
+func (mmListNotificationTypes *ClientMock) ListNotificationTypesBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListNotificationTypes.beforeListNotificationTypesCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.ListNotificationTypes.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListNotificationTypes *mClientMockListNotificationTypes) Calls() []*ClientMockListNotificationTypesParams {
+	mmListNotificationTypes.mutex.RLock()
+
+	argCopy := make([]*ClientMockListNotificationTypesParams, len(mmListNotificationTypes.callArgs))
+	copy(argCopy, mmListNotificationTypes.callArgs)
+
+	mmListNotificationTypes.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListNotificationTypesDone returns true if the count of the ListNotificationTypes invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockListNotificationTypesDone() bool {
+	if m.ListNotificationTypesMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListNotificationTypesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListNotificationTypesMock.invocationsDone()
+}
+
+// MinimockListNotificationTypesInspect logs each unmet expectation
+func (m *ClientMock) MinimockListNotificationTypesInspect() {
+	for _, e := range m.ListNotificationTypesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationTypes at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListNotificationTypesCounter := mm_atomic.LoadUint64(&m.afterListNotificationTypesCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListNotificationTypesMock.defaultExpectation != nil && afterListNotificationTypesCounter < 1 {
+		if m.ListNotificationTypesMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationTypes at\n%s", m.ListNotificationTypesMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationTypes at\n%s with params: %#v", m.ListNotificationTypesMock.defaultExpectation.expectationOrigins.origin, *m.ListNotificationTypesMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListNotificationTypes != nil && afterListNotificationTypesCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.ListNotificationTypes at\n%s", m.funcListNotificationTypesOrigin)
+	}
+
+	if !m.ListNotificationTypesMock.invocationsDone() && afterListNotificationTypesCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.ListNotificationTypes at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListNotificationTypesMock.expectedInvocations), m.ListNotificationTypesMock.expectedInvocationsOrigin, afterListNotificationTypesCounter)
 	}
 }
 
@@ -25363,6 +29416,349 @@ func (m *ClientMock) MinimockListSSHKeysInspect() {
 	if !m.ListSSHKeysMock.invocationsDone() && afterListSSHKeysCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.ListSSHKeys at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.ListSSHKeysMock.expectedInvocations), m.ListSSHKeysMock.expectedInvocationsOrigin, afterListSSHKeysCounter)
+	}
+}
+
+type mClientMockListServiceClickhouseSettings struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockListServiceClickhouseSettingsExpectation
+	expectations       []*ClientMockListServiceClickhouseSettingsExpectation
+
+	callArgs []*ClientMockListServiceClickhouseSettingsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockListServiceClickhouseSettingsExpectation specifies expectation struct of the Client.ListServiceClickhouseSettings
+type ClientMockListServiceClickhouseSettingsExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockListServiceClickhouseSettingsParams
+	paramPtrs          *ClientMockListServiceClickhouseSettingsParamPtrs
+	expectationOrigins ClientMockListServiceClickhouseSettingsExpectationOrigins
+	results            *ClientMockListServiceClickhouseSettingsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockListServiceClickhouseSettingsParams contains parameters of the Client.ListServiceClickhouseSettings
+type ClientMockListServiceClickhouseSettingsParams struct {
+	ctx       context.Context
+	serviceId string
+}
+
+// ClientMockListServiceClickhouseSettingsParamPtrs contains pointers to parameters of the Client.ListServiceClickhouseSettings
+type ClientMockListServiceClickhouseSettingsParamPtrs struct {
+	ctx       *context.Context
+	serviceId *string
+}
+
+// ClientMockListServiceClickhouseSettingsResults contains results of the Client.ListServiceClickhouseSettings
+type ClientMockListServiceClickhouseSettingsResults struct {
+	m1  map[string]string
+	err error
+}
+
+// ClientMockListServiceClickhouseSettingsOrigins contains origins of expectations of the Client.ListServiceClickhouseSettings
+type ClientMockListServiceClickhouseSettingsExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceId string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) Optional() *mClientMockListServiceClickhouseSettings {
+	mmListServiceClickhouseSettings.optional = true
+	return mmListServiceClickhouseSettings
+}
+
+// Expect sets up expected params for Client.ListServiceClickhouseSettings
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) Expect(ctx context.Context, serviceId string) *mClientMockListServiceClickhouseSettings {
+	if mmListServiceClickhouseSettings.mock.funcListServiceClickhouseSettings != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("ClientMock.ListServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation == nil {
+		mmListServiceClickhouseSettings.defaultExpectation = &ClientMockListServiceClickhouseSettingsExpectation{}
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation.paramPtrs != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("ClientMock.ListServiceClickhouseSettings mock is already set by ExpectParams functions")
+	}
+
+	mmListServiceClickhouseSettings.defaultExpectation.params = &ClientMockListServiceClickhouseSettingsParams{ctx, serviceId}
+	mmListServiceClickhouseSettings.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListServiceClickhouseSettings.expectations {
+		if minimock.Equal(e.params, mmListServiceClickhouseSettings.defaultExpectation.params) {
+			mmListServiceClickhouseSettings.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListServiceClickhouseSettings.defaultExpectation.params)
+		}
+	}
+
+	return mmListServiceClickhouseSettings
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.ListServiceClickhouseSettings
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) ExpectCtxParam1(ctx context.Context) *mClientMockListServiceClickhouseSettings {
+	if mmListServiceClickhouseSettings.mock.funcListServiceClickhouseSettings != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("ClientMock.ListServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation == nil {
+		mmListServiceClickhouseSettings.defaultExpectation = &ClientMockListServiceClickhouseSettingsExpectation{}
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation.params != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("ClientMock.ListServiceClickhouseSettings mock is already set by Expect")
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation.paramPtrs == nil {
+		mmListServiceClickhouseSettings.defaultExpectation.paramPtrs = &ClientMockListServiceClickhouseSettingsParamPtrs{}
+	}
+	mmListServiceClickhouseSettings.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListServiceClickhouseSettings.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListServiceClickhouseSettings
+}
+
+// ExpectServiceIdParam2 sets up expected param serviceId for Client.ListServiceClickhouseSettings
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) ExpectServiceIdParam2(serviceId string) *mClientMockListServiceClickhouseSettings {
+	if mmListServiceClickhouseSettings.mock.funcListServiceClickhouseSettings != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("ClientMock.ListServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation == nil {
+		mmListServiceClickhouseSettings.defaultExpectation = &ClientMockListServiceClickhouseSettingsExpectation{}
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation.params != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("ClientMock.ListServiceClickhouseSettings mock is already set by Expect")
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation.paramPtrs == nil {
+		mmListServiceClickhouseSettings.defaultExpectation.paramPtrs = &ClientMockListServiceClickhouseSettingsParamPtrs{}
+	}
+	mmListServiceClickhouseSettings.defaultExpectation.paramPtrs.serviceId = &serviceId
+	mmListServiceClickhouseSettings.defaultExpectation.expectationOrigins.originServiceId = minimock.CallerInfo(1)
+
+	return mmListServiceClickhouseSettings
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.ListServiceClickhouseSettings
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) Inspect(f func(ctx context.Context, serviceId string)) *mClientMockListServiceClickhouseSettings {
+	if mmListServiceClickhouseSettings.mock.inspectFuncListServiceClickhouseSettings != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("Inspect function is already set for ClientMock.ListServiceClickhouseSettings")
+	}
+
+	mmListServiceClickhouseSettings.mock.inspectFuncListServiceClickhouseSettings = f
+
+	return mmListServiceClickhouseSettings
+}
+
+// Return sets up results that will be returned by Client.ListServiceClickhouseSettings
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) Return(m1 map[string]string, err error) *ClientMock {
+	if mmListServiceClickhouseSettings.mock.funcListServiceClickhouseSettings != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("ClientMock.ListServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmListServiceClickhouseSettings.defaultExpectation == nil {
+		mmListServiceClickhouseSettings.defaultExpectation = &ClientMockListServiceClickhouseSettingsExpectation{mock: mmListServiceClickhouseSettings.mock}
+	}
+	mmListServiceClickhouseSettings.defaultExpectation.results = &ClientMockListServiceClickhouseSettingsResults{m1, err}
+	mmListServiceClickhouseSettings.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListServiceClickhouseSettings.mock
+}
+
+// Set uses given function f to mock the Client.ListServiceClickhouseSettings method
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) Set(f func(ctx context.Context, serviceId string) (m1 map[string]string, err error)) *ClientMock {
+	if mmListServiceClickhouseSettings.defaultExpectation != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("Default expectation is already set for the Client.ListServiceClickhouseSettings method")
+	}
+
+	if len(mmListServiceClickhouseSettings.expectations) > 0 {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("Some expectations are already set for the Client.ListServiceClickhouseSettings method")
+	}
+
+	mmListServiceClickhouseSettings.mock.funcListServiceClickhouseSettings = f
+	mmListServiceClickhouseSettings.mock.funcListServiceClickhouseSettingsOrigin = minimock.CallerInfo(1)
+	return mmListServiceClickhouseSettings.mock
+}
+
+// When sets expectation for the Client.ListServiceClickhouseSettings which will trigger the result defined by the following
+// Then helper
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) When(ctx context.Context, serviceId string) *ClientMockListServiceClickhouseSettingsExpectation {
+	if mmListServiceClickhouseSettings.mock.funcListServiceClickhouseSettings != nil {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("ClientMock.ListServiceClickhouseSettings mock is already set by Set")
+	}
+
+	expectation := &ClientMockListServiceClickhouseSettingsExpectation{
+		mock:               mmListServiceClickhouseSettings.mock,
+		params:             &ClientMockListServiceClickhouseSettingsParams{ctx, serviceId},
+		expectationOrigins: ClientMockListServiceClickhouseSettingsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListServiceClickhouseSettings.expectations = append(mmListServiceClickhouseSettings.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.ListServiceClickhouseSettings return parameters for the expectation previously defined by the When method
+func (e *ClientMockListServiceClickhouseSettingsExpectation) Then(m1 map[string]string, err error) *ClientMock {
+	e.results = &ClientMockListServiceClickhouseSettingsResults{m1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.ListServiceClickhouseSettings should be invoked
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) Times(n uint64) *mClientMockListServiceClickhouseSettings {
+	if n == 0 {
+		mmListServiceClickhouseSettings.mock.t.Fatalf("Times of ClientMock.ListServiceClickhouseSettings mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListServiceClickhouseSettings.expectedInvocations, n)
+	mmListServiceClickhouseSettings.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListServiceClickhouseSettings
+}
+
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) invocationsDone() bool {
+	if len(mmListServiceClickhouseSettings.expectations) == 0 && mmListServiceClickhouseSettings.defaultExpectation == nil && mmListServiceClickhouseSettings.mock.funcListServiceClickhouseSettings == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListServiceClickhouseSettings.mock.afterListServiceClickhouseSettingsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListServiceClickhouseSettings.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListServiceClickhouseSettings implements Client
+func (mmListServiceClickhouseSettings *ClientMock) ListServiceClickhouseSettings(ctx context.Context, serviceId string) (m1 map[string]string, err error) {
+	mm_atomic.AddUint64(&mmListServiceClickhouseSettings.beforeListServiceClickhouseSettingsCounter, 1)
+	defer mm_atomic.AddUint64(&mmListServiceClickhouseSettings.afterListServiceClickhouseSettingsCounter, 1)
+
+	mmListServiceClickhouseSettings.t.Helper()
+
+	if mmListServiceClickhouseSettings.inspectFuncListServiceClickhouseSettings != nil {
+		mmListServiceClickhouseSettings.inspectFuncListServiceClickhouseSettings(ctx, serviceId)
+	}
+
+	mm_params := ClientMockListServiceClickhouseSettingsParams{ctx, serviceId}
+
+	// Record call args
+	mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.mutex.Lock()
+	mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.callArgs = append(mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.callArgs, &mm_params)
+	mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.mutex.Unlock()
+
+	for _, e := range mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.m1, e.results.err
+		}
+	}
+
+	if mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.defaultExpectation.Counter, 1)
+		mm_want := mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.defaultExpectation.params
+		mm_want_ptrs := mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockListServiceClickhouseSettingsParams{ctx, serviceId}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListServiceClickhouseSettings.t.Errorf("ClientMock.ListServiceClickhouseSettings got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceId != nil && !minimock.Equal(*mm_want_ptrs.serviceId, mm_got.serviceId) {
+				mmListServiceClickhouseSettings.t.Errorf("ClientMock.ListServiceClickhouseSettings got unexpected parameter serviceId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.originServiceId, *mm_want_ptrs.serviceId, mm_got.serviceId, minimock.Diff(*mm_want_ptrs.serviceId, mm_got.serviceId))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListServiceClickhouseSettings.t.Errorf("ClientMock.ListServiceClickhouseSettings got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListServiceClickhouseSettings.ListServiceClickhouseSettingsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListServiceClickhouseSettings.t.Fatal("No results are set for the ClientMock.ListServiceClickhouseSettings")
+		}
+		return (*mm_results).m1, (*mm_results).err
+	}
+	if mmListServiceClickhouseSettings.funcListServiceClickhouseSettings != nil {
+		return mmListServiceClickhouseSettings.funcListServiceClickhouseSettings(ctx, serviceId)
+	}
+	mmListServiceClickhouseSettings.t.Fatalf("Unexpected call to ClientMock.ListServiceClickhouseSettings. %v %v", ctx, serviceId)
+	return
+}
+
+// ListServiceClickhouseSettingsAfterCounter returns a count of finished ClientMock.ListServiceClickhouseSettings invocations
+func (mmListServiceClickhouseSettings *ClientMock) ListServiceClickhouseSettingsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListServiceClickhouseSettings.afterListServiceClickhouseSettingsCounter)
+}
+
+// ListServiceClickhouseSettingsBeforeCounter returns a count of ClientMock.ListServiceClickhouseSettings invocations
+func (mmListServiceClickhouseSettings *ClientMock) ListServiceClickhouseSettingsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListServiceClickhouseSettings.beforeListServiceClickhouseSettingsCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.ListServiceClickhouseSettings.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListServiceClickhouseSettings *mClientMockListServiceClickhouseSettings) Calls() []*ClientMockListServiceClickhouseSettingsParams {
+	mmListServiceClickhouseSettings.mutex.RLock()
+
+	argCopy := make([]*ClientMockListServiceClickhouseSettingsParams, len(mmListServiceClickhouseSettings.callArgs))
+	copy(argCopy, mmListServiceClickhouseSettings.callArgs)
+
+	mmListServiceClickhouseSettings.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListServiceClickhouseSettingsDone returns true if the count of the ListServiceClickhouseSettings invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockListServiceClickhouseSettingsDone() bool {
+	if m.ListServiceClickhouseSettingsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListServiceClickhouseSettingsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListServiceClickhouseSettingsMock.invocationsDone()
+}
+
+// MinimockListServiceClickhouseSettingsInspect logs each unmet expectation
+func (m *ClientMock) MinimockListServiceClickhouseSettingsInspect() {
+	for _, e := range m.ListServiceClickhouseSettingsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.ListServiceClickhouseSettings at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListServiceClickhouseSettingsCounter := mm_atomic.LoadUint64(&m.afterListServiceClickhouseSettingsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListServiceClickhouseSettingsMock.defaultExpectation != nil && afterListServiceClickhouseSettingsCounter < 1 {
+		if m.ListServiceClickhouseSettingsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.ListServiceClickhouseSettings at\n%s", m.ListServiceClickhouseSettingsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.ListServiceClickhouseSettings at\n%s with params: %#v", m.ListServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.origin, *m.ListServiceClickhouseSettingsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListServiceClickhouseSettings != nil && afterListServiceClickhouseSettingsCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.ListServiceClickhouseSettings at\n%s", m.funcListServiceClickhouseSettingsOrigin)
+	}
+
+	if !m.ListServiceClickhouseSettingsMock.invocationsDone() && afterListServiceClickhouseSettingsCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.ListServiceClickhouseSettings at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListServiceClickhouseSettingsMock.expectedInvocations), m.ListServiceClickhouseSettingsMock.expectedInvocationsOrigin, afterListServiceClickhouseSettingsCounter)
 	}
 }
 
@@ -29105,6 +33501,380 @@ func (m *ClientMock) MinimockUpdateByocInfrastructureInspect() {
 	}
 }
 
+type mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation
+	expectations       []*ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation
+
+	callArgs []*ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation specifies expectation struct of the Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+type ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams
+	paramPtrs          *ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParamPtrs
+	expectationOrigins ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectationOrigins
+	results            *ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams contains parameters of the Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+type ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams struct {
+	ctx    context.Context
+	byocId string
+	r      ByocInfrastructureCustomerAuthorizedAccessUpdateRequest
+}
+
+// ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParamPtrs contains pointers to parameters of the Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+type ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParamPtrs struct {
+	ctx    *context.Context
+	byocId *string
+	r      *ByocInfrastructureCustomerAuthorizedAccessUpdateRequest
+}
+
+// ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessResults contains results of the Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+type ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessResults struct {
+	bp1 *ByocInfrastructureCustomerAuthorizedAccess
+	err error
+}
+
+// ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessOrigins contains origins of expectations of the Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+type ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originByocId string
+	originR      string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) Optional() *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess {
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.optional = true
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess
+}
+
+// Expect sets up expected params for Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) Expect(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest) *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess {
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation{}
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams{ctx, byocId, r}
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateByocInfrastructureCustomerAuthorizedAccess.expectations {
+		if minimock.Equal(e.params, mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params) {
+			mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess {
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation{}
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Expect")
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs == nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParamPtrs{}
+	}
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess
+}
+
+// ExpectByocIdParam2 sets up expected param byocId for Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) ExpectByocIdParam2(byocId string) *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess {
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation{}
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Expect")
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs == nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParamPtrs{}
+	}
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs.byocId = &byocId
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.expectationOrigins.originByocId = minimock.CallerInfo(1)
+
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess
+}
+
+// ExpectRParam3 sets up expected param r for Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) ExpectRParam3(r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest) *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess {
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation{}
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.params != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Expect")
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs == nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParamPtrs{}
+	}
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.paramPtrs.r = &r
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.expectationOrigins.originR = minimock.CallerInfo(1)
+
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) Inspect(f func(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest)) *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess {
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.inspectFuncUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess")
+	}
+
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.inspectFuncUpdateByocInfrastructureCustomerAuthorizedAccess = f
+
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess
+}
+
+// Return sets up results that will be returned by Client.UpdateByocInfrastructureCustomerAuthorizedAccess
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) Return(bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error) *ClientMock {
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation{mock: mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock}
+	}
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.results = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessResults{bp1, err}
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock
+}
+
+// Set uses given function f to mock the Client.UpdateByocInfrastructureCustomerAuthorizedAccess method
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) Set(f func(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest) (bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error)) *ClientMock {
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Default expectation is already set for the Client.UpdateByocInfrastructureCustomerAuthorizedAccess method")
+	}
+
+	if len(mmUpdateByocInfrastructureCustomerAuthorizedAccess.expectations) > 0 {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Some expectations are already set for the Client.UpdateByocInfrastructureCustomerAuthorizedAccess method")
+	}
+
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccess = f
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccessOrigin = minimock.CallerInfo(1)
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock
+}
+
+// When sets expectation for the Client.UpdateByocInfrastructureCustomerAuthorizedAccess which will trigger the result defined by the following
+// Then helper
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) When(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest) *ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation {
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation{
+		mock:               mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock,
+		params:             &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams{ctx, byocId, r},
+		expectationOrigins: ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.expectations = append(mmUpdateByocInfrastructureCustomerAuthorizedAccess.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateByocInfrastructureCustomerAuthorizedAccess return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessExpectation) Then(bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error) *ClientMock {
+	e.results = &ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessResults{bp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateByocInfrastructureCustomerAuthorizedAccess should be invoked
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) Times(n uint64) *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess {
+	if n == 0 {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.t.Fatalf("Times of ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateByocInfrastructureCustomerAuthorizedAccess.expectedInvocations, n)
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateByocInfrastructureCustomerAuthorizedAccess
+}
+
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) invocationsDone() bool {
+	if len(mmUpdateByocInfrastructureCustomerAuthorizedAccess.expectations) == 0 && mmUpdateByocInfrastructureCustomerAuthorizedAccess.defaultExpectation == nil && mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.funcUpdateByocInfrastructureCustomerAuthorizedAccess == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateByocInfrastructureCustomerAuthorizedAccess.mock.afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateByocInfrastructureCustomerAuthorizedAccess.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateByocInfrastructureCustomerAuthorizedAccess implements Client
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *ClientMock) UpdateByocInfrastructureCustomerAuthorizedAccess(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest) (bp1 *ByocInfrastructureCustomerAuthorizedAccess, err error) {
+	mm_atomic.AddUint64(&mmUpdateByocInfrastructureCustomerAuthorizedAccess.beforeUpdateByocInfrastructureCustomerAuthorizedAccessCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateByocInfrastructureCustomerAuthorizedAccess.afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter, 1)
+
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.t.Helper()
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.inspectFuncUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		mmUpdateByocInfrastructureCustomerAuthorizedAccess.inspectFuncUpdateByocInfrastructureCustomerAuthorizedAccess(ctx, byocId, r)
+	}
+
+	mm_params := ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams{ctx, byocId, r}
+
+	// Record call args
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.mutex.Lock()
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.callArgs = append(mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.callArgs, &mm_params)
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.mutex.Unlock()
+
+	for _, e := range mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.bp1, e.results.err
+		}
+	}
+
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams{ctx, byocId, r}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateByocInfrastructureCustomerAuthorizedAccess.t.Errorf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.byocId != nil && !minimock.Equal(*mm_want_ptrs.byocId, mm_got.byocId) {
+				mmUpdateByocInfrastructureCustomerAuthorizedAccess.t.Errorf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess got unexpected parameter byocId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.originByocId, *mm_want_ptrs.byocId, mm_got.byocId, minimock.Diff(*mm_want_ptrs.byocId, mm_got.byocId))
+			}
+
+			if mm_want_ptrs.r != nil && !minimock.Equal(*mm_want_ptrs.r, mm_got.r) {
+				mmUpdateByocInfrastructureCustomerAuthorizedAccess.t.Errorf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess got unexpected parameter r, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.originR, *mm_want_ptrs.r, mm_got.r, minimock.Diff(*mm_want_ptrs.r, mm_got.r))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateByocInfrastructureCustomerAuthorizedAccess.t.Errorf("ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateByocInfrastructureCustomerAuthorizedAccess.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateByocInfrastructureCustomerAuthorizedAccess.t.Fatal("No results are set for the ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess")
+		}
+		return (*mm_results).bp1, (*mm_results).err
+	}
+	if mmUpdateByocInfrastructureCustomerAuthorizedAccess.funcUpdateByocInfrastructureCustomerAuthorizedAccess != nil {
+		return mmUpdateByocInfrastructureCustomerAuthorizedAccess.funcUpdateByocInfrastructureCustomerAuthorizedAccess(ctx, byocId, r)
+	}
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.t.Fatalf("Unexpected call to ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess. %v %v %v", ctx, byocId, r)
+	return
+}
+
+// UpdateByocInfrastructureCustomerAuthorizedAccessAfterCounter returns a count of finished ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess invocations
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *ClientMock) UpdateByocInfrastructureCustomerAuthorizedAccessAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateByocInfrastructureCustomerAuthorizedAccess.afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter)
+}
+
+// UpdateByocInfrastructureCustomerAuthorizedAccessBeforeCounter returns a count of ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess invocations
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *ClientMock) UpdateByocInfrastructureCustomerAuthorizedAccessBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateByocInfrastructureCustomerAuthorizedAccess.beforeUpdateByocInfrastructureCustomerAuthorizedAccessCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateByocInfrastructureCustomerAuthorizedAccess *mClientMockUpdateByocInfrastructureCustomerAuthorizedAccess) Calls() []*ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams {
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateByocInfrastructureCustomerAuthorizedAccessParams, len(mmUpdateByocInfrastructureCustomerAuthorizedAccess.callArgs))
+	copy(argCopy, mmUpdateByocInfrastructureCustomerAuthorizedAccess.callArgs)
+
+	mmUpdateByocInfrastructureCustomerAuthorizedAccess.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateByocInfrastructureCustomerAuthorizedAccessDone returns true if the count of the UpdateByocInfrastructureCustomerAuthorizedAccess invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateByocInfrastructureCustomerAuthorizedAccessDone() bool {
+	if m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.invocationsDone()
+}
+
+// MinimockUpdateByocInfrastructureCustomerAuthorizedAccessInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateByocInfrastructureCustomerAuthorizedAccessInspect() {
+	for _, e := range m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter := mm_atomic.LoadUint64(&m.afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation != nil && afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter < 1 {
+		if m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess at\n%s", m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess at\n%s with params: %#v", m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.expectationOrigins.origin, *m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateByocInfrastructureCustomerAuthorizedAccess != nil && afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess at\n%s", m.funcUpdateByocInfrastructureCustomerAuthorizedAccessOrigin)
+	}
+
+	if !m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.invocationsDone() && afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateByocInfrastructureCustomerAuthorizedAccess at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.expectedInvocations), m.UpdateByocInfrastructureCustomerAuthorizedAccessMock.expectedInvocationsOrigin, afterUpdateByocInfrastructureCustomerAuthorizedAccessCounter)
+	}
+}
+
 type mClientMockUpdateClickPipe struct {
 	optional           bool
 	mock               *ClientMock
@@ -30289,6 +35059,785 @@ func (m *ClientMock) MinimockUpdateClickPipeSettingsInspect() {
 	}
 }
 
+type mClientMockUpdateJWTProvider struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateJWTProviderExpectation
+	expectations       []*ClientMockUpdateJWTProviderExpectation
+
+	callArgs []*ClientMockUpdateJWTProviderParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateJWTProviderExpectation specifies expectation struct of the Client.UpdateJWTProvider
+type ClientMockUpdateJWTProviderExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateJWTProviderParams
+	paramPtrs          *ClientMockUpdateJWTProviderParamPtrs
+	expectationOrigins ClientMockUpdateJWTProviderExpectationOrigins
+	results            *ClientMockUpdateJWTProviderResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateJWTProviderParams contains parameters of the Client.UpdateJWTProvider
+type ClientMockUpdateJWTProviderParams struct {
+	ctx       context.Context
+	serviceID string
+	name      string
+	update    JWTProviderUpdate
+}
+
+// ClientMockUpdateJWTProviderParamPtrs contains pointers to parameters of the Client.UpdateJWTProvider
+type ClientMockUpdateJWTProviderParamPtrs struct {
+	ctx       *context.Context
+	serviceID *string
+	name      *string
+	update    *JWTProviderUpdate
+}
+
+// ClientMockUpdateJWTProviderResults contains results of the Client.UpdateJWTProvider
+type ClientMockUpdateJWTProviderResults struct {
+	jp1 *JWTProvider
+	err error
+}
+
+// ClientMockUpdateJWTProviderOrigins contains origins of expectations of the Client.UpdateJWTProvider
+type ClientMockUpdateJWTProviderExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceID string
+	originName      string
+	originUpdate    string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) Optional() *mClientMockUpdateJWTProvider {
+	mmUpdateJWTProvider.optional = true
+	return mmUpdateJWTProvider
+}
+
+// Expect sets up expected params for Client.UpdateJWTProvider
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) Expect(ctx context.Context, serviceID string, name string, update JWTProviderUpdate) *mClientMockUpdateJWTProvider {
+	if mmUpdateJWTProvider.mock.funcUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation == nil {
+		mmUpdateJWTProvider.defaultExpectation = &ClientMockUpdateJWTProviderExpectation{}
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.paramPtrs != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateJWTProvider.defaultExpectation.params = &ClientMockUpdateJWTProviderParams{ctx, serviceID, name, update}
+	mmUpdateJWTProvider.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateJWTProvider.expectations {
+		if minimock.Equal(e.params, mmUpdateJWTProvider.defaultExpectation.params) {
+			mmUpdateJWTProvider.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateJWTProvider.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateJWTProvider
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateJWTProvider
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateJWTProvider {
+	if mmUpdateJWTProvider.mock.funcUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation == nil {
+		mmUpdateJWTProvider.defaultExpectation = &ClientMockUpdateJWTProviderExpectation{}
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.params != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Expect")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmUpdateJWTProvider.defaultExpectation.paramPtrs = &ClientMockUpdateJWTProviderParamPtrs{}
+	}
+	mmUpdateJWTProvider.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateJWTProvider.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateJWTProvider
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.UpdateJWTProvider
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) ExpectServiceIDParam2(serviceID string) *mClientMockUpdateJWTProvider {
+	if mmUpdateJWTProvider.mock.funcUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation == nil {
+		mmUpdateJWTProvider.defaultExpectation = &ClientMockUpdateJWTProviderExpectation{}
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.params != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Expect")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmUpdateJWTProvider.defaultExpectation.paramPtrs = &ClientMockUpdateJWTProviderParamPtrs{}
+	}
+	mmUpdateJWTProvider.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmUpdateJWTProvider.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmUpdateJWTProvider
+}
+
+// ExpectNameParam3 sets up expected param name for Client.UpdateJWTProvider
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) ExpectNameParam3(name string) *mClientMockUpdateJWTProvider {
+	if mmUpdateJWTProvider.mock.funcUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation == nil {
+		mmUpdateJWTProvider.defaultExpectation = &ClientMockUpdateJWTProviderExpectation{}
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.params != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Expect")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmUpdateJWTProvider.defaultExpectation.paramPtrs = &ClientMockUpdateJWTProviderParamPtrs{}
+	}
+	mmUpdateJWTProvider.defaultExpectation.paramPtrs.name = &name
+	mmUpdateJWTProvider.defaultExpectation.expectationOrigins.originName = minimock.CallerInfo(1)
+
+	return mmUpdateJWTProvider
+}
+
+// ExpectUpdateParam4 sets up expected param update for Client.UpdateJWTProvider
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) ExpectUpdateParam4(update JWTProviderUpdate) *mClientMockUpdateJWTProvider {
+	if mmUpdateJWTProvider.mock.funcUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation == nil {
+		mmUpdateJWTProvider.defaultExpectation = &ClientMockUpdateJWTProviderExpectation{}
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.params != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Expect")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmUpdateJWTProvider.defaultExpectation.paramPtrs = &ClientMockUpdateJWTProviderParamPtrs{}
+	}
+	mmUpdateJWTProvider.defaultExpectation.paramPtrs.update = &update
+	mmUpdateJWTProvider.defaultExpectation.expectationOrigins.originUpdate = minimock.CallerInfo(1)
+
+	return mmUpdateJWTProvider
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateJWTProvider
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) Inspect(f func(ctx context.Context, serviceID string, name string, update JWTProviderUpdate)) *mClientMockUpdateJWTProvider {
+	if mmUpdateJWTProvider.mock.inspectFuncUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateJWTProvider")
+	}
+
+	mmUpdateJWTProvider.mock.inspectFuncUpdateJWTProvider = f
+
+	return mmUpdateJWTProvider
+}
+
+// Return sets up results that will be returned by Client.UpdateJWTProvider
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) Return(jp1 *JWTProvider, err error) *ClientMock {
+	if mmUpdateJWTProvider.mock.funcUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdateJWTProvider.defaultExpectation == nil {
+		mmUpdateJWTProvider.defaultExpectation = &ClientMockUpdateJWTProviderExpectation{mock: mmUpdateJWTProvider.mock}
+	}
+	mmUpdateJWTProvider.defaultExpectation.results = &ClientMockUpdateJWTProviderResults{jp1, err}
+	mmUpdateJWTProvider.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateJWTProvider.mock
+}
+
+// Set uses given function f to mock the Client.UpdateJWTProvider method
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) Set(f func(ctx context.Context, serviceID string, name string, update JWTProviderUpdate) (jp1 *JWTProvider, err error)) *ClientMock {
+	if mmUpdateJWTProvider.defaultExpectation != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("Default expectation is already set for the Client.UpdateJWTProvider method")
+	}
+
+	if len(mmUpdateJWTProvider.expectations) > 0 {
+		mmUpdateJWTProvider.mock.t.Fatalf("Some expectations are already set for the Client.UpdateJWTProvider method")
+	}
+
+	mmUpdateJWTProvider.mock.funcUpdateJWTProvider = f
+	mmUpdateJWTProvider.mock.funcUpdateJWTProviderOrigin = minimock.CallerInfo(1)
+	return mmUpdateJWTProvider.mock
+}
+
+// When sets expectation for the Client.UpdateJWTProvider which will trigger the result defined by the following
+// Then helper
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) When(ctx context.Context, serviceID string, name string, update JWTProviderUpdate) *ClientMockUpdateJWTProviderExpectation {
+	if mmUpdateJWTProvider.mock.funcUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.mock.t.Fatalf("ClientMock.UpdateJWTProvider mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateJWTProviderExpectation{
+		mock:               mmUpdateJWTProvider.mock,
+		params:             &ClientMockUpdateJWTProviderParams{ctx, serviceID, name, update},
+		expectationOrigins: ClientMockUpdateJWTProviderExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateJWTProvider.expectations = append(mmUpdateJWTProvider.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateJWTProvider return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateJWTProviderExpectation) Then(jp1 *JWTProvider, err error) *ClientMock {
+	e.results = &ClientMockUpdateJWTProviderResults{jp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateJWTProvider should be invoked
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) Times(n uint64) *mClientMockUpdateJWTProvider {
+	if n == 0 {
+		mmUpdateJWTProvider.mock.t.Fatalf("Times of ClientMock.UpdateJWTProvider mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateJWTProvider.expectedInvocations, n)
+	mmUpdateJWTProvider.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateJWTProvider
+}
+
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) invocationsDone() bool {
+	if len(mmUpdateJWTProvider.expectations) == 0 && mmUpdateJWTProvider.defaultExpectation == nil && mmUpdateJWTProvider.mock.funcUpdateJWTProvider == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateJWTProvider.mock.afterUpdateJWTProviderCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateJWTProvider.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateJWTProvider implements Client
+func (mmUpdateJWTProvider *ClientMock) UpdateJWTProvider(ctx context.Context, serviceID string, name string, update JWTProviderUpdate) (jp1 *JWTProvider, err error) {
+	mm_atomic.AddUint64(&mmUpdateJWTProvider.beforeUpdateJWTProviderCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateJWTProvider.afterUpdateJWTProviderCounter, 1)
+
+	mmUpdateJWTProvider.t.Helper()
+
+	if mmUpdateJWTProvider.inspectFuncUpdateJWTProvider != nil {
+		mmUpdateJWTProvider.inspectFuncUpdateJWTProvider(ctx, serviceID, name, update)
+	}
+
+	mm_params := ClientMockUpdateJWTProviderParams{ctx, serviceID, name, update}
+
+	// Record call args
+	mmUpdateJWTProvider.UpdateJWTProviderMock.mutex.Lock()
+	mmUpdateJWTProvider.UpdateJWTProviderMock.callArgs = append(mmUpdateJWTProvider.UpdateJWTProviderMock.callArgs, &mm_params)
+	mmUpdateJWTProvider.UpdateJWTProviderMock.mutex.Unlock()
+
+	for _, e := range mmUpdateJWTProvider.UpdateJWTProviderMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.jp1, e.results.err
+		}
+	}
+
+	if mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateJWTProviderParams{ctx, serviceID, name, update}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateJWTProvider.t.Errorf("ClientMock.UpdateJWTProvider got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmUpdateJWTProvider.t.Errorf("ClientMock.UpdateJWTProvider got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+			if mm_want_ptrs.name != nil && !minimock.Equal(*mm_want_ptrs.name, mm_got.name) {
+				mmUpdateJWTProvider.t.Errorf("ClientMock.UpdateJWTProvider got unexpected parameter name, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.expectationOrigins.originName, *mm_want_ptrs.name, mm_got.name, minimock.Diff(*mm_want_ptrs.name, mm_got.name))
+			}
+
+			if mm_want_ptrs.update != nil && !minimock.Equal(*mm_want_ptrs.update, mm_got.update) {
+				mmUpdateJWTProvider.t.Errorf("ClientMock.UpdateJWTProvider got unexpected parameter update, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.expectationOrigins.originUpdate, *mm_want_ptrs.update, mm_got.update, minimock.Diff(*mm_want_ptrs.update, mm_got.update))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateJWTProvider.t.Errorf("ClientMock.UpdateJWTProvider got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateJWTProvider.UpdateJWTProviderMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateJWTProvider.t.Fatal("No results are set for the ClientMock.UpdateJWTProvider")
+		}
+		return (*mm_results).jp1, (*mm_results).err
+	}
+	if mmUpdateJWTProvider.funcUpdateJWTProvider != nil {
+		return mmUpdateJWTProvider.funcUpdateJWTProvider(ctx, serviceID, name, update)
+	}
+	mmUpdateJWTProvider.t.Fatalf("Unexpected call to ClientMock.UpdateJWTProvider. %v %v %v %v", ctx, serviceID, name, update)
+	return
+}
+
+// UpdateJWTProviderAfterCounter returns a count of finished ClientMock.UpdateJWTProvider invocations
+func (mmUpdateJWTProvider *ClientMock) UpdateJWTProviderAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateJWTProvider.afterUpdateJWTProviderCounter)
+}
+
+// UpdateJWTProviderBeforeCounter returns a count of ClientMock.UpdateJWTProvider invocations
+func (mmUpdateJWTProvider *ClientMock) UpdateJWTProviderBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateJWTProvider.beforeUpdateJWTProviderCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateJWTProvider.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateJWTProvider *mClientMockUpdateJWTProvider) Calls() []*ClientMockUpdateJWTProviderParams {
+	mmUpdateJWTProvider.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateJWTProviderParams, len(mmUpdateJWTProvider.callArgs))
+	copy(argCopy, mmUpdateJWTProvider.callArgs)
+
+	mmUpdateJWTProvider.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateJWTProviderDone returns true if the count of the UpdateJWTProvider invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateJWTProviderDone() bool {
+	if m.UpdateJWTProviderMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateJWTProviderMock.invocationsDone()
+}
+
+// MinimockUpdateJWTProviderInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateJWTProviderInspect() {
+	for _, e := range m.UpdateJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateJWTProvider at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateJWTProviderCounter := mm_atomic.LoadUint64(&m.afterUpdateJWTProviderCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateJWTProviderMock.defaultExpectation != nil && afterUpdateJWTProviderCounter < 1 {
+		if m.UpdateJWTProviderMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateJWTProvider at\n%s", m.UpdateJWTProviderMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateJWTProvider at\n%s with params: %#v", m.UpdateJWTProviderMock.defaultExpectation.expectationOrigins.origin, *m.UpdateJWTProviderMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateJWTProvider != nil && afterUpdateJWTProviderCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateJWTProvider at\n%s", m.funcUpdateJWTProviderOrigin)
+	}
+
+	if !m.UpdateJWTProviderMock.invocationsDone() && afterUpdateJWTProviderCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateJWTProvider at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateJWTProviderMock.expectedInvocations), m.UpdateJWTProviderMock.expectedInvocationsOrigin, afterUpdateJWTProviderCounter)
+	}
+}
+
+type mClientMockUpdateMemberNotificationSettings struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateMemberNotificationSettingsExpectation
+	expectations       []*ClientMockUpdateMemberNotificationSettingsExpectation
+
+	callArgs []*ClientMockUpdateMemberNotificationSettingsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateMemberNotificationSettingsExpectation specifies expectation struct of the Client.UpdateMemberNotificationSettings
+type ClientMockUpdateMemberNotificationSettingsExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateMemberNotificationSettingsParams
+	paramPtrs          *ClientMockUpdateMemberNotificationSettingsParamPtrs
+	expectationOrigins ClientMockUpdateMemberNotificationSettingsExpectationOrigins
+	results            *ClientMockUpdateMemberNotificationSettingsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateMemberNotificationSettingsParams contains parameters of the Client.UpdateMemberNotificationSettings
+type ClientMockUpdateMemberNotificationSettingsParams struct {
+	ctx    context.Context
+	userID string
+	rules  []NotificationSettingRule
+}
+
+// ClientMockUpdateMemberNotificationSettingsParamPtrs contains pointers to parameters of the Client.UpdateMemberNotificationSettings
+type ClientMockUpdateMemberNotificationSettingsParamPtrs struct {
+	ctx    *context.Context
+	userID *string
+	rules  *[]NotificationSettingRule
+}
+
+// ClientMockUpdateMemberNotificationSettingsResults contains results of the Client.UpdateMemberNotificationSettings
+type ClientMockUpdateMemberNotificationSettingsResults struct {
+	na1 []NotificationSetting
+	err error
+}
+
+// ClientMockUpdateMemberNotificationSettingsOrigins contains origins of expectations of the Client.UpdateMemberNotificationSettings
+type ClientMockUpdateMemberNotificationSettingsExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originUserID string
+	originRules  string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) Optional() *mClientMockUpdateMemberNotificationSettings {
+	mmUpdateMemberNotificationSettings.optional = true
+	return mmUpdateMemberNotificationSettings
+}
+
+// Expect sets up expected params for Client.UpdateMemberNotificationSettings
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) Expect(ctx context.Context, userID string, rules []NotificationSettingRule) *mClientMockUpdateMemberNotificationSettings {
+	if mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettings != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation == nil {
+		mmUpdateMemberNotificationSettings.defaultExpectation = &ClientMockUpdateMemberNotificationSettingsExpectation{}
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateMemberNotificationSettings.defaultExpectation.params = &ClientMockUpdateMemberNotificationSettingsParams{ctx, userID, rules}
+	mmUpdateMemberNotificationSettings.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateMemberNotificationSettings.expectations {
+		if minimock.Equal(e.params, mmUpdateMemberNotificationSettings.defaultExpectation.params) {
+			mmUpdateMemberNotificationSettings.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateMemberNotificationSettings.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateMemberNotificationSettings
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateMemberNotificationSettings
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateMemberNotificationSettings {
+	if mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettings != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation == nil {
+		mmUpdateMemberNotificationSettings.defaultExpectation = &ClientMockUpdateMemberNotificationSettingsExpectation{}
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation.params != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Expect")
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs == nil {
+		mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs = &ClientMockUpdateMemberNotificationSettingsParamPtrs{}
+	}
+	mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateMemberNotificationSettings.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateMemberNotificationSettings
+}
+
+// ExpectUserIDParam2 sets up expected param userID for Client.UpdateMemberNotificationSettings
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) ExpectUserIDParam2(userID string) *mClientMockUpdateMemberNotificationSettings {
+	if mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettings != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation == nil {
+		mmUpdateMemberNotificationSettings.defaultExpectation = &ClientMockUpdateMemberNotificationSettingsExpectation{}
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation.params != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Expect")
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs == nil {
+		mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs = &ClientMockUpdateMemberNotificationSettingsParamPtrs{}
+	}
+	mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs.userID = &userID
+	mmUpdateMemberNotificationSettings.defaultExpectation.expectationOrigins.originUserID = minimock.CallerInfo(1)
+
+	return mmUpdateMemberNotificationSettings
+}
+
+// ExpectRulesParam3 sets up expected param rules for Client.UpdateMemberNotificationSettings
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) ExpectRulesParam3(rules []NotificationSettingRule) *mClientMockUpdateMemberNotificationSettings {
+	if mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettings != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation == nil {
+		mmUpdateMemberNotificationSettings.defaultExpectation = &ClientMockUpdateMemberNotificationSettingsExpectation{}
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation.params != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Expect")
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs == nil {
+		mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs = &ClientMockUpdateMemberNotificationSettingsParamPtrs{}
+	}
+	mmUpdateMemberNotificationSettings.defaultExpectation.paramPtrs.rules = &rules
+	mmUpdateMemberNotificationSettings.defaultExpectation.expectationOrigins.originRules = minimock.CallerInfo(1)
+
+	return mmUpdateMemberNotificationSettings
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateMemberNotificationSettings
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) Inspect(f func(ctx context.Context, userID string, rules []NotificationSettingRule)) *mClientMockUpdateMemberNotificationSettings {
+	if mmUpdateMemberNotificationSettings.mock.inspectFuncUpdateMemberNotificationSettings != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateMemberNotificationSettings")
+	}
+
+	mmUpdateMemberNotificationSettings.mock.inspectFuncUpdateMemberNotificationSettings = f
+
+	return mmUpdateMemberNotificationSettings
+}
+
+// Return sets up results that will be returned by Client.UpdateMemberNotificationSettings
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) Return(na1 []NotificationSetting, err error) *ClientMock {
+	if mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettings != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Set")
+	}
+
+	if mmUpdateMemberNotificationSettings.defaultExpectation == nil {
+		mmUpdateMemberNotificationSettings.defaultExpectation = &ClientMockUpdateMemberNotificationSettingsExpectation{mock: mmUpdateMemberNotificationSettings.mock}
+	}
+	mmUpdateMemberNotificationSettings.defaultExpectation.results = &ClientMockUpdateMemberNotificationSettingsResults{na1, err}
+	mmUpdateMemberNotificationSettings.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateMemberNotificationSettings.mock
+}
+
+// Set uses given function f to mock the Client.UpdateMemberNotificationSettings method
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) Set(f func(ctx context.Context, userID string, rules []NotificationSettingRule) (na1 []NotificationSetting, err error)) *ClientMock {
+	if mmUpdateMemberNotificationSettings.defaultExpectation != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("Default expectation is already set for the Client.UpdateMemberNotificationSettings method")
+	}
+
+	if len(mmUpdateMemberNotificationSettings.expectations) > 0 {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("Some expectations are already set for the Client.UpdateMemberNotificationSettings method")
+	}
+
+	mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettings = f
+	mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettingsOrigin = minimock.CallerInfo(1)
+	return mmUpdateMemberNotificationSettings.mock
+}
+
+// When sets expectation for the Client.UpdateMemberNotificationSettings which will trigger the result defined by the following
+// Then helper
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) When(ctx context.Context, userID string, rules []NotificationSettingRule) *ClientMockUpdateMemberNotificationSettingsExpectation {
+	if mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettings != nil {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("ClientMock.UpdateMemberNotificationSettings mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateMemberNotificationSettingsExpectation{
+		mock:               mmUpdateMemberNotificationSettings.mock,
+		params:             &ClientMockUpdateMemberNotificationSettingsParams{ctx, userID, rules},
+		expectationOrigins: ClientMockUpdateMemberNotificationSettingsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateMemberNotificationSettings.expectations = append(mmUpdateMemberNotificationSettings.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateMemberNotificationSettings return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateMemberNotificationSettingsExpectation) Then(na1 []NotificationSetting, err error) *ClientMock {
+	e.results = &ClientMockUpdateMemberNotificationSettingsResults{na1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateMemberNotificationSettings should be invoked
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) Times(n uint64) *mClientMockUpdateMemberNotificationSettings {
+	if n == 0 {
+		mmUpdateMemberNotificationSettings.mock.t.Fatalf("Times of ClientMock.UpdateMemberNotificationSettings mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateMemberNotificationSettings.expectedInvocations, n)
+	mmUpdateMemberNotificationSettings.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateMemberNotificationSettings
+}
+
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) invocationsDone() bool {
+	if len(mmUpdateMemberNotificationSettings.expectations) == 0 && mmUpdateMemberNotificationSettings.defaultExpectation == nil && mmUpdateMemberNotificationSettings.mock.funcUpdateMemberNotificationSettings == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateMemberNotificationSettings.mock.afterUpdateMemberNotificationSettingsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateMemberNotificationSettings.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateMemberNotificationSettings implements Client
+func (mmUpdateMemberNotificationSettings *ClientMock) UpdateMemberNotificationSettings(ctx context.Context, userID string, rules []NotificationSettingRule) (na1 []NotificationSetting, err error) {
+	mm_atomic.AddUint64(&mmUpdateMemberNotificationSettings.beforeUpdateMemberNotificationSettingsCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateMemberNotificationSettings.afterUpdateMemberNotificationSettingsCounter, 1)
+
+	mmUpdateMemberNotificationSettings.t.Helper()
+
+	if mmUpdateMemberNotificationSettings.inspectFuncUpdateMemberNotificationSettings != nil {
+		mmUpdateMemberNotificationSettings.inspectFuncUpdateMemberNotificationSettings(ctx, userID, rules)
+	}
+
+	mm_params := ClientMockUpdateMemberNotificationSettingsParams{ctx, userID, rules}
+
+	// Record call args
+	mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.mutex.Lock()
+	mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.callArgs = append(mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.callArgs, &mm_params)
+	mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.mutex.Unlock()
+
+	for _, e := range mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.na1, e.results.err
+		}
+	}
+
+	if mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateMemberNotificationSettingsParams{ctx, userID, rules}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateMemberNotificationSettings.t.Errorf("ClientMock.UpdateMemberNotificationSettings got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.userID != nil && !minimock.Equal(*mm_want_ptrs.userID, mm_got.userID) {
+				mmUpdateMemberNotificationSettings.t.Errorf("ClientMock.UpdateMemberNotificationSettings got unexpected parameter userID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.originUserID, *mm_want_ptrs.userID, mm_got.userID, minimock.Diff(*mm_want_ptrs.userID, mm_got.userID))
+			}
+
+			if mm_want_ptrs.rules != nil && !minimock.Equal(*mm_want_ptrs.rules, mm_got.rules) {
+				mmUpdateMemberNotificationSettings.t.Errorf("ClientMock.UpdateMemberNotificationSettings got unexpected parameter rules, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.originRules, *mm_want_ptrs.rules, mm_got.rules, minimock.Diff(*mm_want_ptrs.rules, mm_got.rules))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateMemberNotificationSettings.t.Errorf("ClientMock.UpdateMemberNotificationSettings got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateMemberNotificationSettings.UpdateMemberNotificationSettingsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateMemberNotificationSettings.t.Fatal("No results are set for the ClientMock.UpdateMemberNotificationSettings")
+		}
+		return (*mm_results).na1, (*mm_results).err
+	}
+	if mmUpdateMemberNotificationSettings.funcUpdateMemberNotificationSettings != nil {
+		return mmUpdateMemberNotificationSettings.funcUpdateMemberNotificationSettings(ctx, userID, rules)
+	}
+	mmUpdateMemberNotificationSettings.t.Fatalf("Unexpected call to ClientMock.UpdateMemberNotificationSettings. %v %v %v", ctx, userID, rules)
+	return
+}
+
+// UpdateMemberNotificationSettingsAfterCounter returns a count of finished ClientMock.UpdateMemberNotificationSettings invocations
+func (mmUpdateMemberNotificationSettings *ClientMock) UpdateMemberNotificationSettingsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateMemberNotificationSettings.afterUpdateMemberNotificationSettingsCounter)
+}
+
+// UpdateMemberNotificationSettingsBeforeCounter returns a count of ClientMock.UpdateMemberNotificationSettings invocations
+func (mmUpdateMemberNotificationSettings *ClientMock) UpdateMemberNotificationSettingsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateMemberNotificationSettings.beforeUpdateMemberNotificationSettingsCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateMemberNotificationSettings.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateMemberNotificationSettings *mClientMockUpdateMemberNotificationSettings) Calls() []*ClientMockUpdateMemberNotificationSettingsParams {
+	mmUpdateMemberNotificationSettings.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateMemberNotificationSettingsParams, len(mmUpdateMemberNotificationSettings.callArgs))
+	copy(argCopy, mmUpdateMemberNotificationSettings.callArgs)
+
+	mmUpdateMemberNotificationSettings.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateMemberNotificationSettingsDone returns true if the count of the UpdateMemberNotificationSettings invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateMemberNotificationSettingsDone() bool {
+	if m.UpdateMemberNotificationSettingsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateMemberNotificationSettingsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateMemberNotificationSettingsMock.invocationsDone()
+}
+
+// MinimockUpdateMemberNotificationSettingsInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateMemberNotificationSettingsInspect() {
+	for _, e := range m.UpdateMemberNotificationSettingsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateMemberNotificationSettings at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateMemberNotificationSettingsCounter := mm_atomic.LoadUint64(&m.afterUpdateMemberNotificationSettingsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateMemberNotificationSettingsMock.defaultExpectation != nil && afterUpdateMemberNotificationSettingsCounter < 1 {
+		if m.UpdateMemberNotificationSettingsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateMemberNotificationSettings at\n%s", m.UpdateMemberNotificationSettingsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateMemberNotificationSettings at\n%s with params: %#v", m.UpdateMemberNotificationSettingsMock.defaultExpectation.expectationOrigins.origin, *m.UpdateMemberNotificationSettingsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateMemberNotificationSettings != nil && afterUpdateMemberNotificationSettingsCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateMemberNotificationSettings at\n%s", m.funcUpdateMemberNotificationSettingsOrigin)
+	}
+
+	if !m.UpdateMemberNotificationSettingsMock.invocationsDone() && afterUpdateMemberNotificationSettingsCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateMemberNotificationSettings at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateMemberNotificationSettingsMock.expectedInvocations), m.UpdateMemberNotificationSettingsMock.expectedInvocationsOrigin, afterUpdateMemberNotificationSettingsCounter)
+	}
+}
+
 type mClientMockUpdateOrganization struct {
 	optional           bool
 	mock               *ClientMock
@@ -31349,6 +36898,380 @@ func (m *ClientMock) MinimockUpdatePostgresInspect() {
 	}
 }
 
+type mClientMockUpdatePostgresPrivateEndpoint struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdatePostgresPrivateEndpointExpectation
+	expectations       []*ClientMockUpdatePostgresPrivateEndpointExpectation
+
+	callArgs []*ClientMockUpdatePostgresPrivateEndpointParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdatePostgresPrivateEndpointExpectation specifies expectation struct of the Client.UpdatePostgresPrivateEndpoint
+type ClientMockUpdatePostgresPrivateEndpointExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdatePostgresPrivateEndpointParams
+	paramPtrs          *ClientMockUpdatePostgresPrivateEndpointParamPtrs
+	expectationOrigins ClientMockUpdatePostgresPrivateEndpointExpectationOrigins
+	results            *ClientMockUpdatePostgresPrivateEndpointResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdatePostgresPrivateEndpointParams contains parameters of the Client.UpdatePostgresPrivateEndpoint
+type ClientMockUpdatePostgresPrivateEndpointParams struct {
+	ctx        context.Context
+	postgresId string
+	body       PostgresPrivateEndpointUpdate
+}
+
+// ClientMockUpdatePostgresPrivateEndpointParamPtrs contains pointers to parameters of the Client.UpdatePostgresPrivateEndpoint
+type ClientMockUpdatePostgresPrivateEndpointParamPtrs struct {
+	ctx        *context.Context
+	postgresId *string
+	body       *PostgresPrivateEndpointUpdate
+}
+
+// ClientMockUpdatePostgresPrivateEndpointResults contains results of the Client.UpdatePostgresPrivateEndpoint
+type ClientMockUpdatePostgresPrivateEndpointResults struct {
+	pp1 *PostgresPrivateEndpoint
+	err error
+}
+
+// ClientMockUpdatePostgresPrivateEndpointOrigins contains origins of expectations of the Client.UpdatePostgresPrivateEndpoint
+type ClientMockUpdatePostgresPrivateEndpointExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresId string
+	originBody       string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) Optional() *mClientMockUpdatePostgresPrivateEndpoint {
+	mmUpdatePostgresPrivateEndpoint.optional = true
+	return mmUpdatePostgresPrivateEndpoint
+}
+
+// Expect sets up expected params for Client.UpdatePostgresPrivateEndpoint
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) Expect(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) *mClientMockUpdatePostgresPrivateEndpoint {
+	if mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpoint != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmUpdatePostgresPrivateEndpoint.defaultExpectation = &ClientMockUpdatePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by ExpectParams functions")
+	}
+
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.params = &ClientMockUpdatePostgresPrivateEndpointParams{ctx, postgresId, body}
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdatePostgresPrivateEndpoint.expectations {
+		if minimock.Equal(e.params, mmUpdatePostgresPrivateEndpoint.defaultExpectation.params) {
+			mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdatePostgresPrivateEndpoint.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdatePostgresPrivateEndpoint
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdatePostgresPrivateEndpoint
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) ExpectCtxParam1(ctx context.Context) *mClientMockUpdatePostgresPrivateEndpoint {
+	if mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpoint != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmUpdatePostgresPrivateEndpoint.defaultExpectation = &ClientMockUpdatePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockUpdatePostgresPrivateEndpointParamPtrs{}
+	}
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdatePostgresPrivateEndpoint
+}
+
+// ExpectPostgresIdParam2 sets up expected param postgresId for Client.UpdatePostgresPrivateEndpoint
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) ExpectPostgresIdParam2(postgresId string) *mClientMockUpdatePostgresPrivateEndpoint {
+	if mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpoint != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmUpdatePostgresPrivateEndpoint.defaultExpectation = &ClientMockUpdatePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockUpdatePostgresPrivateEndpointParamPtrs{}
+	}
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs.postgresId = &postgresId
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originPostgresId = minimock.CallerInfo(1)
+
+	return mmUpdatePostgresPrivateEndpoint
+}
+
+// ExpectBodyParam3 sets up expected param body for Client.UpdatePostgresPrivateEndpoint
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) ExpectBodyParam3(body PostgresPrivateEndpointUpdate) *mClientMockUpdatePostgresPrivateEndpoint {
+	if mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpoint != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmUpdatePostgresPrivateEndpoint.defaultExpectation = &ClientMockUpdatePostgresPrivateEndpointExpectation{}
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockUpdatePostgresPrivateEndpointParamPtrs{}
+	}
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.paramPtrs.body = &body
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originBody = minimock.CallerInfo(1)
+
+	return mmUpdatePostgresPrivateEndpoint
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdatePostgresPrivateEndpoint
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) Inspect(f func(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate)) *mClientMockUpdatePostgresPrivateEndpoint {
+	if mmUpdatePostgresPrivateEndpoint.mock.inspectFuncUpdatePostgresPrivateEndpoint != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdatePostgresPrivateEndpoint")
+	}
+
+	mmUpdatePostgresPrivateEndpoint.mock.inspectFuncUpdatePostgresPrivateEndpoint = f
+
+	return mmUpdatePostgresPrivateEndpoint
+}
+
+// Return sets up results that will be returned by Client.UpdatePostgresPrivateEndpoint
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) Return(pp1 *PostgresPrivateEndpoint, err error) *ClientMock {
+	if mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpoint != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation == nil {
+		mmUpdatePostgresPrivateEndpoint.defaultExpectation = &ClientMockUpdatePostgresPrivateEndpointExpectation{mock: mmUpdatePostgresPrivateEndpoint.mock}
+	}
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.results = &ClientMockUpdatePostgresPrivateEndpointResults{pp1, err}
+	mmUpdatePostgresPrivateEndpoint.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdatePostgresPrivateEndpoint.mock
+}
+
+// Set uses given function f to mock the Client.UpdatePostgresPrivateEndpoint method
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) Set(f func(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) (pp1 *PostgresPrivateEndpoint, err error)) *ClientMock {
+	if mmUpdatePostgresPrivateEndpoint.defaultExpectation != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("Default expectation is already set for the Client.UpdatePostgresPrivateEndpoint method")
+	}
+
+	if len(mmUpdatePostgresPrivateEndpoint.expectations) > 0 {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("Some expectations are already set for the Client.UpdatePostgresPrivateEndpoint method")
+	}
+
+	mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpoint = f
+	mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpointOrigin = minimock.CallerInfo(1)
+	return mmUpdatePostgresPrivateEndpoint.mock
+}
+
+// When sets expectation for the Client.UpdatePostgresPrivateEndpoint which will trigger the result defined by the following
+// Then helper
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) When(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) *ClientMockUpdatePostgresPrivateEndpointExpectation {
+	if mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpoint != nil {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.UpdatePostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdatePostgresPrivateEndpointExpectation{
+		mock:               mmUpdatePostgresPrivateEndpoint.mock,
+		params:             &ClientMockUpdatePostgresPrivateEndpointParams{ctx, postgresId, body},
+		expectationOrigins: ClientMockUpdatePostgresPrivateEndpointExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdatePostgresPrivateEndpoint.expectations = append(mmUpdatePostgresPrivateEndpoint.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdatePostgresPrivateEndpoint return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdatePostgresPrivateEndpointExpectation) Then(pp1 *PostgresPrivateEndpoint, err error) *ClientMock {
+	e.results = &ClientMockUpdatePostgresPrivateEndpointResults{pp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdatePostgresPrivateEndpoint should be invoked
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) Times(n uint64) *mClientMockUpdatePostgresPrivateEndpoint {
+	if n == 0 {
+		mmUpdatePostgresPrivateEndpoint.mock.t.Fatalf("Times of ClientMock.UpdatePostgresPrivateEndpoint mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdatePostgresPrivateEndpoint.expectedInvocations, n)
+	mmUpdatePostgresPrivateEndpoint.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdatePostgresPrivateEndpoint
+}
+
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) invocationsDone() bool {
+	if len(mmUpdatePostgresPrivateEndpoint.expectations) == 0 && mmUpdatePostgresPrivateEndpoint.defaultExpectation == nil && mmUpdatePostgresPrivateEndpoint.mock.funcUpdatePostgresPrivateEndpoint == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdatePostgresPrivateEndpoint.mock.afterUpdatePostgresPrivateEndpointCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdatePostgresPrivateEndpoint.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdatePostgresPrivateEndpoint implements Client
+func (mmUpdatePostgresPrivateEndpoint *ClientMock) UpdatePostgresPrivateEndpoint(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) (pp1 *PostgresPrivateEndpoint, err error) {
+	mm_atomic.AddUint64(&mmUpdatePostgresPrivateEndpoint.beforeUpdatePostgresPrivateEndpointCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdatePostgresPrivateEndpoint.afterUpdatePostgresPrivateEndpointCounter, 1)
+
+	mmUpdatePostgresPrivateEndpoint.t.Helper()
+
+	if mmUpdatePostgresPrivateEndpoint.inspectFuncUpdatePostgresPrivateEndpoint != nil {
+		mmUpdatePostgresPrivateEndpoint.inspectFuncUpdatePostgresPrivateEndpoint(ctx, postgresId, body)
+	}
+
+	mm_params := ClientMockUpdatePostgresPrivateEndpointParams{ctx, postgresId, body}
+
+	// Record call args
+	mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.mutex.Lock()
+	mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.callArgs = append(mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.callArgs, &mm_params)
+	mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.mutex.Unlock()
+
+	for _, e := range mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.pp1, e.results.err
+		}
+	}
+
+	if mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdatePostgresPrivateEndpointParams{ctx, postgresId, body}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdatePostgresPrivateEndpoint.t.Errorf("ClientMock.UpdatePostgresPrivateEndpoint got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresId != nil && !minimock.Equal(*mm_want_ptrs.postgresId, mm_got.postgresId) {
+				mmUpdatePostgresPrivateEndpoint.t.Errorf("ClientMock.UpdatePostgresPrivateEndpoint got unexpected parameter postgresId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originPostgresId, *mm_want_ptrs.postgresId, mm_got.postgresId, minimock.Diff(*mm_want_ptrs.postgresId, mm_got.postgresId))
+			}
+
+			if mm_want_ptrs.body != nil && !minimock.Equal(*mm_want_ptrs.body, mm_got.body) {
+				mmUpdatePostgresPrivateEndpoint.t.Errorf("ClientMock.UpdatePostgresPrivateEndpoint got unexpected parameter body, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originBody, *mm_want_ptrs.body, mm_got.body, minimock.Diff(*mm_want_ptrs.body, mm_got.body))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdatePostgresPrivateEndpoint.t.Errorf("ClientMock.UpdatePostgresPrivateEndpoint got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdatePostgresPrivateEndpoint.UpdatePostgresPrivateEndpointMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdatePostgresPrivateEndpoint.t.Fatal("No results are set for the ClientMock.UpdatePostgresPrivateEndpoint")
+		}
+		return (*mm_results).pp1, (*mm_results).err
+	}
+	if mmUpdatePostgresPrivateEndpoint.funcUpdatePostgresPrivateEndpoint != nil {
+		return mmUpdatePostgresPrivateEndpoint.funcUpdatePostgresPrivateEndpoint(ctx, postgresId, body)
+	}
+	mmUpdatePostgresPrivateEndpoint.t.Fatalf("Unexpected call to ClientMock.UpdatePostgresPrivateEndpoint. %v %v %v", ctx, postgresId, body)
+	return
+}
+
+// UpdatePostgresPrivateEndpointAfterCounter returns a count of finished ClientMock.UpdatePostgresPrivateEndpoint invocations
+func (mmUpdatePostgresPrivateEndpoint *ClientMock) UpdatePostgresPrivateEndpointAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdatePostgresPrivateEndpoint.afterUpdatePostgresPrivateEndpointCounter)
+}
+
+// UpdatePostgresPrivateEndpointBeforeCounter returns a count of ClientMock.UpdatePostgresPrivateEndpoint invocations
+func (mmUpdatePostgresPrivateEndpoint *ClientMock) UpdatePostgresPrivateEndpointBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdatePostgresPrivateEndpoint.beforeUpdatePostgresPrivateEndpointCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdatePostgresPrivateEndpoint.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdatePostgresPrivateEndpoint *mClientMockUpdatePostgresPrivateEndpoint) Calls() []*ClientMockUpdatePostgresPrivateEndpointParams {
+	mmUpdatePostgresPrivateEndpoint.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdatePostgresPrivateEndpointParams, len(mmUpdatePostgresPrivateEndpoint.callArgs))
+	copy(argCopy, mmUpdatePostgresPrivateEndpoint.callArgs)
+
+	mmUpdatePostgresPrivateEndpoint.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdatePostgresPrivateEndpointDone returns true if the count of the UpdatePostgresPrivateEndpoint invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdatePostgresPrivateEndpointDone() bool {
+	if m.UpdatePostgresPrivateEndpointMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdatePostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdatePostgresPrivateEndpointMock.invocationsDone()
+}
+
+// MinimockUpdatePostgresPrivateEndpointInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdatePostgresPrivateEndpointInspect() {
+	for _, e := range m.UpdatePostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdatePostgresPrivateEndpoint at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdatePostgresPrivateEndpointCounter := mm_atomic.LoadUint64(&m.afterUpdatePostgresPrivateEndpointCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdatePostgresPrivateEndpointMock.defaultExpectation != nil && afterUpdatePostgresPrivateEndpointCounter < 1 {
+		if m.UpdatePostgresPrivateEndpointMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdatePostgresPrivateEndpoint at\n%s", m.UpdatePostgresPrivateEndpointMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdatePostgresPrivateEndpoint at\n%s with params: %#v", m.UpdatePostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *m.UpdatePostgresPrivateEndpointMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdatePostgresPrivateEndpoint != nil && afterUpdatePostgresPrivateEndpointCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdatePostgresPrivateEndpoint at\n%s", m.funcUpdatePostgresPrivateEndpointOrigin)
+	}
+
+	if !m.UpdatePostgresPrivateEndpointMock.invocationsDone() && afterUpdatePostgresPrivateEndpointCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdatePostgresPrivateEndpoint at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdatePostgresPrivateEndpointMock.expectedInvocations), m.UpdatePostgresPrivateEndpointMock.expectedInvocationsOrigin, afterUpdatePostgresPrivateEndpointCounter)
+	}
+}
+
 type mClientMockUpdateQueryAPIEndpoint struct {
 	optional           bool
 	mock               *ClientMock
@@ -31751,6 +37674,380 @@ func (m *ClientMock) MinimockUpdateQueryAPIEndpointInspect() {
 	if !m.UpdateQueryAPIEndpointMock.invocationsDone() && afterUpdateQueryAPIEndpointCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.UpdateQueryAPIEndpoint at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.UpdateQueryAPIEndpointMock.expectedInvocations), m.UpdateQueryAPIEndpointMock.expectedInvocationsOrigin, afterUpdateQueryAPIEndpointCounter)
+	}
+}
+
+type mClientMockUpdateReplicaAwareRouting struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateReplicaAwareRoutingExpectation
+	expectations       []*ClientMockUpdateReplicaAwareRoutingExpectation
+
+	callArgs []*ClientMockUpdateReplicaAwareRoutingParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateReplicaAwareRoutingExpectation specifies expectation struct of the Client.UpdateReplicaAwareRouting
+type ClientMockUpdateReplicaAwareRoutingExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateReplicaAwareRoutingParams
+	paramPtrs          *ClientMockUpdateReplicaAwareRoutingParamPtrs
+	expectationOrigins ClientMockUpdateReplicaAwareRoutingExpectationOrigins
+	results            *ClientMockUpdateReplicaAwareRoutingResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateReplicaAwareRoutingParams contains parameters of the Client.UpdateReplicaAwareRouting
+type ClientMockUpdateReplicaAwareRoutingParams struct {
+	ctx       context.Context
+	serviceId string
+	routing   ReplicaAwareRouting
+}
+
+// ClientMockUpdateReplicaAwareRoutingParamPtrs contains pointers to parameters of the Client.UpdateReplicaAwareRouting
+type ClientMockUpdateReplicaAwareRoutingParamPtrs struct {
+	ctx       *context.Context
+	serviceId *string
+	routing   *ReplicaAwareRouting
+}
+
+// ClientMockUpdateReplicaAwareRoutingResults contains results of the Client.UpdateReplicaAwareRouting
+type ClientMockUpdateReplicaAwareRoutingResults struct {
+	rp1 *ReplicaAwareRouting
+	err error
+}
+
+// ClientMockUpdateReplicaAwareRoutingOrigins contains origins of expectations of the Client.UpdateReplicaAwareRouting
+type ClientMockUpdateReplicaAwareRoutingExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceId string
+	originRouting   string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) Optional() *mClientMockUpdateReplicaAwareRouting {
+	mmUpdateReplicaAwareRouting.optional = true
+	return mmUpdateReplicaAwareRouting
+}
+
+// Expect sets up expected params for Client.UpdateReplicaAwareRouting
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) Expect(ctx context.Context, serviceId string, routing ReplicaAwareRouting) *mClientMockUpdateReplicaAwareRouting {
+	if mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRouting != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation == nil {
+		mmUpdateReplicaAwareRouting.defaultExpectation = &ClientMockUpdateReplicaAwareRoutingExpectation{}
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateReplicaAwareRouting.defaultExpectation.params = &ClientMockUpdateReplicaAwareRoutingParams{ctx, serviceId, routing}
+	mmUpdateReplicaAwareRouting.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateReplicaAwareRouting.expectations {
+		if minimock.Equal(e.params, mmUpdateReplicaAwareRouting.defaultExpectation.params) {
+			mmUpdateReplicaAwareRouting.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateReplicaAwareRouting.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateReplicaAwareRouting
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateReplicaAwareRouting
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateReplicaAwareRouting {
+	if mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRouting != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation == nil {
+		mmUpdateReplicaAwareRouting.defaultExpectation = &ClientMockUpdateReplicaAwareRoutingExpectation{}
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation.params != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Expect")
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs == nil {
+		mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs = &ClientMockUpdateReplicaAwareRoutingParamPtrs{}
+	}
+	mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateReplicaAwareRouting.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateReplicaAwareRouting
+}
+
+// ExpectServiceIdParam2 sets up expected param serviceId for Client.UpdateReplicaAwareRouting
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) ExpectServiceIdParam2(serviceId string) *mClientMockUpdateReplicaAwareRouting {
+	if mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRouting != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation == nil {
+		mmUpdateReplicaAwareRouting.defaultExpectation = &ClientMockUpdateReplicaAwareRoutingExpectation{}
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation.params != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Expect")
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs == nil {
+		mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs = &ClientMockUpdateReplicaAwareRoutingParamPtrs{}
+	}
+	mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs.serviceId = &serviceId
+	mmUpdateReplicaAwareRouting.defaultExpectation.expectationOrigins.originServiceId = minimock.CallerInfo(1)
+
+	return mmUpdateReplicaAwareRouting
+}
+
+// ExpectRoutingParam3 sets up expected param routing for Client.UpdateReplicaAwareRouting
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) ExpectRoutingParam3(routing ReplicaAwareRouting) *mClientMockUpdateReplicaAwareRouting {
+	if mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRouting != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation == nil {
+		mmUpdateReplicaAwareRouting.defaultExpectation = &ClientMockUpdateReplicaAwareRoutingExpectation{}
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation.params != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Expect")
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs == nil {
+		mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs = &ClientMockUpdateReplicaAwareRoutingParamPtrs{}
+	}
+	mmUpdateReplicaAwareRouting.defaultExpectation.paramPtrs.routing = &routing
+	mmUpdateReplicaAwareRouting.defaultExpectation.expectationOrigins.originRouting = minimock.CallerInfo(1)
+
+	return mmUpdateReplicaAwareRouting
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateReplicaAwareRouting
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) Inspect(f func(ctx context.Context, serviceId string, routing ReplicaAwareRouting)) *mClientMockUpdateReplicaAwareRouting {
+	if mmUpdateReplicaAwareRouting.mock.inspectFuncUpdateReplicaAwareRouting != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateReplicaAwareRouting")
+	}
+
+	mmUpdateReplicaAwareRouting.mock.inspectFuncUpdateReplicaAwareRouting = f
+
+	return mmUpdateReplicaAwareRouting
+}
+
+// Return sets up results that will be returned by Client.UpdateReplicaAwareRouting
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) Return(rp1 *ReplicaAwareRouting, err error) *ClientMock {
+	if mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRouting != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Set")
+	}
+
+	if mmUpdateReplicaAwareRouting.defaultExpectation == nil {
+		mmUpdateReplicaAwareRouting.defaultExpectation = &ClientMockUpdateReplicaAwareRoutingExpectation{mock: mmUpdateReplicaAwareRouting.mock}
+	}
+	mmUpdateReplicaAwareRouting.defaultExpectation.results = &ClientMockUpdateReplicaAwareRoutingResults{rp1, err}
+	mmUpdateReplicaAwareRouting.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateReplicaAwareRouting.mock
+}
+
+// Set uses given function f to mock the Client.UpdateReplicaAwareRouting method
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) Set(f func(ctx context.Context, serviceId string, routing ReplicaAwareRouting) (rp1 *ReplicaAwareRouting, err error)) *ClientMock {
+	if mmUpdateReplicaAwareRouting.defaultExpectation != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("Default expectation is already set for the Client.UpdateReplicaAwareRouting method")
+	}
+
+	if len(mmUpdateReplicaAwareRouting.expectations) > 0 {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("Some expectations are already set for the Client.UpdateReplicaAwareRouting method")
+	}
+
+	mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRouting = f
+	mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRoutingOrigin = minimock.CallerInfo(1)
+	return mmUpdateReplicaAwareRouting.mock
+}
+
+// When sets expectation for the Client.UpdateReplicaAwareRouting which will trigger the result defined by the following
+// Then helper
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) When(ctx context.Context, serviceId string, routing ReplicaAwareRouting) *ClientMockUpdateReplicaAwareRoutingExpectation {
+	if mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRouting != nil {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("ClientMock.UpdateReplicaAwareRouting mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateReplicaAwareRoutingExpectation{
+		mock:               mmUpdateReplicaAwareRouting.mock,
+		params:             &ClientMockUpdateReplicaAwareRoutingParams{ctx, serviceId, routing},
+		expectationOrigins: ClientMockUpdateReplicaAwareRoutingExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateReplicaAwareRouting.expectations = append(mmUpdateReplicaAwareRouting.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateReplicaAwareRouting return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateReplicaAwareRoutingExpectation) Then(rp1 *ReplicaAwareRouting, err error) *ClientMock {
+	e.results = &ClientMockUpdateReplicaAwareRoutingResults{rp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateReplicaAwareRouting should be invoked
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) Times(n uint64) *mClientMockUpdateReplicaAwareRouting {
+	if n == 0 {
+		mmUpdateReplicaAwareRouting.mock.t.Fatalf("Times of ClientMock.UpdateReplicaAwareRouting mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateReplicaAwareRouting.expectedInvocations, n)
+	mmUpdateReplicaAwareRouting.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateReplicaAwareRouting
+}
+
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) invocationsDone() bool {
+	if len(mmUpdateReplicaAwareRouting.expectations) == 0 && mmUpdateReplicaAwareRouting.defaultExpectation == nil && mmUpdateReplicaAwareRouting.mock.funcUpdateReplicaAwareRouting == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateReplicaAwareRouting.mock.afterUpdateReplicaAwareRoutingCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateReplicaAwareRouting.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateReplicaAwareRouting implements Client
+func (mmUpdateReplicaAwareRouting *ClientMock) UpdateReplicaAwareRouting(ctx context.Context, serviceId string, routing ReplicaAwareRouting) (rp1 *ReplicaAwareRouting, err error) {
+	mm_atomic.AddUint64(&mmUpdateReplicaAwareRouting.beforeUpdateReplicaAwareRoutingCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateReplicaAwareRouting.afterUpdateReplicaAwareRoutingCounter, 1)
+
+	mmUpdateReplicaAwareRouting.t.Helper()
+
+	if mmUpdateReplicaAwareRouting.inspectFuncUpdateReplicaAwareRouting != nil {
+		mmUpdateReplicaAwareRouting.inspectFuncUpdateReplicaAwareRouting(ctx, serviceId, routing)
+	}
+
+	mm_params := ClientMockUpdateReplicaAwareRoutingParams{ctx, serviceId, routing}
+
+	// Record call args
+	mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.mutex.Lock()
+	mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.callArgs = append(mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.callArgs, &mm_params)
+	mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.mutex.Unlock()
+
+	for _, e := range mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.rp1, e.results.err
+		}
+	}
+
+	if mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateReplicaAwareRoutingParams{ctx, serviceId, routing}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateReplicaAwareRouting.t.Errorf("ClientMock.UpdateReplicaAwareRouting got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceId != nil && !minimock.Equal(*mm_want_ptrs.serviceId, mm_got.serviceId) {
+				mmUpdateReplicaAwareRouting.t.Errorf("ClientMock.UpdateReplicaAwareRouting got unexpected parameter serviceId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.originServiceId, *mm_want_ptrs.serviceId, mm_got.serviceId, minimock.Diff(*mm_want_ptrs.serviceId, mm_got.serviceId))
+			}
+
+			if mm_want_ptrs.routing != nil && !minimock.Equal(*mm_want_ptrs.routing, mm_got.routing) {
+				mmUpdateReplicaAwareRouting.t.Errorf("ClientMock.UpdateReplicaAwareRouting got unexpected parameter routing, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.originRouting, *mm_want_ptrs.routing, mm_got.routing, minimock.Diff(*mm_want_ptrs.routing, mm_got.routing))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateReplicaAwareRouting.t.Errorf("ClientMock.UpdateReplicaAwareRouting got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateReplicaAwareRouting.UpdateReplicaAwareRoutingMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateReplicaAwareRouting.t.Fatal("No results are set for the ClientMock.UpdateReplicaAwareRouting")
+		}
+		return (*mm_results).rp1, (*mm_results).err
+	}
+	if mmUpdateReplicaAwareRouting.funcUpdateReplicaAwareRouting != nil {
+		return mmUpdateReplicaAwareRouting.funcUpdateReplicaAwareRouting(ctx, serviceId, routing)
+	}
+	mmUpdateReplicaAwareRouting.t.Fatalf("Unexpected call to ClientMock.UpdateReplicaAwareRouting. %v %v %v", ctx, serviceId, routing)
+	return
+}
+
+// UpdateReplicaAwareRoutingAfterCounter returns a count of finished ClientMock.UpdateReplicaAwareRouting invocations
+func (mmUpdateReplicaAwareRouting *ClientMock) UpdateReplicaAwareRoutingAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateReplicaAwareRouting.afterUpdateReplicaAwareRoutingCounter)
+}
+
+// UpdateReplicaAwareRoutingBeforeCounter returns a count of ClientMock.UpdateReplicaAwareRouting invocations
+func (mmUpdateReplicaAwareRouting *ClientMock) UpdateReplicaAwareRoutingBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateReplicaAwareRouting.beforeUpdateReplicaAwareRoutingCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateReplicaAwareRouting.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateReplicaAwareRouting *mClientMockUpdateReplicaAwareRouting) Calls() []*ClientMockUpdateReplicaAwareRoutingParams {
+	mmUpdateReplicaAwareRouting.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateReplicaAwareRoutingParams, len(mmUpdateReplicaAwareRouting.callArgs))
+	copy(argCopy, mmUpdateReplicaAwareRouting.callArgs)
+
+	mmUpdateReplicaAwareRouting.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateReplicaAwareRoutingDone returns true if the count of the UpdateReplicaAwareRouting invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateReplicaAwareRoutingDone() bool {
+	if m.UpdateReplicaAwareRoutingMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateReplicaAwareRoutingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateReplicaAwareRoutingMock.invocationsDone()
+}
+
+// MinimockUpdateReplicaAwareRoutingInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateReplicaAwareRoutingInspect() {
+	for _, e := range m.UpdateReplicaAwareRoutingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateReplicaAwareRouting at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateReplicaAwareRoutingCounter := mm_atomic.LoadUint64(&m.afterUpdateReplicaAwareRoutingCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateReplicaAwareRoutingMock.defaultExpectation != nil && afterUpdateReplicaAwareRoutingCounter < 1 {
+		if m.UpdateReplicaAwareRoutingMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateReplicaAwareRouting at\n%s", m.UpdateReplicaAwareRoutingMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateReplicaAwareRouting at\n%s with params: %#v", m.UpdateReplicaAwareRoutingMock.defaultExpectation.expectationOrigins.origin, *m.UpdateReplicaAwareRoutingMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateReplicaAwareRouting != nil && afterUpdateReplicaAwareRoutingCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateReplicaAwareRouting at\n%s", m.funcUpdateReplicaAwareRoutingOrigin)
+	}
+
+	if !m.UpdateReplicaAwareRoutingMock.invocationsDone() && afterUpdateReplicaAwareRoutingCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateReplicaAwareRouting at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateReplicaAwareRoutingMock.expectedInvocations), m.UpdateReplicaAwareRoutingMock.expectedInvocationsOrigin, afterUpdateReplicaAwareRoutingCounter)
 	}
 }
 
@@ -33652,6 +39949,380 @@ func (m *ClientMock) MinimockUpdateServiceInspect() {
 	if !m.UpdateServiceMock.invocationsDone() && afterUpdateServiceCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.UpdateService at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.UpdateServiceMock.expectedInvocations), m.UpdateServiceMock.expectedInvocationsOrigin, afterUpdateServiceCounter)
+	}
+}
+
+type mClientMockUpdateServiceClickhouseSettings struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateServiceClickhouseSettingsExpectation
+	expectations       []*ClientMockUpdateServiceClickhouseSettingsExpectation
+
+	callArgs []*ClientMockUpdateServiceClickhouseSettingsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateServiceClickhouseSettingsExpectation specifies expectation struct of the Client.UpdateServiceClickhouseSettings
+type ClientMockUpdateServiceClickhouseSettingsExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateServiceClickhouseSettingsParams
+	paramPtrs          *ClientMockUpdateServiceClickhouseSettingsParamPtrs
+	expectationOrigins ClientMockUpdateServiceClickhouseSettingsExpectationOrigins
+	results            *ClientMockUpdateServiceClickhouseSettingsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateServiceClickhouseSettingsParams contains parameters of the Client.UpdateServiceClickhouseSettings
+type ClientMockUpdateServiceClickhouseSettingsParams struct {
+	ctx       context.Context
+	serviceId string
+	settings  map[string]any
+}
+
+// ClientMockUpdateServiceClickhouseSettingsParamPtrs contains pointers to parameters of the Client.UpdateServiceClickhouseSettings
+type ClientMockUpdateServiceClickhouseSettingsParamPtrs struct {
+	ctx       *context.Context
+	serviceId *string
+	settings  *map[string]any
+}
+
+// ClientMockUpdateServiceClickhouseSettingsResults contains results of the Client.UpdateServiceClickhouseSettings
+type ClientMockUpdateServiceClickhouseSettingsResults struct {
+	sp1 *ServiceClickhouseSettingsUpdateResult
+	err error
+}
+
+// ClientMockUpdateServiceClickhouseSettingsOrigins contains origins of expectations of the Client.UpdateServiceClickhouseSettings
+type ClientMockUpdateServiceClickhouseSettingsExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceId string
+	originSettings  string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Optional() *mClientMockUpdateServiceClickhouseSettings {
+	mmUpdateServiceClickhouseSettings.optional = true
+	return mmUpdateServiceClickhouseSettings
+}
+
+// Expect sets up expected params for Client.UpdateServiceClickhouseSettings
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Expect(ctx context.Context, serviceId string, settings map[string]any) *mClientMockUpdateServiceClickhouseSettings {
+	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation = &ClientMockUpdateServiceClickhouseSettingsExpectation{}
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateServiceClickhouseSettings.defaultExpectation.params = &ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings}
+	mmUpdateServiceClickhouseSettings.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateServiceClickhouseSettings.expectations {
+		if minimock.Equal(e.params, mmUpdateServiceClickhouseSettings.defaultExpectation.params) {
+			mmUpdateServiceClickhouseSettings.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateServiceClickhouseSettings.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateServiceClickhouseSettings
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateServiceClickhouseSettings
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateServiceClickhouseSettings {
+	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation = &ClientMockUpdateServiceClickhouseSettingsExpectation{}
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.params != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Expect")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs = &ClientMockUpdateServiceClickhouseSettingsParamPtrs{}
+	}
+	mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateServiceClickhouseSettings.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateServiceClickhouseSettings
+}
+
+// ExpectServiceIdParam2 sets up expected param serviceId for Client.UpdateServiceClickhouseSettings
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) ExpectServiceIdParam2(serviceId string) *mClientMockUpdateServiceClickhouseSettings {
+	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation = &ClientMockUpdateServiceClickhouseSettingsExpectation{}
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.params != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Expect")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs = &ClientMockUpdateServiceClickhouseSettingsParamPtrs{}
+	}
+	mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs.serviceId = &serviceId
+	mmUpdateServiceClickhouseSettings.defaultExpectation.expectationOrigins.originServiceId = minimock.CallerInfo(1)
+
+	return mmUpdateServiceClickhouseSettings
+}
+
+// ExpectSettingsParam3 sets up expected param settings for Client.UpdateServiceClickhouseSettings
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) ExpectSettingsParam3(settings map[string]any) *mClientMockUpdateServiceClickhouseSettings {
+	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation = &ClientMockUpdateServiceClickhouseSettingsExpectation{}
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.params != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Expect")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs = &ClientMockUpdateServiceClickhouseSettingsParamPtrs{}
+	}
+	mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs.settings = &settings
+	mmUpdateServiceClickhouseSettings.defaultExpectation.expectationOrigins.originSettings = minimock.CallerInfo(1)
+
+	return mmUpdateServiceClickhouseSettings
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateServiceClickhouseSettings
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Inspect(f func(ctx context.Context, serviceId string, settings map[string]any)) *mClientMockUpdateServiceClickhouseSettings {
+	if mmUpdateServiceClickhouseSettings.mock.inspectFuncUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateServiceClickhouseSettings")
+	}
+
+	mmUpdateServiceClickhouseSettings.mock.inspectFuncUpdateServiceClickhouseSettings = f
+
+	return mmUpdateServiceClickhouseSettings
+}
+
+// Return sets up results that will be returned by Client.UpdateServiceClickhouseSettings
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Return(sp1 *ServiceClickhouseSettingsUpdateResult, err error) *ClientMock {
+	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation = &ClientMockUpdateServiceClickhouseSettingsExpectation{mock: mmUpdateServiceClickhouseSettings.mock}
+	}
+	mmUpdateServiceClickhouseSettings.defaultExpectation.results = &ClientMockUpdateServiceClickhouseSettingsResults{sp1, err}
+	mmUpdateServiceClickhouseSettings.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateServiceClickhouseSettings.mock
+}
+
+// Set uses given function f to mock the Client.UpdateServiceClickhouseSettings method
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Set(f func(ctx context.Context, serviceId string, settings map[string]any) (sp1 *ServiceClickhouseSettingsUpdateResult, err error)) *ClientMock {
+	if mmUpdateServiceClickhouseSettings.defaultExpectation != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("Default expectation is already set for the Client.UpdateServiceClickhouseSettings method")
+	}
+
+	if len(mmUpdateServiceClickhouseSettings.expectations) > 0 {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("Some expectations are already set for the Client.UpdateServiceClickhouseSettings method")
+	}
+
+	mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings = f
+	mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettingsOrigin = minimock.CallerInfo(1)
+	return mmUpdateServiceClickhouseSettings.mock
+}
+
+// When sets expectation for the Client.UpdateServiceClickhouseSettings which will trigger the result defined by the following
+// Then helper
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) When(ctx context.Context, serviceId string, settings map[string]any) *ClientMockUpdateServiceClickhouseSettingsExpectation {
+	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateServiceClickhouseSettingsExpectation{
+		mock:               mmUpdateServiceClickhouseSettings.mock,
+		params:             &ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings},
+		expectationOrigins: ClientMockUpdateServiceClickhouseSettingsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateServiceClickhouseSettings.expectations = append(mmUpdateServiceClickhouseSettings.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateServiceClickhouseSettings return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateServiceClickhouseSettingsExpectation) Then(sp1 *ServiceClickhouseSettingsUpdateResult, err error) *ClientMock {
+	e.results = &ClientMockUpdateServiceClickhouseSettingsResults{sp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateServiceClickhouseSettings should be invoked
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Times(n uint64) *mClientMockUpdateServiceClickhouseSettings {
+	if n == 0 {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("Times of ClientMock.UpdateServiceClickhouseSettings mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateServiceClickhouseSettings.expectedInvocations, n)
+	mmUpdateServiceClickhouseSettings.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateServiceClickhouseSettings
+}
+
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) invocationsDone() bool {
+	if len(mmUpdateServiceClickhouseSettings.expectations) == 0 && mmUpdateServiceClickhouseSettings.defaultExpectation == nil && mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateServiceClickhouseSettings.mock.afterUpdateServiceClickhouseSettingsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateServiceClickhouseSettings.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateServiceClickhouseSettings implements Client
+func (mmUpdateServiceClickhouseSettings *ClientMock) UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any) (sp1 *ServiceClickhouseSettingsUpdateResult, err error) {
+	mm_atomic.AddUint64(&mmUpdateServiceClickhouseSettings.beforeUpdateServiceClickhouseSettingsCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateServiceClickhouseSettings.afterUpdateServiceClickhouseSettingsCounter, 1)
+
+	mmUpdateServiceClickhouseSettings.t.Helper()
+
+	if mmUpdateServiceClickhouseSettings.inspectFuncUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.inspectFuncUpdateServiceClickhouseSettings(ctx, serviceId, settings)
+	}
+
+	mm_params := ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings}
+
+	// Record call args
+	mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.mutex.Lock()
+	mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.callArgs = append(mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.callArgs, &mm_params)
+	mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.mutex.Unlock()
+
+	for _, e := range mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.sp1, e.results.err
+		}
+	}
+
+	if mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateServiceClickhouseSettings.t.Errorf("ClientMock.UpdateServiceClickhouseSettings got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceId != nil && !minimock.Equal(*mm_want_ptrs.serviceId, mm_got.serviceId) {
+				mmUpdateServiceClickhouseSettings.t.Errorf("ClientMock.UpdateServiceClickhouseSettings got unexpected parameter serviceId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.originServiceId, *mm_want_ptrs.serviceId, mm_got.serviceId, minimock.Diff(*mm_want_ptrs.serviceId, mm_got.serviceId))
+			}
+
+			if mm_want_ptrs.settings != nil && !minimock.Equal(*mm_want_ptrs.settings, mm_got.settings) {
+				mmUpdateServiceClickhouseSettings.t.Errorf("ClientMock.UpdateServiceClickhouseSettings got unexpected parameter settings, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.originSettings, *mm_want_ptrs.settings, mm_got.settings, minimock.Diff(*mm_want_ptrs.settings, mm_got.settings))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateServiceClickhouseSettings.t.Errorf("ClientMock.UpdateServiceClickhouseSettings got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateServiceClickhouseSettings.t.Fatal("No results are set for the ClientMock.UpdateServiceClickhouseSettings")
+		}
+		return (*mm_results).sp1, (*mm_results).err
+	}
+	if mmUpdateServiceClickhouseSettings.funcUpdateServiceClickhouseSettings != nil {
+		return mmUpdateServiceClickhouseSettings.funcUpdateServiceClickhouseSettings(ctx, serviceId, settings)
+	}
+	mmUpdateServiceClickhouseSettings.t.Fatalf("Unexpected call to ClientMock.UpdateServiceClickhouseSettings. %v %v %v", ctx, serviceId, settings)
+	return
+}
+
+// UpdateServiceClickhouseSettingsAfterCounter returns a count of finished ClientMock.UpdateServiceClickhouseSettings invocations
+func (mmUpdateServiceClickhouseSettings *ClientMock) UpdateServiceClickhouseSettingsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateServiceClickhouseSettings.afterUpdateServiceClickhouseSettingsCounter)
+}
+
+// UpdateServiceClickhouseSettingsBeforeCounter returns a count of ClientMock.UpdateServiceClickhouseSettings invocations
+func (mmUpdateServiceClickhouseSettings *ClientMock) UpdateServiceClickhouseSettingsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateServiceClickhouseSettings.beforeUpdateServiceClickhouseSettingsCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateServiceClickhouseSettings.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Calls() []*ClientMockUpdateServiceClickhouseSettingsParams {
+	mmUpdateServiceClickhouseSettings.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateServiceClickhouseSettingsParams, len(mmUpdateServiceClickhouseSettings.callArgs))
+	copy(argCopy, mmUpdateServiceClickhouseSettings.callArgs)
+
+	mmUpdateServiceClickhouseSettings.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateServiceClickhouseSettingsDone returns true if the count of the UpdateServiceClickhouseSettings invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateServiceClickhouseSettingsDone() bool {
+	if m.UpdateServiceClickhouseSettingsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateServiceClickhouseSettingsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateServiceClickhouseSettingsMock.invocationsDone()
+}
+
+// MinimockUpdateServiceClickhouseSettingsInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateServiceClickhouseSettingsInspect() {
+	for _, e := range m.UpdateServiceClickhouseSettingsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateServiceClickhouseSettings at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateServiceClickhouseSettingsCounter := mm_atomic.LoadUint64(&m.afterUpdateServiceClickhouseSettingsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateServiceClickhouseSettingsMock.defaultExpectation != nil && afterUpdateServiceClickhouseSettingsCounter < 1 {
+		if m.UpdateServiceClickhouseSettingsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateServiceClickhouseSettings at\n%s", m.UpdateServiceClickhouseSettingsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateServiceClickhouseSettings at\n%s with params: %#v", m.UpdateServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.origin, *m.UpdateServiceClickhouseSettingsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateServiceClickhouseSettings != nil && afterUpdateServiceClickhouseSettingsCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateServiceClickhouseSettings at\n%s", m.funcUpdateServiceClickhouseSettingsOrigin)
+	}
+
+	if !m.UpdateServiceClickhouseSettingsMock.invocationsDone() && afterUpdateServiceClickhouseSettingsCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateServiceClickhouseSettings at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateServiceClickhouseSettingsMock.expectedInvocations), m.UpdateServiceClickhouseSettingsMock.expectedInvocationsOrigin, afterUpdateServiceClickhouseSettingsCounter)
 	}
 }
 
@@ -37921,6 +44592,410 @@ func (m *ClientMock) MinimockWaitForPostgresMatchInspect() {
 	}
 }
 
+type mClientMockWaitForPostgresPrivateEndpoint struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockWaitForPostgresPrivateEndpointExpectation
+	expectations       []*ClientMockWaitForPostgresPrivateEndpointExpectation
+
+	callArgs []*ClientMockWaitForPostgresPrivateEndpointParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockWaitForPostgresPrivateEndpointExpectation specifies expectation struct of the Client.WaitForPostgresPrivateEndpoint
+type ClientMockWaitForPostgresPrivateEndpointExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockWaitForPostgresPrivateEndpointParams
+	paramPtrs          *ClientMockWaitForPostgresPrivateEndpointParamPtrs
+	expectationOrigins ClientMockWaitForPostgresPrivateEndpointExpectationOrigins
+	results            *ClientMockWaitForPostgresPrivateEndpointResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockWaitForPostgresPrivateEndpointParams contains parameters of the Client.WaitForPostgresPrivateEndpoint
+type ClientMockWaitForPostgresPrivateEndpointParams struct {
+	ctx            context.Context
+	postgresId     string
+	done           func(*PostgresPrivateEndpoint) bool
+	maxWaitSeconds int
+}
+
+// ClientMockWaitForPostgresPrivateEndpointParamPtrs contains pointers to parameters of the Client.WaitForPostgresPrivateEndpoint
+type ClientMockWaitForPostgresPrivateEndpointParamPtrs struct {
+	ctx            *context.Context
+	postgresId     *string
+	done           *func(*PostgresPrivateEndpoint) bool
+	maxWaitSeconds *int
+}
+
+// ClientMockWaitForPostgresPrivateEndpointResults contains results of the Client.WaitForPostgresPrivateEndpoint
+type ClientMockWaitForPostgresPrivateEndpointResults struct {
+	err error
+}
+
+// ClientMockWaitForPostgresPrivateEndpointOrigins contains origins of expectations of the Client.WaitForPostgresPrivateEndpoint
+type ClientMockWaitForPostgresPrivateEndpointExpectationOrigins struct {
+	origin               string
+	originCtx            string
+	originPostgresId     string
+	originDone           string
+	originMaxWaitSeconds string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) Optional() *mClientMockWaitForPostgresPrivateEndpoint {
+	mmWaitForPostgresPrivateEndpoint.optional = true
+	return mmWaitForPostgresPrivateEndpoint
+}
+
+// Expect sets up expected params for Client.WaitForPostgresPrivateEndpoint
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) Expect(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int) *mClientMockWaitForPostgresPrivateEndpoint {
+	if mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation = &ClientMockWaitForPostgresPrivateEndpointExpectation{}
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by ExpectParams functions")
+	}
+
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.params = &ClientMockWaitForPostgresPrivateEndpointParams{ctx, postgresId, done, maxWaitSeconds}
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmWaitForPostgresPrivateEndpoint.expectations {
+		if minimock.Equal(e.params, mmWaitForPostgresPrivateEndpoint.defaultExpectation.params) {
+			mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmWaitForPostgresPrivateEndpoint.defaultExpectation.params)
+		}
+	}
+
+	return mmWaitForPostgresPrivateEndpoint
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.WaitForPostgresPrivateEndpoint
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) ExpectCtxParam1(ctx context.Context) *mClientMockWaitForPostgresPrivateEndpoint {
+	if mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation = &ClientMockWaitForPostgresPrivateEndpointExpectation{}
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockWaitForPostgresPrivateEndpointParamPtrs{}
+	}
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs.ctx = &ctx
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmWaitForPostgresPrivateEndpoint
+}
+
+// ExpectPostgresIdParam2 sets up expected param postgresId for Client.WaitForPostgresPrivateEndpoint
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) ExpectPostgresIdParam2(postgresId string) *mClientMockWaitForPostgresPrivateEndpoint {
+	if mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation = &ClientMockWaitForPostgresPrivateEndpointExpectation{}
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockWaitForPostgresPrivateEndpointParamPtrs{}
+	}
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs.postgresId = &postgresId
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originPostgresId = minimock.CallerInfo(1)
+
+	return mmWaitForPostgresPrivateEndpoint
+}
+
+// ExpectDoneParam3 sets up expected param done for Client.WaitForPostgresPrivateEndpoint
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) ExpectDoneParam3(done func(*PostgresPrivateEndpoint) bool) *mClientMockWaitForPostgresPrivateEndpoint {
+	if mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation = &ClientMockWaitForPostgresPrivateEndpointExpectation{}
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockWaitForPostgresPrivateEndpointParamPtrs{}
+	}
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs.done = &done
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originDone = minimock.CallerInfo(1)
+
+	return mmWaitForPostgresPrivateEndpoint
+}
+
+// ExpectMaxWaitSecondsParam4 sets up expected param maxWaitSeconds for Client.WaitForPostgresPrivateEndpoint
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) ExpectMaxWaitSecondsParam4(maxWaitSeconds int) *mClientMockWaitForPostgresPrivateEndpoint {
+	if mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation = &ClientMockWaitForPostgresPrivateEndpointExpectation{}
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.params != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Expect")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs = &ClientMockWaitForPostgresPrivateEndpointParamPtrs{}
+	}
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.paramPtrs.maxWaitSeconds = &maxWaitSeconds
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.expectationOrigins.originMaxWaitSeconds = minimock.CallerInfo(1)
+
+	return mmWaitForPostgresPrivateEndpoint
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.WaitForPostgresPrivateEndpoint
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) Inspect(f func(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int)) *mClientMockWaitForPostgresPrivateEndpoint {
+	if mmWaitForPostgresPrivateEndpoint.mock.inspectFuncWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("Inspect function is already set for ClientMock.WaitForPostgresPrivateEndpoint")
+	}
+
+	mmWaitForPostgresPrivateEndpoint.mock.inspectFuncWaitForPostgresPrivateEndpoint = f
+
+	return mmWaitForPostgresPrivateEndpoint
+}
+
+// Return sets up results that will be returned by Client.WaitForPostgresPrivateEndpoint
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) Return(err error) *ClientMock {
+	if mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation == nil {
+		mmWaitForPostgresPrivateEndpoint.defaultExpectation = &ClientMockWaitForPostgresPrivateEndpointExpectation{mock: mmWaitForPostgresPrivateEndpoint.mock}
+	}
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.results = &ClientMockWaitForPostgresPrivateEndpointResults{err}
+	mmWaitForPostgresPrivateEndpoint.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmWaitForPostgresPrivateEndpoint.mock
+}
+
+// Set uses given function f to mock the Client.WaitForPostgresPrivateEndpoint method
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) Set(f func(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int) (err error)) *ClientMock {
+	if mmWaitForPostgresPrivateEndpoint.defaultExpectation != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("Default expectation is already set for the Client.WaitForPostgresPrivateEndpoint method")
+	}
+
+	if len(mmWaitForPostgresPrivateEndpoint.expectations) > 0 {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("Some expectations are already set for the Client.WaitForPostgresPrivateEndpoint method")
+	}
+
+	mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint = f
+	mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpointOrigin = minimock.CallerInfo(1)
+	return mmWaitForPostgresPrivateEndpoint.mock
+}
+
+// When sets expectation for the Client.WaitForPostgresPrivateEndpoint which will trigger the result defined by the following
+// Then helper
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) When(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int) *ClientMockWaitForPostgresPrivateEndpointExpectation {
+	if mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("ClientMock.WaitForPostgresPrivateEndpoint mock is already set by Set")
+	}
+
+	expectation := &ClientMockWaitForPostgresPrivateEndpointExpectation{
+		mock:               mmWaitForPostgresPrivateEndpoint.mock,
+		params:             &ClientMockWaitForPostgresPrivateEndpointParams{ctx, postgresId, done, maxWaitSeconds},
+		expectationOrigins: ClientMockWaitForPostgresPrivateEndpointExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmWaitForPostgresPrivateEndpoint.expectations = append(mmWaitForPostgresPrivateEndpoint.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.WaitForPostgresPrivateEndpoint return parameters for the expectation previously defined by the When method
+func (e *ClientMockWaitForPostgresPrivateEndpointExpectation) Then(err error) *ClientMock {
+	e.results = &ClientMockWaitForPostgresPrivateEndpointResults{err}
+	return e.mock
+}
+
+// Times sets number of times Client.WaitForPostgresPrivateEndpoint should be invoked
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) Times(n uint64) *mClientMockWaitForPostgresPrivateEndpoint {
+	if n == 0 {
+		mmWaitForPostgresPrivateEndpoint.mock.t.Fatalf("Times of ClientMock.WaitForPostgresPrivateEndpoint mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmWaitForPostgresPrivateEndpoint.expectedInvocations, n)
+	mmWaitForPostgresPrivateEndpoint.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmWaitForPostgresPrivateEndpoint
+}
+
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) invocationsDone() bool {
+	if len(mmWaitForPostgresPrivateEndpoint.expectations) == 0 && mmWaitForPostgresPrivateEndpoint.defaultExpectation == nil && mmWaitForPostgresPrivateEndpoint.mock.funcWaitForPostgresPrivateEndpoint == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmWaitForPostgresPrivateEndpoint.mock.afterWaitForPostgresPrivateEndpointCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmWaitForPostgresPrivateEndpoint.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// WaitForPostgresPrivateEndpoint implements Client
+func (mmWaitForPostgresPrivateEndpoint *ClientMock) WaitForPostgresPrivateEndpoint(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int) (err error) {
+	mm_atomic.AddUint64(&mmWaitForPostgresPrivateEndpoint.beforeWaitForPostgresPrivateEndpointCounter, 1)
+	defer mm_atomic.AddUint64(&mmWaitForPostgresPrivateEndpoint.afterWaitForPostgresPrivateEndpointCounter, 1)
+
+	mmWaitForPostgresPrivateEndpoint.t.Helper()
+
+	if mmWaitForPostgresPrivateEndpoint.inspectFuncWaitForPostgresPrivateEndpoint != nil {
+		mmWaitForPostgresPrivateEndpoint.inspectFuncWaitForPostgresPrivateEndpoint(ctx, postgresId, done, maxWaitSeconds)
+	}
+
+	mm_params := ClientMockWaitForPostgresPrivateEndpointParams{ctx, postgresId, done, maxWaitSeconds}
+
+	// Record call args
+	mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.mutex.Lock()
+	mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.callArgs = append(mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.callArgs, &mm_params)
+	mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.mutex.Unlock()
+
+	for _, e := range mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.Counter, 1)
+		mm_want := mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.params
+		mm_want_ptrs := mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockWaitForPostgresPrivateEndpointParams{ctx, postgresId, done, maxWaitSeconds}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmWaitForPostgresPrivateEndpoint.t.Errorf("ClientMock.WaitForPostgresPrivateEndpoint got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresId != nil && !minimock.Equal(*mm_want_ptrs.postgresId, mm_got.postgresId) {
+				mmWaitForPostgresPrivateEndpoint.t.Errorf("ClientMock.WaitForPostgresPrivateEndpoint got unexpected parameter postgresId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originPostgresId, *mm_want_ptrs.postgresId, mm_got.postgresId, minimock.Diff(*mm_want_ptrs.postgresId, mm_got.postgresId))
+			}
+
+			if mm_want_ptrs.done != nil && !minimock.Equal(*mm_want_ptrs.done, mm_got.done) {
+				mmWaitForPostgresPrivateEndpoint.t.Errorf("ClientMock.WaitForPostgresPrivateEndpoint got unexpected parameter done, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originDone, *mm_want_ptrs.done, mm_got.done, minimock.Diff(*mm_want_ptrs.done, mm_got.done))
+			}
+
+			if mm_want_ptrs.maxWaitSeconds != nil && !minimock.Equal(*mm_want_ptrs.maxWaitSeconds, mm_got.maxWaitSeconds) {
+				mmWaitForPostgresPrivateEndpoint.t.Errorf("ClientMock.WaitForPostgresPrivateEndpoint got unexpected parameter maxWaitSeconds, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.originMaxWaitSeconds, *mm_want_ptrs.maxWaitSeconds, mm_got.maxWaitSeconds, minimock.Diff(*mm_want_ptrs.maxWaitSeconds, mm_got.maxWaitSeconds))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmWaitForPostgresPrivateEndpoint.t.Errorf("ClientMock.WaitForPostgresPrivateEndpoint got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmWaitForPostgresPrivateEndpoint.WaitForPostgresPrivateEndpointMock.defaultExpectation.results
+		if mm_results == nil {
+			mmWaitForPostgresPrivateEndpoint.t.Fatal("No results are set for the ClientMock.WaitForPostgresPrivateEndpoint")
+		}
+		return (*mm_results).err
+	}
+	if mmWaitForPostgresPrivateEndpoint.funcWaitForPostgresPrivateEndpoint != nil {
+		return mmWaitForPostgresPrivateEndpoint.funcWaitForPostgresPrivateEndpoint(ctx, postgresId, done, maxWaitSeconds)
+	}
+	mmWaitForPostgresPrivateEndpoint.t.Fatalf("Unexpected call to ClientMock.WaitForPostgresPrivateEndpoint. %v %v %v %v", ctx, postgresId, done, maxWaitSeconds)
+	return
+}
+
+// WaitForPostgresPrivateEndpointAfterCounter returns a count of finished ClientMock.WaitForPostgresPrivateEndpoint invocations
+func (mmWaitForPostgresPrivateEndpoint *ClientMock) WaitForPostgresPrivateEndpointAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmWaitForPostgresPrivateEndpoint.afterWaitForPostgresPrivateEndpointCounter)
+}
+
+// WaitForPostgresPrivateEndpointBeforeCounter returns a count of ClientMock.WaitForPostgresPrivateEndpoint invocations
+func (mmWaitForPostgresPrivateEndpoint *ClientMock) WaitForPostgresPrivateEndpointBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmWaitForPostgresPrivateEndpoint.beforeWaitForPostgresPrivateEndpointCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.WaitForPostgresPrivateEndpoint.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmWaitForPostgresPrivateEndpoint *mClientMockWaitForPostgresPrivateEndpoint) Calls() []*ClientMockWaitForPostgresPrivateEndpointParams {
+	mmWaitForPostgresPrivateEndpoint.mutex.RLock()
+
+	argCopy := make([]*ClientMockWaitForPostgresPrivateEndpointParams, len(mmWaitForPostgresPrivateEndpoint.callArgs))
+	copy(argCopy, mmWaitForPostgresPrivateEndpoint.callArgs)
+
+	mmWaitForPostgresPrivateEndpoint.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockWaitForPostgresPrivateEndpointDone returns true if the count of the WaitForPostgresPrivateEndpoint invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockWaitForPostgresPrivateEndpointDone() bool {
+	if m.WaitForPostgresPrivateEndpointMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.WaitForPostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.WaitForPostgresPrivateEndpointMock.invocationsDone()
+}
+
+// MinimockWaitForPostgresPrivateEndpointInspect logs each unmet expectation
+func (m *ClientMock) MinimockWaitForPostgresPrivateEndpointInspect() {
+	for _, e := range m.WaitForPostgresPrivateEndpointMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.WaitForPostgresPrivateEndpoint at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterWaitForPostgresPrivateEndpointCounter := mm_atomic.LoadUint64(&m.afterWaitForPostgresPrivateEndpointCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.WaitForPostgresPrivateEndpointMock.defaultExpectation != nil && afterWaitForPostgresPrivateEndpointCounter < 1 {
+		if m.WaitForPostgresPrivateEndpointMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.WaitForPostgresPrivateEndpoint at\n%s", m.WaitForPostgresPrivateEndpointMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.WaitForPostgresPrivateEndpoint at\n%s with params: %#v", m.WaitForPostgresPrivateEndpointMock.defaultExpectation.expectationOrigins.origin, *m.WaitForPostgresPrivateEndpointMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcWaitForPostgresPrivateEndpoint != nil && afterWaitForPostgresPrivateEndpointCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.WaitForPostgresPrivateEndpoint at\n%s", m.funcWaitForPostgresPrivateEndpointOrigin)
+	}
+
+	if !m.WaitForPostgresPrivateEndpointMock.invocationsDone() && afterWaitForPostgresPrivateEndpointCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.WaitForPostgresPrivateEndpoint at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.WaitForPostgresPrivateEndpointMock.expectedInvocations), m.WaitForPostgresPrivateEndpointMock.expectedInvocationsOrigin, afterWaitForPostgresPrivateEndpointCounter)
+	}
+}
+
 type mClientMockWaitForPostgresState struct {
 	optional           bool
 	mock               *ClientMock
@@ -39521,7 +46596,11 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockCreateClickPipeInspect()
 
+			m.MinimockCreateJWTProviderInspect()
+
 			m.MinimockCreatePostgresInspect()
+
+			m.MinimockCreatePostgresPrivateEndpointInspect()
 
 			m.MinimockCreatePostgresReadReplicaInspect()
 
@@ -39551,7 +46630,11 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockDeleteClickPipeInspect()
 
+			m.MinimockDeleteJWTProviderInspect()
+
 			m.MinimockDeletePostgresInspect()
+
+			m.MinimockDeletePostgresPrivateEndpointInspect()
 
 			m.MinimockDeleteQueryAPIEndpointInspect()
 
@@ -39569,6 +46652,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockDeleteServiceInspect()
 
+			m.MinimockDeleteServiceClickhouseSettingInspect()
+
 			m.MinimockDeleteUDFInspect()
 
 			m.MinimockDeleteUpgradeWindowInspect()
@@ -39583,6 +46668,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockGetByocInfrastructureInspect()
 
+			m.MinimockGetByocInfrastructureCustomerAuthorizedAccessInspect()
+
 			m.MinimockGetByocInfrastructurePrivateEndpointConfigInspect()
 
 			m.MinimockGetByocInfrastructureTagsInspect()
@@ -39594,6 +46681,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockGetClickPipeSettingsInspect()
 
 			m.MinimockGetClickPipesServiceContextInspect()
+
+			m.MinimockGetJWTProviderInspect()
 
 			m.MinimockGetMemberInspect()
 
@@ -39609,9 +46698,13 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockGetPostgresConfigInspect()
 
+			m.MinimockGetPostgresPrivateEndpointInspect()
+
 			m.MinimockGetQueryAPIEndpointInspect()
 
 			m.MinimockGetQueryEndpointInspect()
+
+			m.MinimockGetReplicaAwareRoutingInspect()
 
 			m.MinimockGetReversePrivateEndpointInspect()
 
@@ -39639,7 +46732,11 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockGetUpgradeWindowInspect()
 
+			m.MinimockListMemberNotificationSettingsInspect()
+
 			m.MinimockListMembersInspect()
+
+			m.MinimockListNotificationTypesInspect()
 
 			m.MinimockListPostgresInspect()
 
@@ -39648,6 +46745,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockListRolesInspect()
 
 			m.MinimockListSSHKeysInspect()
+
+			m.MinimockListServiceClickhouseSettingsInspect()
 
 			m.MinimockListServiceProfilesInspect()
 
@@ -39669,11 +46768,17 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockUpdateByocInfrastructureInspect()
 
+			m.MinimockUpdateByocInfrastructureCustomerAuthorizedAccessInspect()
+
 			m.MinimockUpdateClickPipeInspect()
 
 			m.MinimockUpdateClickPipeCdcScalingInspect()
 
 			m.MinimockUpdateClickPipeSettingsInspect()
+
+			m.MinimockUpdateJWTProviderInspect()
+
+			m.MinimockUpdateMemberNotificationSettingsInspect()
 
 			m.MinimockUpdateOrganizationInspect()
 
@@ -39681,7 +46786,11 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockUpdatePostgresInspect()
 
+			m.MinimockUpdatePostgresPrivateEndpointInspect()
+
 			m.MinimockUpdateQueryAPIEndpointInspect()
+
+			m.MinimockUpdateReplicaAwareRoutingInspect()
 
 			m.MinimockUpdateReplicaScalingInspect()
 
@@ -39692,6 +46801,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockUpdateScheduledScalingInspect()
 
 			m.MinimockUpdateServiceInspect()
+
+			m.MinimockUpdateServiceClickhouseSettingsInspect()
 
 			m.MinimockUpdateServicePasswordInspect()
 
@@ -39714,6 +46825,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockWaitForClickPipesGCPWorkloadIdentityInspect()
 
 			m.MinimockWaitForPostgresMatchInspect()
+
+			m.MinimockWaitForPostgresPrivateEndpointInspect()
 
 			m.MinimockWaitForPostgresStateInspect()
 
@@ -39750,7 +46863,9 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockCreateApiKeyDone() &&
 		m.MinimockCreateByocInfrastructureDone() &&
 		m.MinimockCreateClickPipeDone() &&
+		m.MinimockCreateJWTProviderDone() &&
 		m.MinimockCreatePostgresDone() &&
+		m.MinimockCreatePostgresPrivateEndpointDone() &&
 		m.MinimockCreatePostgresReadReplicaDone() &&
 		m.MinimockCreateQueryAPIEndpointDone() &&
 		m.MinimockCreateQueryEndpointDone() &&
@@ -39765,7 +46880,9 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockDeleteApiKeyDone() &&
 		m.MinimockDeleteByocInfrastructureDone() &&
 		m.MinimockDeleteClickPipeDone() &&
+		m.MinimockDeleteJWTProviderDone() &&
 		m.MinimockDeletePostgresDone() &&
+		m.MinimockDeletePostgresPrivateEndpointDone() &&
 		m.MinimockDeleteQueryAPIEndpointDone() &&
 		m.MinimockDeleteQueryEndpointDone() &&
 		m.MinimockDeleteReversePrivateEndpointDone() &&
@@ -39774,6 +46891,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockDeleteSavedQueryDone() &&
 		m.MinimockDeleteScheduledScalingDone() &&
 		m.MinimockDeleteServiceDone() &&
+		m.MinimockDeleteServiceClickhouseSettingDone() &&
 		m.MinimockDeleteUDFDone() &&
 		m.MinimockDeleteUpgradeWindowDone() &&
 		m.MinimockDetachUDFDone() &&
@@ -39781,12 +46899,14 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetApiKeyIDDone() &&
 		m.MinimockGetBackupConfigurationDone() &&
 		m.MinimockGetByocInfrastructureDone() &&
+		m.MinimockGetByocInfrastructureCustomerAuthorizedAccessDone() &&
 		m.MinimockGetByocInfrastructurePrivateEndpointConfigDone() &&
 		m.MinimockGetByocInfrastructureTagsDone() &&
 		m.MinimockGetClickPipeDone() &&
 		m.MinimockGetClickPipeCdcScalingDone() &&
 		m.MinimockGetClickPipeSettingsDone() &&
 		m.MinimockGetClickPipesServiceContextDone() &&
+		m.MinimockGetJWTProviderDone() &&
 		m.MinimockGetMemberDone() &&
 		m.MinimockGetOrgPrivateEndpointConfigDone() &&
 		m.MinimockGetOrganizationDone() &&
@@ -39794,8 +46914,10 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetPostgresDone() &&
 		m.MinimockGetPostgresCaCertificatesDone() &&
 		m.MinimockGetPostgresConfigDone() &&
+		m.MinimockGetPostgresPrivateEndpointDone() &&
 		m.MinimockGetQueryAPIEndpointDone() &&
 		m.MinimockGetQueryEndpointDone() &&
+		m.MinimockGetReplicaAwareRoutingDone() &&
 		m.MinimockGetReversePrivateEndpointDone() &&
 		m.MinimockGetReversePrivateEndpointPathDone() &&
 		m.MinimockGetRoleDone() &&
@@ -39809,11 +46931,14 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetUDFDone() &&
 		m.MinimockGetUDFAttachmentDone() &&
 		m.MinimockGetUpgradeWindowDone() &&
+		m.MinimockListMemberNotificationSettingsDone() &&
 		m.MinimockListMembersDone() &&
+		m.MinimockListNotificationTypesDone() &&
 		m.MinimockListPostgresDone() &&
 		m.MinimockListReversePrivateEndpointsDone() &&
 		m.MinimockListRolesDone() &&
 		m.MinimockListSSHKeysDone() &&
+		m.MinimockListServiceClickhouseSettingsDone() &&
 		m.MinimockListServiceProfilesDone() &&
 		m.MinimockListServicesDone() &&
 		m.MinimockReplacePostgresConfigDone() &&
@@ -39824,18 +46949,24 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockUpdateApiKeyDone() &&
 		m.MinimockUpdateBackupConfigurationDone() &&
 		m.MinimockUpdateByocInfrastructureDone() &&
+		m.MinimockUpdateByocInfrastructureCustomerAuthorizedAccessDone() &&
 		m.MinimockUpdateClickPipeDone() &&
 		m.MinimockUpdateClickPipeCdcScalingDone() &&
 		m.MinimockUpdateClickPipeSettingsDone() &&
+		m.MinimockUpdateJWTProviderDone() &&
+		m.MinimockUpdateMemberNotificationSettingsDone() &&
 		m.MinimockUpdateOrganizationDone() &&
 		m.MinimockUpdateOrganizationPrivateEndpointsDone() &&
 		m.MinimockUpdatePostgresDone() &&
+		m.MinimockUpdatePostgresPrivateEndpointDone() &&
 		m.MinimockUpdateQueryAPIEndpointDone() &&
+		m.MinimockUpdateReplicaAwareRoutingDone() &&
 		m.MinimockUpdateReplicaScalingDone() &&
 		m.MinimockUpdateRoleDone() &&
 		m.MinimockUpdateSavedQueryDone() &&
 		m.MinimockUpdateScheduledScalingDone() &&
 		m.MinimockUpdateServiceDone() &&
+		m.MinimockUpdateServiceClickhouseSettingsDone() &&
 		m.MinimockUpdateServicePasswordDone() &&
 		m.MinimockUpdateSnapshotConfigurationDone() &&
 		m.MinimockUpdateUpgradeWindowDone() &&
@@ -39847,6 +46978,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockWaitForClickPipeStateDone() &&
 		m.MinimockWaitForClickPipesGCPWorkloadIdentityDone() &&
 		m.MinimockWaitForPostgresMatchDone() &&
+		m.MinimockWaitForPostgresPrivateEndpointDone() &&
 		m.MinimockWaitForPostgresStateDone() &&
 		m.MinimockWaitForReversePrivateEndpointStateDone() &&
 		m.MinimockWaitForServiceStateDone() &&
