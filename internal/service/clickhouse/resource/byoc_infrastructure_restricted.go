@@ -195,7 +195,7 @@ func byocRestrictedFactsSchema() schema.SingleNestedAttribute {
 			"cluster_name":        byocRequiredFactString("Name of the customer-provisioned EKS cluster."),
 			"platform_node_group": byocOptionalFactString("Node group the platform components run on. The API defaults to 'system'."),
 			"availability_zones": byocOptionalFactList(
-				"At least three distinct availability zones of the region (e.g. ['us-east-1a', 'us-east-1b', 'us-east-1c']). The API defaults to the region default.",
+				"At least three distinct availability zones of the region (e.g. ['us-east-1a', 'us-east-1b', 'us-east-1c']). If omitted, the connector uses the zones of the cluster's private subnets, which it reads when installed.",
 				listvalidator.SizeAtLeast(3),
 				listvalidator.UniqueValues(),
 			),

@@ -197,7 +197,7 @@ Required:
 
 Optional:
 
-- `availability_zones` (List of String) At least three distinct availability zones of the region (e.g. ['us-east-1a', 'us-east-1b', 'us-east-1c']). The API defaults to the region default. Omitting it keeps the registered value (the API default on create).
+- `availability_zones` (List of String) At least three distinct availability zones of the region (e.g. ['us-east-1a', 'us-east-1b', 'us-east-1c']). If omitted, the connector uses the zones of the cluster's private subnets, which it reads when installed. Omitting it keeps the registered value (the API default on create).
 - `enable_autoscaler` (Boolean) Install the ClickHouse autoscaler. The API defaults to false. Omitting it keeps the registered value (the API default on create).
 - `enable_monitoring` (Boolean) Install the monitoring components. The API defaults to true. Omitting it keeps the registered value (the API default on create).
 - `enable_snapshot_controller` (Boolean) Install the volume snapshot controller. The API defaults to true. Omitting it keeps the registered value (the API default on create).
