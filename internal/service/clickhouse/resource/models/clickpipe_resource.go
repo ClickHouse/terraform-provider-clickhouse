@@ -842,59 +842,62 @@ func (m ClickPipeMySQLTableMappingModel) ObjectValue() types.Object {
 // framework has no unsigned type and Int32 cannot represent values above
 // 2147483647. The schema validator enforces the uint32 range.
 type ClickPipeMySQLSourceModel struct {
-	Type                 types.String `tfsdk:"type"`
-	Host                 types.String `tfsdk:"host"`
-	Port                 types.Int64  `tfsdk:"port"`
-	Authentication       types.String `tfsdk:"authentication"`
-	IAMRole              types.String `tfsdk:"iam_role"`
-	TLSHost              types.String `tfsdk:"tls_host"`
-	CACertificate        types.String `tfsdk:"ca_certificate"`
-	DisableTLS           types.Bool   `tfsdk:"disable_tls"`
-	SkipCertVerification types.Bool   `tfsdk:"skip_cert_verification"`
-	ServerID             types.Int64  `tfsdk:"server_id"`
-	Credentials          types.Object `tfsdk:"credentials"`
-	Settings             types.Object `tfsdk:"settings"`
-	TableMappings        types.Set    `tfsdk:"table_mappings"`
-	SSHKeyResourceID     types.String `tfsdk:"ssh_key_resource_id"`
+	Type                     types.String `tfsdk:"type"`
+	Host                     types.String `tfsdk:"host"`
+	Port                     types.Int64  `tfsdk:"port"`
+	Authentication           types.String `tfsdk:"authentication"`
+	IAMRole                  types.String `tfsdk:"iam_role"`
+	TLSHost                  types.String `tfsdk:"tls_host"`
+	CACertificate            types.String `tfsdk:"ca_certificate"`
+	DisableTLS               types.Bool   `tfsdk:"disable_tls"`
+	SkipCertVerification     types.Bool   `tfsdk:"skip_cert_verification"`
+	ServerID                 types.Int64  `tfsdk:"server_id"`
+	SkipBinlogRetentionCheck types.Bool   `tfsdk:"skip_binlog_retention_check"`
+	Credentials              types.Object `tfsdk:"credentials"`
+	Settings                 types.Object `tfsdk:"settings"`
+	TableMappings            types.Set    `tfsdk:"table_mappings"`
+	SSHKeyResourceID         types.String `tfsdk:"ssh_key_resource_id"`
 }
 
 func (m ClickPipeMySQLSourceModel) ObjectType() types.ObjectType {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"type":                   types.StringType,
-			"host":                   types.StringType,
-			"port":                   types.Int64Type,
-			"authentication":         types.StringType,
-			"iam_role":               types.StringType,
-			"tls_host":               types.StringType,
-			"ca_certificate":         types.StringType,
-			"disable_tls":            types.BoolType,
-			"skip_cert_verification": types.BoolType,
-			"server_id":              types.Int64Type,
-			"credentials":            ClickPipeSourceCredentialsModel{}.ObjectType(),
-			"settings":               ClickPipeMySQLSettingsModel{}.ObjectType(),
-			"table_mappings":         types.SetType{ElemType: ClickPipeMySQLTableMappingModel{}.ObjectType()},
-			"ssh_key_resource_id":    types.StringType,
+			"type":                        types.StringType,
+			"host":                        types.StringType,
+			"port":                        types.Int64Type,
+			"authentication":              types.StringType,
+			"iam_role":                    types.StringType,
+			"tls_host":                    types.StringType,
+			"ca_certificate":              types.StringType,
+			"disable_tls":                 types.BoolType,
+			"skip_cert_verification":      types.BoolType,
+			"server_id":                   types.Int64Type,
+			"skip_binlog_retention_check": types.BoolType,
+			"credentials":                 ClickPipeSourceCredentialsModel{}.ObjectType(),
+			"settings":                    ClickPipeMySQLSettingsModel{}.ObjectType(),
+			"table_mappings":              types.SetType{ElemType: ClickPipeMySQLTableMappingModel{}.ObjectType()},
+			"ssh_key_resource_id":         types.StringType,
 		},
 	}
 }
 
 func (m ClickPipeMySQLSourceModel) ObjectValue() types.Object {
 	return types.ObjectValueMust(m.ObjectType().AttrTypes, map[string]attr.Value{
-		"type":                   m.Type,
-		"host":                   m.Host,
-		"port":                   m.Port,
-		"authentication":         m.Authentication,
-		"iam_role":               m.IAMRole,
-		"tls_host":               m.TLSHost,
-		"ca_certificate":         m.CACertificate,
-		"disable_tls":            m.DisableTLS,
-		"skip_cert_verification": m.SkipCertVerification,
-		"server_id":              m.ServerID,
-		"credentials":            m.Credentials,
-		"settings":               m.Settings,
-		"table_mappings":         m.TableMappings,
-		"ssh_key_resource_id":    m.SSHKeyResourceID,
+		"type":                        m.Type,
+		"host":                        m.Host,
+		"port":                        m.Port,
+		"authentication":              m.Authentication,
+		"iam_role":                    m.IAMRole,
+		"tls_host":                    m.TLSHost,
+		"ca_certificate":              m.CACertificate,
+		"disable_tls":                 m.DisableTLS,
+		"skip_cert_verification":      m.SkipCertVerification,
+		"server_id":                   m.ServerID,
+		"skip_binlog_retention_check": m.SkipBinlogRetentionCheck,
+		"credentials":                 m.Credentials,
+		"settings":                    m.Settings,
+		"table_mappings":              m.TableMappings,
+		"ssh_key_resource_id":         m.SSHKeyResourceID,
 	})
 }
 

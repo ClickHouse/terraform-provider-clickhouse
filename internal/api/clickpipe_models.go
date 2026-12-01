@@ -258,22 +258,23 @@ type ClickPipePostgresTableMapping struct {
 }
 
 type ClickPipeMySQLSource struct {
-	Type                  string                       `json:"type,omitempty"`
-	Host                  string                       `json:"host,omitempty"`
-	Port                  int                          `json:"port,omitempty"`
-	Authentication        *string                      `json:"authentication,omitempty"`
-	IAMRole               *string                      `json:"iamRole,omitempty"`
-	TLSHost               *string                      `json:"tlsHost,omitempty"`
-	CACertificate         *string                      `json:"caCertificate,omitempty"`
-	DisableTLS            *bool                        `json:"disableTls,omitempty"`
-	SkipCertVerification  *bool                        `json:"skipCertVerification,omitempty"`
-	ServerID              *uint32                      `json:"serverId,omitempty"`
-	Credentials           *ClickPipeSourceCredentials  `json:"credentials,omitempty"`
-	Settings              *ClickPipeMySQLSettings      `json:"settings,omitempty"`
-	Mappings              []ClickPipeMySQLTableMapping `json:"tableMappings,omitempty"`
-	TableMappingsToRemove []ClickPipeMySQLTableMapping `json:"tableMappingsToRemove,omitempty"`
-	TableMappingsToAdd    []ClickPipeMySQLTableMapping `json:"tableMappingsToAdd,omitempty"`
-	SSHKeyResourceID      *string                      `json:"sshKeyResourceId,omitempty"`
+	Type                     string                       `json:"type,omitempty"`
+	Host                     string                       `json:"host,omitempty"`
+	Port                     int                          `json:"port,omitempty"`
+	Authentication           *string                      `json:"authentication,omitempty"`
+	IAMRole                  *string                      `json:"iamRole,omitempty"`
+	TLSHost                  *string                      `json:"tlsHost,omitempty"`
+	CACertificate            *string                      `json:"caCertificate,omitempty"`
+	DisableTLS               *bool                        `json:"disableTls,omitempty"`
+	SkipCertVerification     *bool                        `json:"skipCertVerification,omitempty"`
+	ServerID                 *uint32                      `json:"serverId,omitempty"`
+	SkipBinlogRetentionCheck *bool                        `json:"skipBinlogRetentionCheck,omitempty"`
+	Credentials              *ClickPipeSourceCredentials  `json:"credentials,omitempty"`
+	Settings                 *ClickPipeMySQLSettings      `json:"settings,omitempty"`
+	Mappings                 []ClickPipeMySQLTableMapping `json:"tableMappings,omitempty"`
+	TableMappingsToRemove    []ClickPipeMySQLTableMapping `json:"tableMappingsToRemove,omitempty"`
+	TableMappingsToAdd       []ClickPipeMySQLTableMapping `json:"tableMappingsToAdd,omitempty"`
+	SSHKeyResourceID         *string                      `json:"sshKeyResourceId,omitempty"`
 }
 
 type ClickPipeMySQLSettings struct {
