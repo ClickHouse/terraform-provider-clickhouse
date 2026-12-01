@@ -49,13 +49,21 @@ jobs:
         run: |
           tag="${{ inputs.tag || github.ref_name }}"
           # GoReleaser has already populated the draft with the commit list;
-          # keep it below the entries collected from the PR descriptions.
+          # keep it below the entries collected from the PR descriptions. The
+          # marker separates the two, so a re-run replaces the generated part
+          # instead of prepending another copy.
+          marker='<!-- goreleaser-changelog -->'
+          body="$(gh release view "$tag" --json body --jq '.body')"
+          body="${body#*"$marker"}"
+          body="${body#$'\r'}"
+          body="${body#$'\n'}"
           {
             python3 .github/scripts/changelog.py release-notes "$tag"
             echo
             echo "---"
             echo
-            gh release view "$tag" --json body --jq '.body'
+            echo "$marker"
+            printf '%s\n' "$body"
           } > /tmp/release-notes.md
           cat /tmp/release-notes.md
 
