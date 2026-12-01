@@ -13,6 +13,7 @@ variable "vpc_resource_share_arn" {
 
 resource "clickhouse_clickpipes_reverse_private_endpoint" "endpoint" {
   service_id                = var.service_id
+  description               = "Reverse private endpoint for ClickPipes"
   type                      = "VPC_RESOURCE"
   vpc_resource_configuration_id = var.vpc_resource_configuration_id
   vpc_resource_share_arn    = var.vpc_resource_share_arn
