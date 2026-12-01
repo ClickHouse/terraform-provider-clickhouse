@@ -3,6 +3,7 @@ package resource
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -73,10 +74,26 @@ func TestClickPipeResource_ModifyPlan_TableResync(t *testing.T) {
 		{
 			name: "postgres resync_version change alone resyncs the unchanged table",
 			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
+				return postgresMapping(t, []string{"status"}, types.Int64Value(1)),
+					postgresMapping(t, []string{"status"}, types.Int64Value(2))
+			},
+			wantWarning: "resync_version changed for table mapping 'public.users'",
+		},
+		{
+			// State holds no resync_version after an import, so setting one is a baseline.
+			name: "postgres resync_version set for the first time resyncs nothing",
+			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
 				return postgresMapping(t, []string{"status"}, types.Int64Null()),
 					postgresMapping(t, []string{"status"}, types.Int64Value(1))
 			},
-			wantWarning: "resync_version changed for table mapping 'public.users'",
+		},
+		{
+			name: "postgres mapping change with a first resync_version is rejected",
+			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
+				return postgresMapping(t, []string{"status"}, types.Int64Null()),
+					postgresMapping(t, []string{"status", "email"}, types.Int64Value(1))
+			},
+			wantError: "Cannot modify excluded_columns for existing table mapping 'public.users'. Setting its resync_version for the first time resyncs nothing",
 		},
 		{
 			name: "postgres resync_version removal resyncs nothing",
@@ -107,8 +124,9 @@ func TestClickPipeResource_ModifyPlan_TableResync(t *testing.T) {
 			name: "mysql mapping change with a resync_version change warns",
 			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
 				state, plan = mysqlPlanForModifyPlan(), mysqlPlanForModifyPlan()
+				setMySQLMappingAttr(ctx, t, &state, "resync_version", types.Int64Value(1))
 				setMySQLMappingAttr(ctx, t, &plan, "table_engine", types.StringValue("Null"))
-				setMySQLMappingAttr(ctx, t, &plan, "resync_version", types.Int64Value(1))
+				setMySQLMappingAttr(ctx, t, &plan, "resync_version", types.Int64Value(2))
 				return state, plan
 			},
 			wantWarning: "resync_version changed for table mapping 'public.users'",
@@ -128,32 +146,62 @@ func TestClickPipeResource_ModifyPlan_TableResync(t *testing.T) {
 			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
 				changed := mongoDBStructuredIngestion(unknownColumns)
 				changed.SortingKeys = stringListValue([]string{"name"})
-				return mongoDBModelWithMappings(t, mongoDBStructuredMapping("replicants", mongoDBStructuredIngestion(mongoDBColumns("name", "String")))),
-					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", changed), types.Int64Value(1)))
+				return mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", mongoDBStructuredIngestion(mongoDBColumns("name", "String"))), types.Int64Value(1))),
+					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", changed), types.Int64Value(2)))
 			},
 			wantWarning: "resync_version changed for table mapping 'shop.replicants'",
 		},
 		{
+			// The inferred columns would no longer match the new excluded_columns.
+			name: "mongodb excluded_columns change on resync requires columns",
+			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
+				changed := mongoDBStructuredIngestion(unknownColumns)
+				changed.ExcludedColumns = stringSetValue([]string{"name"})
+				return mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", mongoDBStructuredIngestion(mongoDBColumns("name", "String"))), types.Int64Value(1))),
+					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", changed), types.Int64Value(2)))
+			},
+			wantError: "Set structured_ingestion.columns, or set structured_ingestion.reinfer_columns_on_resync to true, to resync collection 'shop.replicants'",
+		},
+		{
+			name: "mongodb excluded_columns change on resync with reinfer_columns_on_resync",
+			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
+				changed := mongoDBInferredOnResync(unknownColumns)
+				changed.ExcludedColumns = stringSetValue([]string{"name"})
+				return mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", mongoDBStructuredIngestion(mongoDBColumns("name", "String"))), types.Int64Value(1))),
+					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", changed), types.Int64Value(2)))
+			},
+			wantWarning: "resync_version changed for table mapping 'shop.replicants'",
+		},
+		{
+			name: "mongodb structured ingestion excluded_columns null to empty is not a change",
+			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
+				empty := mongoDBStructuredIngestion(mongoDBColumns("name", "String"))
+				empty.ExcludedColumns = types.SetValueMust(types.StringType, []attr.Value{})
+				return mongoDBModelWithMappings(t, mongoDBStructuredMapping("replicants", mongoDBStructuredIngestion(mongoDBColumns("name", "String")))),
+					mongoDBModelWithMappings(t, mongoDBStructuredMapping("replicants", empty))
+			},
+		},
+		{
 			name: "mongodb enabling structured ingestion on resync requires columns",
 			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
-				return mongoDBModelWithMappings(t, mongoDBTableMappingModel(types.BoolNull())),
-					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("orders", mongoDBStructuredIngestion(unknownColumns)), types.Int64Value(1)))
+				return mongoDBModelWithMappings(t, mongoDBMapping(mongoDBTableMappingModel(types.BoolNull()), types.Int64Value(1))),
+					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("orders", mongoDBStructuredIngestion(unknownColumns)), types.Int64Value(2)))
 			},
 			wantError: "Set structured_ingestion.columns, or set structured_ingestion.reinfer_columns_on_resync to true, to resync collection 'shop.orders'",
 		},
 		{
 			name: "mongodb enabling structured ingestion on resync with reinfer_columns_on_resync",
 			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
-				return mongoDBModelWithMappings(t, mongoDBTableMappingModel(types.BoolNull())),
-					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("orders", mongoDBInferredOnResync(unknownColumns)), types.Int64Value(1)))
+				return mongoDBModelWithMappings(t, mongoDBMapping(mongoDBTableMappingModel(types.BoolNull()), types.Int64Value(1))),
+					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("orders", mongoDBInferredOnResync(unknownColumns)), types.Int64Value(2)))
 			},
 			wantWarning: "resync_version changed for table mapping 'shop.orders'",
 		},
 		{
 			name: "mongodb reinfer_columns_on_resync on resync infers the columns again",
 			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
-				return mongoDBModelWithMappings(t, mongoDBStructuredMapping("replicants", mongoDBStructuredIngestion(mongoDBColumns("name", "String")))),
-					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", mongoDBInferredOnResync(unknownColumns)), types.Int64Value(1)))
+				return mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", mongoDBStructuredIngestion(mongoDBColumns("name", "String"))), types.Int64Value(1))),
+					mongoDBModelWithMappings(t, mongoDBMapping(mongoDBStructuredMapping("replicants", mongoDBInferredOnResync(unknownColumns)), types.Int64Value(2)))
 			},
 			wantWarning: "resync_version changed for table mapping 'shop.replicants'",
 		},
@@ -203,9 +251,10 @@ func TestClickPipeResource_Update_TableResync(t *testing.T) {
 			name: "postgres mapping change",
 			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel, apiPipe *api.ClickPipe) {
 				state = postgresUpdateModel(ctx, t, "users")
+				setPostgresMappingAttr(ctx, t, &state, "resync_version", types.Int64Value(1))
 				plan = postgresUpdateModel(ctx, t, "users")
 				setPostgresMappingAttr(ctx, t, &plan, "partition_by_expr", types.StringValue(partitionByExpr))
-				setPostgresMappingAttr(ctx, t, &plan, "resync_version", types.Int64Value(1))
+				setPostgresMappingAttr(ctx, t, &plan, "resync_version", types.Int64Value(2))
 				return state, plan, postgresAPIPipe(api.ClickPipeRunningState, "users")
 			},
 			check: func(t *testing.T, update api.ClickPipeUpdate) {
@@ -246,9 +295,10 @@ func TestClickPipeResource_Update_TableResync(t *testing.T) {
 				state = mysqlPlanForModifyPlan()
 				state.State = types.StringValue(api.ClickPipeRunningState)
 				state.Stopped = types.BoolValue(false)
+				setMySQLMappingAttr(ctx, t, &state, "resync_version", types.Int64Value(1))
 				plan = state
 				setMySQLMappingAttr(ctx, t, &plan, "table_engine", types.StringValue("Null"))
-				setMySQLMappingAttr(ctx, t, &plan, "resync_version", types.Int64Value(1))
+				setMySQLMappingAttr(ctx, t, &plan, "resync_version", types.Int64Value(2))
 				apiPipe = mysqlAPIResponse(nil)
 				apiPipe.Source.MySQL.Mappings[0].SourceSchemaName = "public"
 				return state, plan, apiPipe
@@ -293,6 +343,44 @@ func TestClickPipeResource_Update_TableResync(t *testing.T) {
 				"the pipe must be paused for the edit and resumed after it")
 		})
 	}
+}
+
+// The API does not store resync_version, so once the PATCH issued the resync,
+// state must keep the planned version even if a later step fails: otherwise
+// the next apply resyncs the table again.
+func TestClickPipeResource_Update_TableResyncPersistsVersionOnLaterFailure(t *testing.T) {
+	ctx := context.Background()
+	state := postgresUpdateModel(ctx, t, "users")
+	setPostgresMappingAttr(ctx, t, &state, "resync_version", types.Int64Value(1))
+	plan := postgresUpdateModel(ctx, t, "users")
+	setPostgresMappingAttr(ctx, t, &plan, "resync_version", types.Int64Value(2))
+	apiPipe := postgresAPIPipe(api.ClickPipeRunningState, "users")
+
+	mock, _ := pauseEditClientMock(minimock.NewController(t), apiPipe, func(int) (*api.ClickPipe, error) {
+		paused := *apiPipe
+		paused.State = api.ClickPipePausedState
+		return &paused, nil
+	})
+	mock.ChangeClickPipeStateMock.Set(func(_ context.Context, _, _, command string) (*api.ClickPipe, error) {
+		if command == api.ClickPipeStateStart {
+			return nil, fmt.Errorf("start failed")
+		}
+		return nil, nil
+	})
+
+	resp := driveClickPipeUpdate(ctx, t, &ClickPipeResource{client: mock}, state, plan)
+	require.True(t, errorDetailContains(resp.Diagnostics, "start failed"), "got: %v", resp.Diagnostics.Errors())
+
+	var saved models.ClickPipeResourceModel
+	require.False(t, resp.State.Get(ctx, &saved).HasError())
+	var src models.ClickPipeSourceModel
+	require.False(t, saved.Source.As(ctx, &src, basetypes.ObjectAsOptions{}).HasError())
+	var pg models.ClickPipePostgresSourceModel
+	require.False(t, src.Postgres.As(ctx, &pg, basetypes.ObjectAsOptions{}).HasError())
+	var mappings []models.ClickPipePostgresTableMappingModel
+	require.False(t, pg.TableMappings.ElementsAs(ctx, &mappings, false).HasError())
+	require.Len(t, mappings, 1)
+	assert.Equal(t, types.Int64Value(2), mappings[0].ResyncVersion)
 }
 
 // Plan changes that mean nothing to the API must neither pause the pipe nor
@@ -469,6 +557,7 @@ func TestMongoDBTableMappingDeltas(t *testing.T) {
 	mappingType := models.ClickPipeMongoDBTableMappingModel{}.ObjectType()
 
 	orders := mongoDBTableMappingModel(types.BoolNull())
+	orders.ResyncVersion = types.Int64Value(1)
 	carts := mongoDBTableMappingModel(types.BoolValue(true))
 	carts.SourceCollection = types.StringValue("carts")
 	users := mongoDBTableMappingModel(types.BoolNull())
@@ -488,8 +577,9 @@ func TestMongoDBTableMappingDeltas(t *testing.T) {
 		ordersVersion types.Int64
 		wantResynced  []string
 	}{
-		{name: "resync_version changed", ordersVersion: types.Int64Value(1), wantResynced: []string{"orders"}},
-		{name: "resync_version unchanged", ordersVersion: types.Int64Null(), wantResynced: []string{}},
+		{name: "resync_version changed", ordersVersion: types.Int64Value(2), wantResynced: []string{"orders"}},
+		{name: "resync_version unchanged", ordersVersion: types.Int64Value(1), wantResynced: []string{}},
+		{name: "resync_version removed", ordersVersion: types.Int64Null(), wantResynced: []string{}},
 	}
 
 	for _, tt := range tests {
@@ -523,8 +613,9 @@ func TestMongoDBTableMappingDeltas_ReinferColumnsOnResync(t *testing.T) {
 	mappingType := models.ClickPipeMongoDBTableMappingModel{}.ObjectType()
 
 	priorOrders := mongoDBStructuredMapping("orders", mongoDBStructuredIngestion(mongoDBColumns("name", "String")))
+	priorOrders.ResyncVersion = types.Int64Value(1)
 	plannedOrders := mongoDBStructuredMapping("orders", mongoDBInferredOnResync(mongoDBColumns("name", "String")))
-	plannedOrders.ResyncVersion = types.Int64Value(1)
+	plannedOrders.ResyncVersion = types.Int64Value(2)
 	addedCarts := mongoDBStructuredMapping("carts", mongoDBInferredOnResync(types.ListUnknown(models.ClickPipeMongoDBColumnModel{}.ObjectType())))
 
 	var diagnostics diag.Diagnostics

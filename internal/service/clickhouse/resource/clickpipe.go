@@ -2786,8 +2786,7 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 									if planMapping, exists := planMap[key]; exists {
 										table := key.sourceSchemaName + "." + key.sourceTable
 										changed := sqlTableMappingChange(stateMapping, planMapping)
-										resync := resyncVersionChanged(stateMapping.ResyncVersion, planMapping.ResyncVersion)
-										validateTableMappingChange(&response.Diagnostics, table, changed, resync)
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion)
 									}
 								}
 							}
@@ -2848,8 +2847,7 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 									if planMapping, exists := planMap[key]; exists {
 										table := key.sourceSchemaName + "." + key.sourceTable
 										changed := sqlTableMappingChange(models.ClickPipePostgresTableMappingModel(stateMapping), models.ClickPipePostgresTableMappingModel(planMapping))
-										resync := resyncVersionChanged(stateMapping.ResyncVersion, planMapping.ResyncVersion)
-										validateTableMappingChange(&response.Diagnostics, table, changed, resync)
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion)
 									}
 								}
 							}
@@ -2910,9 +2908,8 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 									if planMapping, exists := planMap[key]; exists {
 										table := key.sourceDatabaseName + "." + key.sourceCollection
 										changed := mongoDBTableMappingChange(stateMapping, planMapping)
-										resync := resyncVersionChanged(stateMapping.ResyncVersion, planMapping.ResyncVersion)
-										validateTableMappingChange(&response.Diagnostics, table, changed, resync)
-										if resync && changed != clickPipeTargetTable {
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion)
+										if resyncVersionChanged(stateMapping.ResyncVersion, planMapping.ResyncVersion) && changed != clickPipeTargetTable {
 											validateMongoDBResyncColumns(ctx, &response.Diagnostics, table, planMapping)
 										}
 									}
@@ -6444,6 +6441,14 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		if updatedPipe != nil {
 			liveState = updatedPipe.State
 		}
+		// The PATCH issued the planned table resyncs: save their resync_version
+		// now, so a later step failing does not resync them again next apply.
+		resynced, diags := withPlannedResyncVersions(ctx, state, plan)
+		response.Diagnostics.Append(diags...)
+		if response.Diagnostics.HasError() {
+			return
+		}
+		response.Diagnostics.Append(response.State.Set(ctx, resynced)...)
 	}
 
 	// Update settings separately if they changed

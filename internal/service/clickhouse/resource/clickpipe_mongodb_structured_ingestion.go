@@ -172,6 +172,9 @@ func stringListValue(values []string) types.List {
 //   - New mappings stay unknown so the inferred columns are read after apply.
 //   - Resynced mappings with reinfer_columns_on_resync stay unknown too, as
 //     their columns are inferred again.
+//   - Resynced mappings whose excluded_columns change stay unknown too: the
+//     state columns would no longer match them, so ModifyPlan asks for
+//     columns or reinfer_columns_on_resync (validateMongoDBResyncColumns).
 func repairMongoDBInferredColumnsPlan(ctx context.Context, plan *models.ClickPipeResourceModel, state models.ClickPipeResourceModel) (bool, diag.Diagnostics) {
 	var diagnostics diag.Diagnostics
 	if plan.Source.IsNull() || plan.Source.IsUnknown() || state.Source.IsNull() || state.Source.IsUnknown() {
@@ -193,7 +196,7 @@ func repairMongoDBInferredColumnsPlan(ctx context.Context, plan *models.ClickPip
 	}
 
 	type mappingKey struct{ database, collection string }
-	stateColumns := map[mappingKey]types.List{}
+	stateSI := map[mappingKey]models.ClickPipeMongoDBStructuredIngestionModel{}
 	stateResyncVersions := map[mappingKey]types.Int64{}
 	var stateMappings []models.ClickPipeMongoDBTableMappingModel
 	diagnostics.Append(stateMongo.TableMappings.ElementsAs(ctx, &stateMappings, false)...)
@@ -206,7 +209,7 @@ func repairMongoDBInferredColumnsPlan(ctx context.Context, plan *models.ClickPip
 		var si models.ClickPipeMongoDBStructuredIngestionModel
 		diagnostics.Append(mapping.StructuredIngestion.As(ctx, &si, basetypes.ObjectAsOptions{})...)
 		if !si.Columns.IsNull() && !si.Columns.IsUnknown() {
-			stateColumns[key] = si.Columns
+			stateSI[key] = si
 		}
 	}
 
@@ -229,11 +232,15 @@ func repairMongoDBInferredColumnsPlan(ctx context.Context, plan *models.ClickPip
 			continue
 		}
 		key := mappingKey{mapping.SourceDatabaseName.ValueString(), mapping.SourceCollection.ValueString()}
-		columns, ok := stateColumns[key]
-		if !ok || (mayReinferColumns(si.ReinferColumnsOnResync) && resyncVersionChanged(stateResyncVersions[key], mapping.ResyncVersion)) {
+		prior, ok := stateSI[key]
+		if !ok {
 			continue
 		}
-		si.Columns = columns
+		if resyncVersionChanged(stateResyncVersions[key], mapping.ResyncVersion) &&
+			(mayReinferColumns(si.ReinferColumnsOnResync) || !sameSet(prior.ExcludedColumns, si.ExcludedColumns)) {
+			continue
+		}
+		si.Columns = prior.Columns
 		mapping.StructuredIngestion = si.ObjectValue()
 		elements[i] = mapping.ObjectValue()
 		repaired = true

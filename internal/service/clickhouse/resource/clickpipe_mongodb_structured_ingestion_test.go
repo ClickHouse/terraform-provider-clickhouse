@@ -295,15 +295,15 @@ func TestRepairMongoDBInferredColumnsPlan(t *testing.T) {
 	inferredState := mongoDBStructuredIngestion(mongoDBColumns("name", "String"))
 	provided := mongoDBStructuredIngestion(mongoDBColumns("model", "String"))
 
-	resynced := func(m models.ClickPipeMongoDBTableMappingModel) models.ClickPipeMongoDBTableMappingModel {
-		m.ResyncVersion = types.Int64Value(1)
+	versioned := func(m models.ClickPipeMongoDBTableMappingModel, version int64) models.ClickPipeMongoDBTableMappingModel {
+		m.ResyncVersion = types.Int64Value(version)
 		return m
 	}
 
 	state := mongoDBModelWithMappings(t,
 		mongoDBStructuredMapping("replicants", inferredState),
 		mongoDBStructuredMapping("missions", provided),
-		mongoDBStructuredMapping("androids", inferredState),
+		versioned(mongoDBStructuredMapping("androids", inferredState), 1),
 		mongoDBStructuredMapping("hunters", inferredState),
 	)
 	plan := mongoDBModelWithMappings(t,
@@ -314,7 +314,7 @@ func TestRepairMongoDBInferredColumnsPlan(t *testing.T) {
 		// new inferred mapping: read after apply
 		mongoDBStructuredMapping("bounties", mongoDBStructuredIngestion(unknownColumns)),
 		// resynced with reinfer_columns_on_resync: inferred again, read after apply
-		resynced(mongoDBStructuredMapping("androids", mongoDBInferredOnResync(unknownColumns))),
+		versioned(mongoDBStructuredMapping("androids", mongoDBInferredOnResync(unknownColumns)), 2),
 		// reinfer_columns_on_resync without a resync: keeps the current columns
 		mongoDBStructuredMapping("hunters", mongoDBInferredOnResync(unknownColumns)),
 	)
@@ -327,7 +327,7 @@ func TestRepairMongoDBInferredColumnsPlan(t *testing.T) {
 		mongoDBStructuredMapping("replicants", inferredState),
 		mongoDBStructuredMapping("missions", provided),
 		mongoDBStructuredMapping("bounties", mongoDBStructuredIngestion(unknownColumns)),
-		resynced(mongoDBStructuredMapping("androids", mongoDBInferredOnResync(unknownColumns))),
+		versioned(mongoDBStructuredMapping("androids", mongoDBInferredOnResync(unknownColumns)), 2),
 		mongoDBStructuredMapping("hunters", mongoDBInferredOnResync(mongoDBColumns("name", "String"))),
 	)
 	assert.True(t, expected.Source.Equal(plan.Source), "expected %v, got %v", expected.Source, plan.Source)
