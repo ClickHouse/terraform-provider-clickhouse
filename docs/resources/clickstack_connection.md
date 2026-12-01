@@ -30,6 +30,17 @@ resource "clickhouse_clickstack_connection" "prometheus" {
   is_prometheus_endpoint = true
 }
 
+# Hide a connection and its sources from agents (MCP, Notebooks, and other AI
+# tools). Only takes effect when the deployment enables connection agent access
+# control. Leave it unset to use the deployment's default for new connections.
+resource "clickhouse_clickstack_connection" "restricted" {
+  name                     = "Restricted ClickHouse"
+  host                     = "https://restricted.example.com:8443"
+  username                 = "default"
+  password                 = var.clickhouse_password
+  is_agent_access_disabled = true
+}
+
 # Managing connections across multiple teams from one configuration. (Enterprise Only)
 #
 # A single provider (one API key) can manage connections in every team the key
@@ -84,6 +95,7 @@ resource "clickhouse_clickstack_source" "logs" {
 ### Optional
 
 - `hyperdx_setting_prefix` (String) Prefix for ClickStack-specific ClickHouse settings. Must only contain alphanumeric characters and underscores.
+- `is_agent_access_disabled` (Boolean) When true, agents (MCP, Notebooks, and other AI tools) cannot list or query this connection or its sources. Only takes effect when the deployment enables connection agent access control. When not set, the server picks the value for a new connection (false, unless the deployment hides new connections from agents) and an update keeps the stored value, so removing the attribute does not reset it.
 - `is_prometheus_endpoint` (Boolean) When true, `host` is a Prometheus-compatible API endpoint (e.g. Prometheus or Thanos) and PromQL sources on this connection proxy their queries to it. Such a connection serves only `promql` sources. Defaults to false, where `host` is a ClickHouse HTTP endpoint.
 - `password` (String, Sensitive) ClickHouse password. The API never returns the password, so drift in this attribute cannot be detected. After import, the next apply re-sends the configured password. Ignored when `is_prometheus_endpoint` is true.
 - `team` (String) Team ID to manage this connection under, sent as the `x-hdx-team` header. Defaults to the API key's team. Only honored by multi-team (EE) deployments, which validate the API key's membership in the team; single-team (OSS) deployments ignore it. Changing this forces the connection to be replaced, since a connection ID is scoped to a single team.

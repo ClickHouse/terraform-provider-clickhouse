@@ -15,6 +15,17 @@ resource "clickhouse_clickstack_connection" "prometheus" {
   is_prometheus_endpoint = true
 }
 
+# Hide a connection and its sources from agents (MCP, Notebooks, and other AI
+# tools). Only takes effect when the deployment enables connection agent access
+# control. Leave it unset to use the deployment's default for new connections.
+resource "clickhouse_clickstack_connection" "restricted" {
+  name                     = "Restricted ClickHouse"
+  host                     = "https://restricted.example.com:8443"
+  username                 = "default"
+  password                 = var.clickhouse_password
+  is_agent_access_disabled = true
+}
+
 # Managing connections across multiple teams from one configuration. (Enterprise Only)
 #
 # A single provider (one API key) can manage connections in every team the key
