@@ -502,7 +502,9 @@ jobs:
           command: |
             set -eo pipefail
             git add docs/resources/
-            if git diff --quiet --exit-code; then
+            # A retry after a failed push finds a clean tree but an unpushed
+            # commit, so only stop here when nothing is ahead of origin/main.
+            if git diff --quiet --exit-code && [ "$(git rev-list --count origin/main..HEAD)" -eq 0 ]; then
               echo "No changes detected"
               exit 0
             fi
