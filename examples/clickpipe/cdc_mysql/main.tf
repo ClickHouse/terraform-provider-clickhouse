@@ -65,6 +65,10 @@ resource "clickhouse_clickpipe" "mysql_cdc" {
       # omitted, one is assigned randomly.
       # server_id = 4242
 
+      # Optional: skip the check that binlogs are retained for at least 72 hours.
+      # If binlogs are purged before the pipe reads them, the pipe needs a resync.
+      # skip_binlog_retention_check = true
+
       credentials = {
         username = var.mysql_username
         password = var.mysql_password
