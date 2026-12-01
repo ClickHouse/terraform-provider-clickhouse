@@ -38,6 +38,7 @@ func pubsubUpdateModel(authentication string, serviceAccountFile types.String, a
 		"filter":              types.StringNull(),
 		"enable_ordering":     types.BoolNull(),
 		"ack_deadline":        ackDeadline,
+		"exactly_once":        types.BoolNull(),
 		"service_account_key": keyObject,
 	}
 	src := models.ClickPipeSourceModel{
