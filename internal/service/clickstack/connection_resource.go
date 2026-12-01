@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -38,14 +39,15 @@ type connectionResource struct {
 
 // connectionResourceModel maps the resource schema data.
 type connectionResourceModel struct {
-	ID                   types.String `tfsdk:"id"`
-	Team                 types.String `tfsdk:"team"`
-	Name                 types.String `tfsdk:"name"`
-	Host                 types.String `tfsdk:"host"`
-	Username             types.String `tfsdk:"username"`
-	Password             types.String `tfsdk:"password"`
-	HyperdxSettingPrefix types.String `tfsdk:"hyperdx_setting_prefix"`
-	IsPrometheusEndpoint types.Bool   `tfsdk:"is_prometheus_endpoint"`
+	ID                    types.String `tfsdk:"id"`
+	Team                  types.String `tfsdk:"team"`
+	Name                  types.String `tfsdk:"name"`
+	Host                  types.String `tfsdk:"host"`
+	Username              types.String `tfsdk:"username"`
+	Password              types.String `tfsdk:"password"`
+	HyperdxSettingPrefix  types.String `tfsdk:"hyperdx_setting_prefix"`
+	IsPrometheusEndpoint  types.Bool   `tfsdk:"is_prometheus_endpoint"`
+	IsAgentAccessDisabled types.Bool   `tfsdk:"is_agent_access_disabled"`
 }
 
 func (r *connectionResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -117,6 +119,18 @@ func (r *connectionResource) Schema(_ context.Context, _ resource.SchemaRequest,
 					"connection serves only `promql` sources. Defaults to false, where `host` is a " +
 					"ClickHouse HTTP endpoint.",
 			},
+			"is_agent_access_disabled": schema.BoolAttribute{
+				Optional: true,
+				Computed: true,
+				Description: "When true, agents (MCP, Notebooks, and other AI tools) cannot list or query " +
+					"this connection or its sources. Only takes effect when the deployment enables " +
+					"connection agent access control. When not set, the server picks the value for a new " +
+					"connection (false, unless the deployment hides new connections from agents) and an " +
+					"update keeps the stored value, so removing the attribute does not reset it.",
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
+			},
 		},
 	}
 }
@@ -156,6 +170,8 @@ func (r *connectionResource) Create(ctx context.Context, req resource.CreateRequ
 		Password:             plan.Password.ValueString(),
 		HyperdxSettingPrefix: plan.HyperdxSettingPrefix.ValueStringPointer(),
 		IsPrometheusEndpoint: plan.IsPrometheusEndpoint.ValueBool(),
+		// Unknown when not configured; nil lets the server pick the default.
+		IsAgentAccessDisabled: knownBoolPointer(plan.IsAgentAccessDisabled),
 	})
 	if err != nil {
 		resp.Diagnostics.AddError("Error Creating Connection", err.Error())
@@ -198,13 +214,23 @@ func (r *connectionResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 
+	// The plan carries the prior state when is_agent_access_disabled is not
+	// configured (UseStateForUnknown), so read the config to send it only when
+	// set; omitting it keeps the stored value server-side.
+	var isAgentAccessDisabled types.Bool
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("is_agent_access_disabled"), &isAgentAccessDisabled)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	input := client.UpdateConnectionInput{
 		Name:     plan.Name.ValueString(),
 		Host:     plan.Host.ValueString(),
 		Username: plan.Username.ValueString(),
 		// nil clears the value on the server; non-nil sets it.
-		HyperdxSettingPrefix: plan.HyperdxSettingPrefix.ValueStringPointer(),
-		IsPrometheusEndpoint: plan.IsPrometheusEndpoint.ValueBool(),
+		HyperdxSettingPrefix:  plan.HyperdxSettingPrefix.ValueStringPointer(),
+		IsPrometheusEndpoint:  plan.IsPrometheusEndpoint.ValueBool(),
+		IsAgentAccessDisabled: knownBoolPointer(isAgentAccessDisabled),
 	}
 	// A nil password means "keep the existing password" server-side, which
 	// matches the write-only semantics of the attribute.
@@ -261,4 +287,14 @@ func (m *connectionResourceModel) applyConnection(conn *client.Connection) {
 	m.Username = types.StringValue(conn.Username)
 	m.HyperdxSettingPrefix = types.StringPointerValue(conn.HyperdxSettingPrefix)
 	m.IsPrometheusEndpoint = types.BoolValue(conn.IsPrometheusEndpoint != nil && *conn.IsPrometheusEndpoint)
+	m.IsAgentAccessDisabled = types.BoolValue(conn.IsAgentAccessDisabled != nil && *conn.IsAgentAccessDisabled)
+}
+
+// knownBoolPointer returns nil for a null or unknown value, so the field is
+// omitted from the request.
+func knownBoolPointer(v types.Bool) *bool {
+	if v.IsNull() || v.IsUnknown() {
+		return nil
+	}
+	return v.ValueBoolPointer()
 }
