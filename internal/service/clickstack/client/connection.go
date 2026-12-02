@@ -21,32 +21,44 @@ type Connection struct {
 	// IsPrometheusEndpoint is a pointer because the API omits it for a
 	// connection that never set it. Treat an absent value as false.
 	IsPrometheusEndpoint *bool `json:"isPrometheusEndpoint,omitempty"`
+	// IsAgentAccessDisabled is a pointer for the same reason. Treat an absent
+	// value as false.
+	IsAgentAccessDisabled *bool `json:"isAgentAccessDisabled,omitempty"`
 }
 
 // CreateConnectionInput is the request body for creating a connection.
 // Optional fields are omitted from the request when nil.
+//
+// Unlike IsPrometheusEndpoint, which is always sent, IsAgentAccessDisabled is
+// omitted when nil: the server picks the default for a new connection itself
+// (a deployment that hides new connections from agents stores true), so
+// always sending false would silently override that policy.
 type CreateConnectionInput struct {
-	Name                 string  `json:"name"`
-	Host                 string  `json:"host"`
-	Username             string  `json:"username"`
-	Password             string  `json:"password"`
-	HyperdxSettingPrefix *string `json:"hyperdxSettingPrefix,omitempty"`
-	IsPrometheusEndpoint bool    `json:"isPrometheusEndpoint"`
+	Name                  string  `json:"name"`
+	Host                  string  `json:"host"`
+	Username              string  `json:"username"`
+	Password              string  `json:"password"`
+	HyperdxSettingPrefix  *string `json:"hyperdxSettingPrefix,omitempty"`
+	IsPrometheusEndpoint  bool    `json:"isPrometheusEndpoint"`
+	IsAgentAccessDisabled *bool   `json:"isAgentAccessDisabled,omitempty"`
 }
 
 // UpdateConnectionInput is the request body for updating a connection.
 // HyperdxSettingPrefix is always serialized so that nil is sent as JSON null,
 // which the API treats as "clear the existing value". IsPrometheusEndpoint is
 // always serialized because the API keeps the stored value when it is omitted,
-// so false has to be sent to turn it off. Password is omitted when nil, which
-// the API treats as "keep the existing password".
+// so false has to be sent to turn it off. Password and IsAgentAccessDisabled
+// are omitted when nil, which the API treats as "keep the stored value". Unlike
+// IsPrometheusEndpoint, IsAgentAccessDisabled has a server-chosen default (see
+// CreateConnectionInput), so it is only sent when the caller sets it.
 type UpdateConnectionInput struct {
-	Name                 string  `json:"name"`
-	Host                 string  `json:"host"`
-	Username             string  `json:"username"`
-	Password             *string `json:"password,omitempty"`
-	HyperdxSettingPrefix *string `json:"hyperdxSettingPrefix"`
-	IsPrometheusEndpoint bool    `json:"isPrometheusEndpoint"`
+	Name                  string  `json:"name"`
+	Host                  string  `json:"host"`
+	Username              string  `json:"username"`
+	Password              *string `json:"password,omitempty"`
+	HyperdxSettingPrefix  *string `json:"hyperdxSettingPrefix"`
+	IsPrometheusEndpoint  bool    `json:"isPrometheusEndpoint"`
+	IsAgentAccessDisabled *bool   `json:"isAgentAccessDisabled,omitempty"`
 }
 
 // connectionEnvelope wraps single-connection API responses.

@@ -2,6 +2,7 @@ package clickstack_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -69,4 +70,49 @@ resource "clickhouse_clickstack_connection" "test" {
 		cfg += "  is_prometheus_endpoint = true\n"
 	}
 	return cfg + "}\n"
+}
+
+// TestAccConnectionResource_AgentAccess covers is_agent_access_disabled. The
+// create step leaves it unset, so its value depends on the deployment's default
+// and is only checked to be set.
+func TestAccConnectionResource_AgentAccess(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConnectionAgentAccessConfig(""),
+				Check:  resource.TestCheckResourceAttrSet("clickhouse_clickstack_connection.test", "is_agent_access_disabled"),
+			},
+			{
+				Config: testAccConnectionAgentAccessConfig("true"),
+				Check:  resource.TestCheckResourceAttr("clickhouse_clickstack_connection.test", "is_agent_access_disabled", "true"),
+			},
+			// Removing the attribute keeps the stored value rather than resetting it.
+			{
+				Config: testAccConnectionAgentAccessConfig(""),
+				Check:  resource.TestCheckResourceAttr("clickhouse_clickstack_connection.test", "is_agent_access_disabled", "true"),
+			},
+			{
+				Config: testAccConnectionAgentAccessConfig("false"),
+				Check:  resource.TestCheckResourceAttr("clickhouse_clickstack_connection.test", "is_agent_access_disabled", "false"),
+			},
+			{
+				ResourceName:            "clickhouse_clickstack_connection.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password"},
+			},
+		},
+	})
+}
+
+// testAccConnectionAgentAccessConfig omits is_agent_access_disabled when value
+// is empty.
+func testAccConnectionAgentAccessConfig(value string) string {
+	cfg := testAccConnectionResourceConfig("tf-acc-test-agent-access", "http://localhost:8123", "default", "", false)
+	if value == "" {
+		return cfg
+	}
+	return strings.TrimSuffix(cfg, "}\n") + fmt.Sprintf("  is_agent_access_disabled = %s\n}\n", value)
 }

@@ -10,6 +10,7 @@ variable "vpc_endpoint_service_name" {
 
 resource "clickhouse_clickpipes_reverse_private_endpoint" "endpoint" {
   service_id                = var.service_id
+  description               = "Reverse private endpoint for ClickPipes"
   type                      = "VPC_ENDPOINT_SERVICE"
   vpc_endpoint_service_name = var.vpc_endpoint_service_name
 }

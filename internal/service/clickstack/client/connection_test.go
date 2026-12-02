@@ -75,6 +75,10 @@ func TestCreateConnection(t *testing.T) {
 		if body["isPrometheusEndpoint"] != true {
 			t.Errorf("expected isPrometheusEndpoint true, got %v", body["isPrometheusEndpoint"])
 		}
+		// Omitted so the server picks the default for a new connection.
+		if _, ok := body["isAgentAccessDisabled"]; ok {
+			t.Errorf("expected nil isAgentAccessDisabled to be omitted from create body, got %v", body["isAgentAccessDisabled"])
+		}
 
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{"data":{"id":"abc123","name":"Test","host":"http://ch:8123","username":"default"}}`)
@@ -115,6 +119,79 @@ func TestGetConnection(t *testing.T) {
 	}
 	if conn.IsPrometheusEndpoint != nil {
 		t.Errorf("expected absent isPrometheusEndpoint to decode as nil, got %v", *conn.IsPrometheusEndpoint)
+	}
+	if conn.IsAgentAccessDisabled != nil {
+		t.Errorf("expected absent isAgentAccessDisabled to decode as nil, got %v", *conn.IsAgentAccessDisabled)
+	}
+}
+
+func TestGetConnection_AgentAccessDisabled(t *testing.T) {
+	t.Parallel()
+
+	c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"data":{"id":"abc123","name":"Test","host":"http://ch:8123","username":"default","isAgentAccessDisabled":true}}`)
+	})
+
+	conn, err := c.GetConnection(context.Background(), "abc123")
+	if err != nil {
+		t.Fatalf("GetConnection: %v", err)
+	}
+	if conn.IsAgentAccessDisabled == nil || !*conn.IsAgentAccessDisabled {
+		t.Errorf("expected isAgentAccessDisabled true, got %v", conn.IsAgentAccessDisabled)
+	}
+}
+
+// isAgentAccessDisabled is sent only when set, and then as the given value,
+// including an explicit false.
+func TestConnectionInput_IsAgentAccessDisabled(t *testing.T) {
+	t.Parallel()
+
+	yes, no := true, false
+	for name, tc := range map[string]struct {
+		in   *bool
+		want string // raw JSON, "" when omitted
+	}{
+		"unset": {nil, ""},
+		"true":  {&yes, "true"},
+		"false": {&no, "false"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			for method, call := range map[string]func(*Client) error{
+				http.MethodPost: func(c *Client) error {
+					_, err := c.CreateConnection(context.Background(), CreateConnectionInput{Name: "n", IsAgentAccessDisabled: tc.in})
+					return err
+				},
+				http.MethodPut: func(c *Client) error {
+					_, err := c.UpdateConnection(context.Background(), "abc123", UpdateConnectionInput{Name: "n", IsAgentAccessDisabled: tc.in})
+					return err
+				},
+			} {
+				c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+					if r.Method != method {
+						t.Errorf("unexpected method %s, want %s", r.Method, method)
+					}
+					var body map[string]json.RawMessage
+					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+						t.Fatalf("decode request body: %v", err)
+					}
+					got, ok := body["isAgentAccessDisabled"]
+					switch {
+					case tc.want == "" && ok:
+						t.Errorf("%s: expected isAgentAccessDisabled omitted, got %s", method, got)
+					case tc.want != "" && string(got) != tc.want:
+						t.Errorf("%s: expected isAgentAccessDisabled %s, got %q", method, tc.want, got)
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = io.WriteString(w, `{"data":{"id":"abc123"}}`)
+				})
+				if err := call(c); err != nil {
+					t.Fatalf("%s: %v", method, err)
+				}
+			}
+		})
 	}
 }
 
@@ -196,6 +273,10 @@ func TestUpdateConnection_NullSemantics(t *testing.T) {
 		}
 		if string(body["isPrometheusEndpoint"]) != "false" {
 			t.Errorf("expected isPrometheusEndpoint false, got %s", body["isPrometheusEndpoint"])
+		}
+		// nil must be omitted: the API keeps the stored value.
+		if _, ok := body["isAgentAccessDisabled"]; ok {
+			t.Errorf("expected nil isAgentAccessDisabled to be omitted from update body, got %s", body["isAgentAccessDisabled"])
 		}
 
 		w.Header().Set("Content-Type", "application/json")
