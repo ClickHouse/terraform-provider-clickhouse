@@ -190,20 +190,21 @@ type alertResourceModel struct {
 	// Terraform resolves it, and reflecting that into *alertChannelModel or
 	// []alertChannelModel fails Config.Get with a "this is always an error in
 	// the provider" diagnostic (see asChannel/asChannels).
-	Channel               types.Object  `tfsdk:"channel"`
-	Channels              types.List    `tfsdk:"channels"`
-	Threshold             types.Float64 `tfsdk:"threshold"`
-	ThresholdType         types.String  `tfsdk:"threshold_type"`
-	ThresholdMax          types.Float64 `tfsdk:"threshold_max"`
-	Interval              types.String  `tfsdk:"interval"`
-	NumConsecutiveWindows types.Int64   `tfsdk:"num_consecutive_windows"`
-	ScheduleOffsetMinutes types.Int64   `tfsdk:"schedule_offset_minutes"`
-	ScheduleStartAt       types.String  `tfsdk:"schedule_start_at"`
-	Name                  types.String  `tfsdk:"name"`
-	Message               types.String  `tfsdk:"message"`
-	Note                  types.String  `tfsdk:"note"`
-	Tags                  types.List    `tfsdk:"tags"`
-	TagsAll               types.Set     `tfsdk:"tags_all"`
+	Channel                 types.Object  `tfsdk:"channel"`
+	Channels                types.List    `tfsdk:"channels"`
+	Threshold               types.Float64 `tfsdk:"threshold"`
+	ThresholdType           types.String  `tfsdk:"threshold_type"`
+	ThresholdMax            types.Float64 `tfsdk:"threshold_max"`
+	Interval                types.String  `tfsdk:"interval"`
+	NumConsecutiveWindows   types.Int64   `tfsdk:"num_consecutive_windows"`
+	RenotifyIntervalMinutes types.Int64   `tfsdk:"renotify_interval_minutes"`
+	ScheduleOffsetMinutes   types.Int64   `tfsdk:"schedule_offset_minutes"`
+	ScheduleStartAt         types.String  `tfsdk:"schedule_start_at"`
+	Name                    types.String  `tfsdk:"name"`
+	Message                 types.String  `tfsdk:"message"`
+	Note                    types.String  `tfsdk:"note"`
+	Tags                    types.List    `tfsdk:"tags"`
+	TagsAll                 types.Set     `tfsdk:"tags_all"`
 }
 
 func (r *alertResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -338,6 +339,13 @@ func (r *alertResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"num_consecutive_windows": schema.Int64Attribute{
 				Optional:    true,
 				Description: "Fire only after the condition holds for this many consecutive windows (>= 1).",
+			},
+			"renotify_interval_minutes": schema.Int64Attribute{
+				Optional: true,
+				Description: "While the alert keeps firing, repeat its notification at most once every this many " +
+					"minutes (>= 1). Unset notifies on every evaluation while the alert fires. The alert only " +
+					"notifies when it is evaluated, so a value below the interval has no effect. A resolve " +
+					"notification is always sent. Requires ClickStack API 2.48.0 or later.",
 			},
 			"schedule_offset_minutes": schema.Int64Attribute{
 				Optional: true,
@@ -608,6 +616,10 @@ func (m *alertResourceModel) validate(ctx context.Context) diag.Diagnostics {
 	if known(m.NumConsecutiveWindows) && m.NumConsecutiveWindows.ValueInt64() < 1 {
 		diags.AddAttributeError(path.Root("num_consecutive_windows"), "Invalid value",
 			"num_consecutive_windows must be at least 1")
+	}
+	if known(m.RenotifyIntervalMinutes) && m.RenotifyIntervalMinutes.ValueInt64() < 1 {
+		diags.AddAttributeError(path.Root("renotify_interval_minutes"), "Invalid value",
+			"renotify_interval_minutes must be at least 1; leave it unset to notify on every evaluation")
 	}
 
 	validateLen(&diags, path.Root("name"), m.Name, 512)
@@ -1035,6 +1047,10 @@ func (m *alertResourceModel) toClient(ctx context.Context) (client.Alert, diag.D
 		v := int(m.NumConsecutiveWindows.ValueInt64())
 		al.NumConsecutiveWindows = &v
 	}
+	if known(m.RenotifyIntervalMinutes) {
+		v := int(m.RenotifyIntervalMinutes.ValueInt64())
+		al.RenotifyIntervalMinutes = &v
+	}
 	if known(m.Tags) {
 		tags := []string{}
 		diags.Append(m.Tags.ElementsAs(ctx, &tags, false)...)
@@ -1117,6 +1133,11 @@ func (m *alertResourceModel) applyAlert(ctx context.Context, al *client.Alert) d
 		m.NumConsecutiveWindows = types.Int64Value(int64(*al.NumConsecutiveWindows))
 	} else {
 		m.NumConsecutiveWindows = types.Int64Null()
+	}
+	if al.RenotifyIntervalMinutes != nil {
+		m.RenotifyIntervalMinutes = types.Int64Value(int64(*al.RenotifyIntervalMinutes))
+	} else {
+		m.RenotifyIntervalMinutes = types.Int64Null()
 	}
 	// The server forces the offset to 0 when scheduling by start-at (or when no
 	// scheduling is set). Treat a *server-forced* 0 as "unset" (null) so it does
