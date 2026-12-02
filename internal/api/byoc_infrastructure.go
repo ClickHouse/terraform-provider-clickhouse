@@ -130,8 +130,9 @@ type ByocEnrollmentTokenRequest struct {
 // ByocEnrollmentToken is a token the connector of a restricted-access
 // infrastructure enrolls with. The API returns it once and never again.
 type ByocEnrollmentToken struct {
-	Token     string `json:"token"`
-	ExpiresAt string `json:"expiresAt"`
+	Token          string `json:"token"`
+	ExpiresAt      string `json:"expiresAt"`
+	EnrollEndpoint string `json:"enrollEndpoint,omitempty"`
 }
 
 // ByocInfrastructureDetails is the full read-back of a BYOC infrastructure,

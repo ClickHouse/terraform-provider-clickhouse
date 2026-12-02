@@ -30,8 +30,16 @@ resource "helm_release" "connector" {
   namespace = "clicklink"
   chart     = var.connector_chart
 
+  set {
+    name  = "initJob.enabled"
+    value = "true"
+  }
+  set {
+    name  = "initJob.enrollEndpoint"
+    value = clickhouse_byoc_enrollment_token.connector.enroll_endpoint
+  }
   set_sensitive {
-    name  = "enrollment.token"
+    name  = "initJob.enrollToken"
     value = clickhouse_byoc_enrollment_token.connector.token
   }
 }

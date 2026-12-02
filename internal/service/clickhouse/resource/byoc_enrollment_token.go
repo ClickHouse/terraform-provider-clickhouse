@@ -54,11 +54,12 @@ type ByocEnrollmentTokenResource struct {
 }
 
 type byocEnrollmentTokenModel struct {
-	ID         types.String `tfsdk:"id"`
-	ByocID     types.String `tfsdk:"byoc_id"`
-	TTLSeconds types.Int64  `tfsdk:"ttl_seconds"`
-	Token      types.String `tfsdk:"token"`
-	ExpiresAt  types.String `tfsdk:"expires_at"`
+	ID             types.String `tfsdk:"id"`
+	ByocID         types.String `tfsdk:"byoc_id"`
+	TTLSeconds     types.Int64  `tfsdk:"ttl_seconds"`
+	Token          types.String `tfsdk:"token"`
+	ExpiresAt      types.String `tfsdk:"expires_at"`
+	EnrollEndpoint types.String `tfsdk:"enroll_endpoint"`
 }
 
 func (r *ByocEnrollmentTokenResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -105,6 +106,13 @@ func (r *ByocEnrollmentTokenResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"expires_at": schema.StringAttribute{
 				Description: "When the token expires (RFC3339). Terraform does not mint a new token when it expires.",
+				Computed:    true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"enroll_endpoint": schema.StringAttribute{
+				Description: "URL the connector redeems the token at, https://<subdomain>.enroll.<connector domain>. Null after import, and null while the API does not return it.",
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
@@ -164,6 +172,10 @@ func (r *ByocEnrollmentTokenResource) Create(ctx context.Context, req resource.C
 	plan.ID = plan.ByocID
 	plan.Token = types.StringValue(token.Token)
 	plan.ExpiresAt = types.StringValue(token.ExpiresAt)
+	plan.EnrollEndpoint = types.StringNull()
+	if token.EnrollEndpoint != "" {
+		plan.EnrollEndpoint = types.StringValue(token.EnrollEndpoint)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

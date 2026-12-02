@@ -79,8 +79,16 @@ resource "helm_release" "connector" {
   namespace = "clicklink"
   chart     = var.connector_chart
 
+  set {
+    name  = "initJob.enabled"
+    value = "true"
+  }
+  set {
+    name  = "initJob.enrollEndpoint"
+    value = clickhouse_byoc_enrollment_token.connector.enroll_endpoint
+  }
   set_sensitive {
-    name  = "enrollment.token"
+    name  = "initJob.enrollToken"
     value = clickhouse_byoc_enrollment_token.connector.token
   }
 }
@@ -105,6 +113,7 @@ resource "clickhouse_byoc_infrastructure_ready" "restricted" {
 
 ### Read-Only
 
+- `enroll_endpoint` (String) URL the connector redeems the token at, https://<subdomain>.enroll.<connector domain>. Null after import, and null while the API does not return it.
 - `expires_at` (String) When the token expires (RFC3339). Terraform does not mint a new token when it expires.
 - `id` (String) ID of the BYOC infrastructure the token enrolls into.
 - `token` (String, Sensitive) The enrollment token. The API returns it only once, so it is null after import; replace the resource (for example with 'terraform apply -replace') to mint a new one.

@@ -34,11 +34,12 @@ func byocEnrollmentTokenPlan(t *testing.T, schemaResp resource.SchemaResponse, t
 	t.Helper()
 	plan := tfsdk.Plan{Schema: schemaResp.Schema}
 	model := byocEnrollmentTokenModel{
-		ID:         types.StringUnknown(),
-		ByocID:     types.StringValue(byocInfraID),
-		TTLSeconds: ttl,
-		Token:      types.StringUnknown(),
-		ExpiresAt:  types.StringUnknown(),
+		ID:             types.StringUnknown(),
+		ByocID:         types.StringValue(byocInfraID),
+		TTLSeconds:     ttl,
+		Token:          types.StringUnknown(),
+		ExpiresAt:      types.StringUnknown(),
+		EnrollEndpoint: types.StringUnknown(),
 	}
 	if diags := plan.Set(context.Background(), &model); diags.HasError() {
 		t.Fatalf("set plan: %v", diags)
@@ -85,7 +86,7 @@ func TestByocEnrollmentTokenCreateRetriesUntilTrustAdmitted(t *testing.T) {
 			if calls < 3 {
 				return nil, errors.New("status: 409, body: trust not admitted")
 			}
-			return &api.ByocEnrollmentToken{Token: "enroll-secret", ExpiresAt: "2026-01-01T02:00:00Z"}, nil
+			return &api.ByocEnrollmentToken{Token: "enroll-secret", ExpiresAt: "2026-01-01T02:00:00Z", EnrollEndpoint: "https://a1b2c3d4e5.enroll.pcm.example.com"}, nil
 		})
 
 	resp := resource.CreateResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
@@ -100,7 +101,8 @@ func TestByocEnrollmentTokenCreateRetriesUntilTrustAdmitted(t *testing.T) {
 	if diags := resp.State.Get(ctx, &state); diags.HasError() {
 		t.Fatalf("read state: %v", diags)
 	}
-	if state.ID.ValueString() != byocInfraID || state.Token.ValueString() != "enroll-secret" || state.ExpiresAt.ValueString() != "2026-01-01T02:00:00Z" {
+	if state.ID.ValueString() != byocInfraID || state.Token.ValueString() != "enroll-secret" || state.ExpiresAt.ValueString() != "2026-01-01T02:00:00Z" ||
+		state.EnrollEndpoint.ValueString() != "https://a1b2c3d4e5.enroll.pcm.example.com" {
 		t.Errorf("state = %+v", state)
 	}
 }
@@ -121,6 +123,14 @@ func TestByocEnrollmentTokenCreateOmitsUnsetTTL(t *testing.T) {
 	r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("Create diagnostics: %v", resp.Diagnostics)
+	}
+	// An API that doesn't name the endpoint leaves it null, not unknown.
+	var state byocEnrollmentTokenModel
+	if diags := resp.State.Get(ctx, &state); diags.HasError() {
+		t.Fatalf("read state: %v", diags)
+	}
+	if !state.EnrollEndpoint.IsNull() {
+		t.Errorf("enroll_endpoint = %v; want null", state.EnrollEndpoint)
 	}
 }
 
