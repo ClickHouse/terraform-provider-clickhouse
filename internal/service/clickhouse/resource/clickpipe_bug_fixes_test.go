@@ -990,6 +990,122 @@ func TestClickPipeResource_ModifyPlan_RejectsTableDefinitionForCDC_Issue571(t *t
 	})
 }
 
+// Issue #575: version_column_id is optional for ReplacingMergeTree. When it
+// is omitted, ClickHouse uses the most recently inserted row during merges.
+func TestClickPipeResource_ModifyPlan_ReplacingMergeTreeAllowsMissingVersionColumnID_Issue575(t *testing.T) {
+	ctx := context.Background()
+	r := &ClickPipeResource{}
+
+	schemaResp := &resource.SchemaResponse{}
+	r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building resource schema failed: %v", schemaResp.Diagnostics.Errors())
+	}
+	sch := schemaResp.Schema
+
+	plan := buildObjectStoragePlan(types.BoolValue(false), types.StringNull())
+	destination := buildObjectStorageDestination()
+	destination.TableDefinition = models.ClickPipeDestinationTableDefinitionModel{
+		Engine: models.ClickPipeDestinationTableEngineModel{
+			Type:            types.StringValue(ClickPipeEngineReplacingMergeTree),
+			VersionColumnID: types.StringNull(),
+			ColumnIDs:       types.ListNull(types.StringType),
+		}.ObjectValue(),
+		SortingKey:  types.ListValueMust(types.StringType, []attr.Value{types.StringValue("id")}),
+		PartitionBy: types.StringNull(),
+		PrimaryKey:  types.StringNull(),
+	}.ObjectValue()
+	plan.Destination = destination.ObjectValue()
+
+	planVal := tfsdk.Plan{Schema: sch}
+	if d := planVal.Set(ctx, &plan); d.HasError() {
+		t.Fatalf("encoding plan failed: %v", d.Errors())
+	}
+
+	req := resource.ModifyPlanRequest{
+		State:  tfsdk.State{Schema: sch}, // null Raw => create
+		Plan:   planVal,
+		Config: tfsdk.Config{Schema: sch, Raw: planVal.Raw},
+	}
+	resp := &resource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: sch, Raw: planVal.Raw}}
+	r.ModifyPlan(ctx, req, resp)
+
+	assert.False(t, resp.Diagnostics.HasError(), "ReplacingMergeTree without version_column_id should be valid: %v", resp.Diagnostics.Errors())
+}
+
+// Kafka soft deletes write ReplacingMergeTree's is_deleted column, which ClickHouse
+// only accepts together with a version column, so version_column_id stays required.
+func TestClickPipeResource_ModifyPlan_ReplacingMergeTreeVersionColumnIDWithKafkaSoftDelete(t *testing.T) {
+	ctx := context.Background()
+	r := &ClickPipeResource{}
+
+	schemaResp := &resource.SchemaResponse{}
+	r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building resource schema failed: %v", schemaResp.Diagnostics.Errors())
+	}
+	sch := schemaResp.Schema
+
+	const softDeleteError = "version_column_id is required for ReplacingMergeTree engine when Kafka tombstone_mode is soft_delete"
+
+	tests := []struct {
+		name            string
+		tombstoneMode   types.String
+		versionColumnID types.String
+		wantError       bool
+	}{
+		{name: "soft delete without version column", tombstoneMode: types.StringValue(api.ClickPipeKafkaTombstoneModeSoftDelete), versionColumnID: types.StringNull(), wantError: true},
+		{name: "soft delete with version column", tombstoneMode: types.StringValue(api.ClickPipeKafkaTombstoneModeSoftDelete), versionColumnID: types.StringValue("updated_at")},
+		{name: "no tombstone mode without version column", tombstoneMode: types.StringNull(), versionColumnID: types.StringNull()},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan := buildKafkaDeliveryPlan(types.BoolNull(), tt.tombstoneMode)
+			destination := buildObjectStorageDestination()
+			destination.Columns = types.ListValueMust(
+				models.ClickPipeDestinationColumnModel{}.ObjectType(),
+				[]attr.Value{
+					models.ClickPipeDestinationColumnModel{Name: types.StringValue("id"), Type: types.StringValue("Int32")}.ObjectValue(),
+					models.ClickPipeDestinationColumnModel{Name: types.StringValue("updated_at"), Type: types.StringValue("DateTime")}.ObjectValue(),
+				},
+			)
+			destination.TableDefinition = models.ClickPipeDestinationTableDefinitionModel{
+				Engine: models.ClickPipeDestinationTableEngineModel{
+					Type:            types.StringValue(ClickPipeEngineReplacingMergeTree),
+					VersionColumnID: tt.versionColumnID,
+					ColumnIDs:       types.ListNull(types.StringType),
+				}.ObjectValue(),
+				SortingKey:  types.ListValueMust(types.StringType, []attr.Value{types.StringValue("id")}),
+				PartitionBy: types.StringNull(),
+				PrimaryKey:  types.StringNull(),
+			}.ObjectValue()
+			plan.Destination = destination.ObjectValue()
+
+			planVal := tfsdk.Plan{Schema: sch}
+			if d := planVal.Set(ctx, &plan); d.HasError() {
+				t.Fatalf("encoding plan failed: %v", d.Errors())
+			}
+
+			req := resource.ModifyPlanRequest{
+				State:  tfsdk.State{Schema: sch}, // null Raw => create
+				Plan:   planVal,
+				Config: tfsdk.Config{Schema: sch, Raw: planVal.Raw},
+			}
+			resp := &resource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: sch, Raw: planVal.Raw}}
+			r.ModifyPlan(ctx, req, resp)
+
+			if !tt.wantError {
+				assert.False(t, resp.Diagnostics.HasError(), "expected a valid plan: %v", resp.Diagnostics.Errors())
+				return
+			}
+			if assert.True(t, resp.Diagnostics.HasError(), "expected a plan error") {
+				assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), softDeleteError)
+			}
+		})
+	}
+}
+
 func TestClickPipeResource_ConfigValidators_RejectCDCScaling(t *testing.T) {
 	ctx := context.Background()
 	r := &ClickPipeResource{}
@@ -1242,7 +1358,8 @@ func TestClickPipeResource_ModifyPlan_ImportedReplacingMergeTree(t *testing.T) {
 
 		diags := driveClickPipeModifyPlan(ctx, t, state, plan)
 
-		assert.True(t, errorDetailContains(diags, "version_column_id is required"), "got: %v", diags.Errors())
+		// version_column_id is optional for ReplacingMergeTree (issue #575); sorting_key is still required.
+		assert.False(t, errorDetailContains(diags, "version_column_id is required"), "got: %v", diags.Errors())
 		assert.True(t, errorDetailContains(diags, "sorting_key is required"), "got: %v", diags.Errors())
 	})
 
@@ -1265,7 +1382,7 @@ func TestClickPipeResource_ModifyPlan_ImportedReplacingMergeTree(t *testing.T) {
 		resp := &resource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: sch, Raw: planVal.Raw}}
 		r.ModifyPlan(ctx, req, resp)
 
-		assert.True(t, errorDetailContains(resp.Diagnostics, "version_column_id is required"), "got: %v", resp.Diagnostics.Errors())
+		assert.False(t, errorDetailContains(resp.Diagnostics, "version_column_id is required"), "got: %v", resp.Diagnostics.Errors())
 		assert.True(t, errorDetailContains(resp.Diagnostics, "sorting_key is required"), "got: %v", resp.Diagnostics.Errors())
 	})
 }
