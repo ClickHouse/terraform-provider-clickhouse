@@ -718,10 +718,12 @@ func (r *ByocInfrastructureResource) Read(ctx context.Context, req resource.Read
 		return
 	}
 
+	priorFacts := state.RestrictedFacts
 	resp.Diagnostics.Append(applyByocDetailsToResourceState(ctx, details, tags, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	byocWarnRestrictedFactsDrift(priorFacts, state.RestrictedFacts, &resp.Diagnostics)
 	if !r.refreshByocCustomerAccess(ctx, state.ID.ValueString(), &state, &resp.Diagnostics) {
 		return
 	}

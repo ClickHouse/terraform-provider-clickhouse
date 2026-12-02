@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -136,6 +137,31 @@ func byocRestrictedReplaced(plan, state *models.ByocInfrastructureResourceModel)
 		byocAccessModelOrStandard(plan.AccessModel.ValueString()) != byocAccessModelOrStandard(state.AccessModel.ValueString()) ||
 		!plan.RegionID.Equal(state.RegionID) ||
 		!plan.AccountID.Equal(state.AccountID)
+}
+
+// byocWarnRestrictedFactsDrift warns about each fact a refresh found changed
+// outside Terraform, so the plan error that follows names who changed it. A
+// fact null in prior was left to the API default and is not drift.
+func byocWarnRestrictedFactsDrift(prior, refreshed types.Object, diags *diag.Diagnostics) {
+	if !isKnown(prior) || !isKnown(refreshed) {
+		return
+	}
+	priorValues := prior.Attributes()
+	refreshedValues := refreshed.Attributes()
+	names := make([]string, 0, len(priorValues))
+	for name := range priorValues {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		priorValue, refreshedValue := priorValues[name], refreshedValues[name]
+		if priorValue.IsNull() || priorValue.IsUnknown() || refreshedValue == nil || models.ByocFactValuesEquivalent(priorValue, refreshedValue) {
+			continue
+		}
+		diags.AddAttributeWarning(path.Root("restricted_facts").AtName(name),
+			fmt.Sprintf("restricted_facts.%s was changed outside Terraform", name),
+			fmt.Sprintf("The registration now has %s = %s instead of %s. Set restricted_facts.%s to %s in the configuration; the API accepts no change to a registration, so Terraform can't set it back.", name, refreshedValue, priorValue, name, refreshedValue))
+	}
 }
 
 // byocCheckRestrictedFactsUnchanged fails a plan that changes the

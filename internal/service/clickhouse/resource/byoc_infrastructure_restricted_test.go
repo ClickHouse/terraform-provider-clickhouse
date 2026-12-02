@@ -3,6 +3,7 @@ package resource
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -279,6 +280,9 @@ func TestByocInfrastructureResourceReadRestrictedSkipsTagsAndFillsFacts(t *testi
 	if !facts.ImageMode.IsNull() || !facts.AvailabilityZones.IsNull() {
 		t.Errorf("facts = %+v; facts the data plane doesn't report are null after import", facts)
 	}
+	if warnings := resp.Diagnostics.Warnings(); len(warnings) != 0 {
+		t.Errorf("warnings = %v; an import has nothing to drift from", warnings)
+	}
 }
 
 func TestByocInfrastructureResourceReadRestrictedMergesReportedFacts(t *testing.T) {
@@ -311,6 +315,76 @@ func TestByocInfrastructureResourceReadRestrictedMergesReportedFacts(t *testing.
 	})
 	if !got.RestrictedFacts.Equal(want) {
 		t.Errorf("restricted_facts = %v; want the reported facts refreshed and the rest kept: %v", got.RestrictedFacts, want)
+	}
+
+	warnings := resp.Diagnostics.Warnings()
+	if len(warnings) != 1 {
+		t.Fatalf("warnings = %v; want one for data_bucket, none for the defaulted namespace_prefix", warnings)
+	}
+	warning, ok := warnings[0].(diag.DiagnosticWithPath)
+	if !ok || !warning.Path().Equal(path.Root("restricted_facts").AtName("data_bucket")) {
+		t.Errorf("warning = %v; want it on restricted_facts.data_bucket", warnings[0])
+	}
+	if !strings.Contains(warnings[0].Detail(), `data_bucket = "moved-data" instead of "data"`) {
+		t.Errorf("warning detail = %q; want the registered and the prior value", warnings[0].Detail())
+	}
+}
+
+func TestByocWarnRestrictedFactsDrift(t *testing.T) {
+	prior := byocRestrictedFactsObject(t, nil)
+	tests := []struct {
+		name      string
+		prior     types.Object
+		refreshed types.Object
+		want      []string
+	}{
+		{
+			name:      "unchanged",
+			prior:     prior,
+			refreshed: prior,
+		},
+		{
+			name:  "trimmed spelling is not drift",
+			prior: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.DataBucket = types.StringValue(" data ") }),
+			refreshed: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
+				f.DataBucket = types.StringValue("data")
+			}),
+		},
+		{
+			name:      "defaulted fact is not drift",
+			prior:     prior,
+			refreshed: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.NamespacePrefix = types.StringValue("ns-") }),
+		},
+		{
+			name:  "changed facts warn in name order",
+			prior: prior,
+			refreshed: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
+				f.StorageRoleArn = types.StringValue("arn:aws:iam::123456789012:role/other")
+				f.BackupBucket = types.StringValue("other-backup")
+			}),
+			want: []string{"backup_bucket", "storage_role_arn"},
+		},
+		{
+			name:      "import has no prior to compare",
+			prior:     types.ObjectNull(models.ByocRestrictedFactsAttrTypes()),
+			refreshed: prior,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var diags diag.Diagnostics
+			byocWarnRestrictedFactsDrift(tt.prior, tt.refreshed, &diags)
+			if diags.HasError() {
+				t.Fatalf("diagnostics = %v; want warnings only", diags)
+			}
+			var got []string
+			for _, d := range diags.Warnings() {
+				got = append(got, strings.TrimSuffix(strings.TrimPrefix(d.Summary(), "restricted_facts."), " was changed outside Terraform"))
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("warned facts = %v; want %v", got, tt.want)
+			}
+		})
 	}
 }
 
