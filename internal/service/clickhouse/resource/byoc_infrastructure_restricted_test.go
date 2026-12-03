@@ -616,6 +616,77 @@ func TestByocInfrastructureResourceModifyPlanRestricted(t *testing.T) {
 	}
 }
 
+// A fact unknown at plan time passes ModifyPlan, so Update has to catch an
+// apply-time value that differs from the registration before writing state.
+func TestByocInfrastructureResourceUpdateRestrictedRechecksFacts(t *testing.T) {
+	t.Setenv(utils.SuppressBetaWarningsEnvVar, "true")
+	ctx := context.Background()
+	r, schemaResp := byocInfraSchema(t)
+	prior := byocRestrictedModel(t)
+	prior.ID = types.StringValue(byocInfraID)
+	prior.State = types.StringValue(api.ByocStateReady)
+	prior.CloudProvider = types.StringValue("aws")
+
+	t.Run("an unreported fact changed at apply time fails without calling the API", func(t *testing.T) {
+		planned := prior
+		planned.RestrictedFacts = byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
+			f.ExecutorRoleArn = types.StringValue("arn:aws:iam::123456789012:role/executor-replaced")
+		})
+		state := tfsdk.State{Schema: schemaResp.Schema}
+		if diags := state.Set(ctx, &prior); diags.HasError() {
+			t.Fatalf("set state: %v", diags)
+		}
+		plan := tfsdk.Plan{Schema: schemaResp.Schema}
+		if diags := plan.Set(ctx, &planned); diags.HasError() {
+			t.Fatalf("set plan: %v", diags)
+		}
+		r.client = api.NewClientMock(minimock.NewController(t))
+
+		resp := resource.UpdateResponse{State: state}
+		r.Update(ctx, resource.UpdateRequest{Plan: plan, State: state}, &resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("Update should fail when a restricted fact changes")
+		}
+		if !strings.Contains(resp.Diagnostics.Errors()[0].Summary(), "restricted_facts.executor_role_arn can't change after create") {
+			t.Errorf("diagnostics = %v; want the executor_role_arn change error", resp.Diagnostics)
+		}
+		var got models.ByocInfrastructureResourceModel
+		if diags := resp.State.Get(ctx, &got); diags.HasError() {
+			t.Fatalf("read state: %v", diags)
+		}
+		if !got.RestrictedFacts.Equal(prior.RestrictedFacts) {
+			t.Errorf("state restricted_facts = %v; want the registered %v", got.RestrictedFacts, prior.RestrictedFacts)
+		}
+	})
+
+	t.Run("unchanged facts update the rest", func(t *testing.T) {
+		planned := prior
+		planned.DisplayName = types.StringValue("renamed")
+		state := tfsdk.State{Schema: schemaResp.Schema}
+		if diags := state.Set(ctx, &prior); diags.HasError() {
+			t.Fatalf("set state: %v", diags)
+		}
+		plan := tfsdk.Plan{Schema: schemaResp.Schema}
+		if diags := plan.Set(ctx, &planned); diags.HasError() {
+			t.Fatalf("set plan: %v", diags)
+		}
+		details := byocRestrictedDetails(api.ByocStateReady)
+		details.DisplayName = "renamed"
+		client := api.NewClientMock(minimock.NewController(t))
+		client.UpdateByocInfrastructureMock.
+			Expect(ctx, byocInfraID, api.ByocInfrastructureUpdateRequest{DisplayName: strPtr("renamed")}).
+			Return(&api.ByocInfrastructure{Id: byocInfraID, State: api.ByocStateReady}, nil)
+		client.GetByocInfrastructureMock.Expect(ctx, byocInfraID).Return(details, nil)
+		r.client = client
+
+		resp := resource.UpdateResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
+		r.Update(ctx, resource.UpdateRequest{Plan: plan, State: state}, &resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Update diagnostics: %v", resp.Diagnostics)
+		}
+	})
+}
+
 func TestByocFactKeepState(t *testing.T) {
 	ctx := context.Background()
 	_, schemaResp := byocInfraSchema(t)
