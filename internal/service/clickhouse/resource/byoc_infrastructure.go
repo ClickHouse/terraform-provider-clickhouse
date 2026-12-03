@@ -787,6 +787,14 @@ func (r *ByocInfrastructureResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
+	// ModifyPlan skips facts that were unknown at plan time. Those not reported
+	// back by the API would otherwise reach state from the plan while the
+	// registration keeps the old value, and later plans would show no drift.
+	byocCheckRestrictedFactsUnchanged(plan.RestrictedFacts, state.RestrictedFacts, byocWasImported(ctx, req.Private, &resp.Diagnostics), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	patch, hasPatch, diags := byocUpdateRequestFromModels(ctx, &plan, &state)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {

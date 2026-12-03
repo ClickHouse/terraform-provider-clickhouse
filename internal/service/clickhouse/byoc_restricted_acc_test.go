@@ -2,6 +2,7 @@ package clickhouse_test
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -396,6 +397,30 @@ resource "clickhouse_byoc_infrastructure" "test" {
 	})
 }
 
+// byocRestrictedAccReadOnlyPreCheck is testAccClickHousePreCheck without the
+// mutation opt-in, for a test that only reads. Keep its target allowlist in
+// step with testAccClickHousePreCheck's.
+func byocRestrictedAccReadOnlyPreCheck(t *testing.T) {
+	t.Helper()
+
+	for _, name := range []string{"CLICKHOUSE_API_URL", "CLICKHOUSE_ORG_ID", "CLICKHOUSE_CLOUD_API_KEY", "CLICKHOUSE_CLOUD_API_SECRET"} {
+		if strings.TrimSpace(os.Getenv(name)) == "" {
+			t.Fatalf("%s must be set for ClickHouse Cloud acceptance tests", name)
+		}
+	}
+
+	parsedURL, err := url.Parse(strings.TrimRight(os.Getenv("CLICKHOUSE_API_URL"), "/"))
+	if err != nil || parsedURL.Scheme == "" || parsedURL.Host == "" {
+		t.Fatalf("CLICKHOUSE_API_URL must be a valid API URL, got %q", os.Getenv("CLICKHOUSE_API_URL"))
+	}
+	host := strings.ToLower(parsedURL.Hostname())
+	devURL := parsedURL.Scheme == "https" && host == "api.control-plane.clickhouse-dev.com" && parsedURL.Path == "/v1"
+	localURL := parsedURL.Scheme == "http" && (host == "localhost" || host == "127.0.0.1" || host == "::1")
+	if !devURL && !localURL {
+		t.Fatalf("refusing acceptance target %q; only api.control-plane.clickhouse-dev.com/v1 or localhost URLs are allowed (api.clickhouse.cloud and production hosts are blocked)", os.Getenv("CLICKHOUSE_API_URL"))
+	}
+}
+
 // TestAccByocInfrastructureRestrictedStagingRead reads an existing
 // restricted-access infrastructure from a development ClickHouse Cloud,
 // through the data sources only: the provider must not call the endpoints
@@ -411,7 +436,7 @@ func TestAccByocInfrastructureRestrictedStagingRead(t *testing.T) {
 	}
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccClickHouseReadOnlyPreCheck(t) },
+		PreCheck:                 func() { byocRestrictedAccReadOnlyPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
