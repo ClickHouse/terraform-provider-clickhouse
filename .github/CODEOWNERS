@@ -7,6 +7,17 @@
 /internal/service/clickhouse/resource/   @ClickHouse/openapi
 /internal/service/clickhouse/datasource/ @ClickHouse/openapi
 
+# Shared files every BYOC resource has to touch: the clickhouse service group's
+# resource and data source registry, the service resource's BYOC create and
+# update logic and its tests, and the API client interface (one method per BYOC
+# endpoint) with its generated mock. byoc-infrastructure co-owns them, so a
+# BYOC change can be approved by either team.
+/internal/service/clickhouse/clickhouse.go             @ClickHouse/cloud-platform-engineering @ClickHouse/byoc-infrastructure
+/internal/service/clickhouse/resource/service.go       @ClickHouse/openapi @ClickHouse/byoc-infrastructure
+/internal/service/clickhouse/resource/service_test.go  @ClickHouse/openapi @ClickHouse/byoc-infrastructure
+/internal/api/interface.go                             @ClickHouse/openapi @ClickHouse/byoc-infrastructure
+/internal/api/client_mock.go                           @ClickHouse/openapi @ClickHouse/byoc-infrastructure
+
 # Component globs are intentionally LAST: CODEOWNERS gives the last matching
 # pattern precedence, so these keep routing e.g. ClickPipes reviews to their
 # team even though those files live inside the clickhouse service group.
