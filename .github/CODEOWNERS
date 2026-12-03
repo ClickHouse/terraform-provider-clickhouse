@@ -1,20 +1,20 @@
 # Service groups (AWS-style internal/service/<group>/ layout).
-/internal/service/clickhouse/ @ClickHouse/cloud-platform-engineering
+/internal/service/clickhouse/ @ClickHouse/control-plane-enterprise @ClickHouse/openapi
 /internal/service/postgres/   @ClickHouse/clickgres
 /internal/service/clickstack/ @ClickHouse/clickstack
 
 /internal/api/                           @ClickHouse/openapi
-/internal/service/clickhouse/resource/   @ClickHouse/openapi
-/internal/service/clickhouse/datasource/ @ClickHouse/openapi
+/internal/service/clickhouse/resource/   @ClickHouse/control-plane-enterprise @ClickHouse/openapi
+/internal/service/clickhouse/datasource/ @ClickHouse/control-plane-enterprise @ClickHouse/openapi
 
 # Shared files every BYOC resource has to touch: the clickhouse service group's
 # resource and data source registry, the service resource's BYOC create and
 # update logic and its tests, and the API client interface (one method per BYOC
 # endpoint) with its generated mock. byoc-infrastructure co-owns them, so a
 # BYOC change can be approved by either team.
-/internal/service/clickhouse/clickhouse.go             @ClickHouse/cloud-platform-engineering @ClickHouse/byoc-infrastructure
-/internal/service/clickhouse/resource/service.go       @ClickHouse/openapi @ClickHouse/byoc-infrastructure
-/internal/service/clickhouse/resource/service_test.go  @ClickHouse/openapi @ClickHouse/byoc-infrastructure
+/internal/service/clickhouse/clickhouse.go             @ClickHouse/control-plane-enterprise @ClickHouse/openapi @ClickHouse/byoc-infrastructure
+/internal/service/clickhouse/resource/service.go       @ClickHouse/control-plane-enterprise @ClickHouse/openapi @ClickHouse/byoc-infrastructure
+/internal/service/clickhouse/resource/service_test.go  @ClickHouse/control-plane-enterprise @ClickHouse/openapi @ClickHouse/byoc-infrastructure
 /internal/api/interface.go                             @ClickHouse/openapi @ClickHouse/byoc-infrastructure
 /internal/api/client_mock.go                           @ClickHouse/openapi @ClickHouse/byoc-infrastructure
 
@@ -40,6 +40,8 @@
 # Service profiles are BYOC-driven (dynamic BYOC profile discovery).
 **/*service_profile* @ClickHouse/byoc-infrastructure
 **/*service_profile*/** @ClickHouse/byoc-infrastructure
+**/*clickhouse_settings* @ClickHouse/control-plane-enterprise @ClickHouse/openapi
+**/*clickhouse_settings*/** @ClickHouse/control-plane-enterprise @ClickHouse/openapi
 **/*notification* @ClickHouse/openapi
 **/*notification*/** @ClickHouse/openapi
 # ClickPipes goes last on purpose: its examples are named after the systems they
