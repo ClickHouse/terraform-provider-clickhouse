@@ -3557,6 +3557,38 @@ func sourceFieldsChangedIgnoringMappings(planObj, stateObj types.Object) bool {
 	return false
 }
 
+// dbConnectionAttributes are the database source attributes that change where or how a pipe connects.
+// The API rejects a change to any of them unless the PATCH resends the credentials, so the stored
+// password is never sent to a new address.
+var dbConnectionAttributes = []string{
+	"host",
+	"port",
+	"uri",
+	"tls_host",
+	"ca_certificate",
+	"disable_tls",
+	"skip_cert_verification",
+	"authentication",
+}
+
+// dbConnectionChanged reports whether plan and state differ in any of dbConnectionAttributes.
+// Attributes the source type doesn't have are skipped.
+func dbConnectionChanged(planObj, stateObj types.Object) bool {
+	planAttrs := planObj.Attributes()
+	stateAttrs := stateObj.Attributes()
+	for _, name := range dbConnectionAttributes {
+		planVal, ok := planAttrs[name]
+		if !ok {
+			continue
+		}
+		stateVal, ok := stateAttrs[name]
+		if !ok || !planVal.Equal(stateVal) {
+			return true
+		}
+	}
+	return false
+}
+
 // extractSourceFromPlan builds the API source from plan. config supplies write-only credentials stripped from plan; pass nil in unit tests not exercising write-only behavior.
 func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnostics *diag.Diagnostics, plan models.ClickPipeResourceModel, config *models.ClickPipeResourceModel, isUpdate bool) *api.ClickPipeSource {
 	source := &api.ClickPipeSource{}
@@ -6197,8 +6229,8 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
 
-				// Omit unchanged credentials from PATCH to avoid server-side re-encryption.
-				if !credentialsChanged && source.Postgres != nil {
+				// Omit unchanged credentials from PATCH to avoid server-side re-encryption, unless the connection changed.
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.Postgres, stateSourceModel.Postgres) && source.Postgres != nil {
 					source.Postgres.Credentials = nil
 				}
 
@@ -6289,7 +6321,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
 
-				if !credentialsChanged && source.MySQL != nil {
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.MySQL, stateSourceModel.MySQL) && source.MySQL != nil {
 					source.MySQL.Credentials = nil
 				}
 
@@ -6365,7 +6397,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 			if tableMappingsChanged || otherFieldsChanged {
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
-				if !credentialsChanged && source.MongoDB != nil {
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.MongoDB, stateSourceModel.MongoDB) && source.MongoDB != nil {
 					source.MongoDB.Credentials = nil
 				}
 				clickPipeUpdate.Source = source
