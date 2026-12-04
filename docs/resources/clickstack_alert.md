@@ -71,6 +71,10 @@ resource "clickhouse_clickstack_alert" "latency_band" {
   interval       = "15m"
 
   num_consecutive_windows = 2
+
+  # While it keeps firing, repeat the notification at most once an hour.
+  # Unset notifies on every evaluation.
+  renotify_interval_minutes = 60
 }
 
 # A tile alert on a dashboard chart. Tile ids are assigned by the server, so the
@@ -195,6 +199,7 @@ resource "clickhouse_clickstack_alert" "legacy_single_channel" {
 - `name` (String) Optional alert name (1-512 characters).
 - `note` (String) Optional markdown note (1-4096 characters).
 - `num_consecutive_windows` (Number) Fire only after the condition holds for this many consecutive windows (>= 1).
+- `renotify_interval_minutes` (Number) While the alert keeps firing, repeat its notification at most once every this many minutes (>= 1). Unset notifies on every evaluation while the alert fires. The alert only notifies when it is evaluated, so a value below the interval has no effect. A resolve notification is always sent. Requires ClickStack API 2.48.0 or later.
 - `saved_search_id` (String) ID of the saved search this alert evaluates. Required when `source` is `saved_search`.
 - `schedule_offset_minutes` (Number) Offset window boundaries by this many minutes (0-1439, and less than the interval). Mutually exclusive with `schedule_start_at`; setting one clears the other.
 - `schedule_start_at` (String) Absolute UTC anchor (RFC3339) for window alignment. Mutually exclusive with a non-zero `schedule_offset_minutes`; setting one clears the other.

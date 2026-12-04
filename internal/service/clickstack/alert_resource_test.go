@@ -193,26 +193,27 @@ func readChanList(t *testing.T, l types.List) []alertChannelModel {
 // mkAlert builds a valid saved-search alert model; mods tweaks it per case.
 func mkAlert(mods func(*alertResourceModel)) alertResourceModel {
 	m := alertResourceModel{
-		Source:                types.StringValue(alertSourceSavedSearch),
-		SavedSearchID:         types.StringValue("ss1"),
-		DashboardID:           types.StringNull(),
-		TileID:                types.StringNull(),
-		ChartConfig:           types.StringNull(),
-		GroupBy:               types.StringNull(),
-		Channel:               chanObj(webhookChannel("wh1")),
-		Channels:              nullChanList(),
-		Threshold:             types.Float64Value(100),
-		ThresholdType:         types.StringValue(thresholdTypeAbove),
-		ThresholdMax:          types.Float64Null(),
-		Interval:              types.StringValue("5m"),
-		NumConsecutiveWindows: types.Int64Null(),
-		ScheduleOffsetMinutes: types.Int64Null(),
-		ScheduleStartAt:       types.StringNull(),
-		Name:                  types.StringNull(),
-		Message:               types.StringNull(),
-		Note:                  types.StringNull(),
-		Tags:                  types.ListNull(types.StringType),
-		TagsAll:               types.SetNull(types.StringType),
+		Source:                  types.StringValue(alertSourceSavedSearch),
+		SavedSearchID:           types.StringValue("ss1"),
+		DashboardID:             types.StringNull(),
+		TileID:                  types.StringNull(),
+		ChartConfig:             types.StringNull(),
+		GroupBy:                 types.StringNull(),
+		Channel:                 chanObj(webhookChannel("wh1")),
+		Channels:                nullChanList(),
+		Threshold:               types.Float64Value(100),
+		ThresholdType:           types.StringValue(thresholdTypeAbove),
+		ThresholdMax:            types.Float64Null(),
+		Interval:                types.StringValue("5m"),
+		NumConsecutiveWindows:   types.Int64Null(),
+		RenotifyIntervalMinutes: types.Int64Null(),
+		ScheduleOffsetMinutes:   types.Int64Null(),
+		ScheduleStartAt:         types.StringNull(),
+		Name:                    types.StringNull(),
+		Message:                 types.StringNull(),
+		Note:                    types.StringNull(),
+		Tags:                    types.ListNull(types.StringType),
+		TagsAll:                 types.SetNull(types.StringType),
 	}
 	if mods != nil {
 		mods(&m)
@@ -405,6 +406,16 @@ func TestAlertResource_Validate(t *testing.T) {
 			"num_consecutive_windows below 1",
 			func(m *alertResourceModel) { m.NumConsecutiveWindows = types.Int64Value(0) },
 			true,
+		},
+		{
+			"renotify_interval_minutes below 1",
+			func(m *alertResourceModel) { m.RenotifyIntervalMinutes = types.Int64Value(0) },
+			true,
+		},
+		{
+			"renotify_interval_minutes set",
+			func(m *alertResourceModel) { m.RenotifyIntervalMinutes = types.Int64Value(60) },
+			false,
 		},
 		{
 			"channel webhook without webhook_id",
@@ -767,9 +778,19 @@ func TestAlertResource_ToClient(t *testing.T) {
 		t.Parallel()
 		m := mkAlert(nil)
 		al, _ := m.toClient(context.Background())
-		if al.GroupBy != nil || al.Name != nil || al.ScheduleStartAt != nil || al.NumConsecutiveWindows != nil {
-			t.Errorf("expected nil optional pointers, got groupBy=%v name=%v startAt=%v ncw=%v",
-				al.GroupBy, al.Name, al.ScheduleStartAt, al.NumConsecutiveWindows)
+		if al.GroupBy != nil || al.Name != nil || al.ScheduleStartAt != nil || al.NumConsecutiveWindows != nil ||
+			al.RenotifyIntervalMinutes != nil {
+			t.Errorf("expected nil optional pointers, got groupBy=%v name=%v startAt=%v ncw=%v renotify=%v",
+				al.GroupBy, al.Name, al.ScheduleStartAt, al.NumConsecutiveWindows, al.RenotifyIntervalMinutes)
+		}
+	})
+
+	t.Run("renotify_interval_minutes is sent when set", func(t *testing.T) {
+		t.Parallel()
+		m := mkAlert(func(m *alertResourceModel) { m.RenotifyIntervalMinutes = types.Int64Value(60) })
+		al, _ := m.toClient(context.Background())
+		if al.RenotifyIntervalMinutes == nil || *al.RenotifyIntervalMinutes != 60 {
+			t.Errorf("expected renotifyIntervalMinutes 60, got %v", al.RenotifyIntervalMinutes)
 		}
 	})
 
@@ -822,7 +843,7 @@ func TestAlertResource_ApplyAlert(t *testing.T) {
 
 	t.Run("range reflects threshold_max and maps pointers", func(t *testing.T) {
 		t.Parallel()
-		max, ncw, off := 200.0, 3, 7
+		max, ncw, off, renotify := 200.0, 3, 7, 60
 		gb, name := "svc", "n"
 		var m alertResourceModel
 		m.applyAlert(context.Background(), &client.Alert{
@@ -830,6 +851,7 @@ func TestAlertResource_ApplyAlert(t *testing.T) {
 			Channel:  client.AlertChannel{Type: "webhook", WebhookID: "wh1"},
 			Interval: "1h", Threshold: 100, ThresholdType: thresholdTypeBetween, ThresholdMax: &max,
 			GroupBy: &gb, Name: &name, NumConsecutiveWindows: &ncw, ScheduleOffsetMinutes: &off,
+			RenotifyIntervalMinutes: &renotify,
 		})
 		if m.ThresholdMax.ValueFloat64() != 200 {
 			t.Errorf("threshold_max = %v, want 200", m.ThresholdMax.ValueFloat64())
@@ -840,7 +862,8 @@ func TestAlertResource_ApplyAlert(t *testing.T) {
 		if m.GroupBy.ValueString() != "svc" || len(cs) != 1 || cs[0].WebhookID.ValueString() != "wh1" {
 			t.Errorf("group_by/webhook_id not mapped: %+v", m)
 		}
-		if m.NumConsecutiveWindows.ValueInt64() != 3 || m.ScheduleOffsetMinutes.ValueInt64() != 7 {
+		if m.NumConsecutiveWindows.ValueInt64() != 3 || m.ScheduleOffsetMinutes.ValueInt64() != 7 ||
+			m.RenotifyIntervalMinutes.ValueInt64() != 60 {
 			t.Errorf("numeric pointers not mapped: %+v", m)
 		}
 	})
@@ -868,7 +891,8 @@ func TestAlertResource_ApplyAlert(t *testing.T) {
 		t.Parallel()
 		var m alertResourceModel
 		m.applyAlert(context.Background(), &client.Alert{ThresholdType: thresholdTypeAbove, Channel: client.AlertChannel{Type: "webhook"}})
-		if !m.GroupBy.IsNull() || !m.Name.IsNull() || !m.ScheduleStartAt.IsNull() || !m.NumConsecutiveWindows.IsNull() {
+		if !m.GroupBy.IsNull() || !m.Name.IsNull() || !m.ScheduleStartAt.IsNull() || !m.NumConsecutiveWindows.IsNull() ||
+			!m.RenotifyIntervalMinutes.IsNull() {
 			t.Errorf("nil server optionals must map to null: %+v", m)
 		}
 	})
