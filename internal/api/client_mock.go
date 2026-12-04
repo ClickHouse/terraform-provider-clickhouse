@@ -789,9 +789,9 @@ type ClientMock struct {
 	beforeUpdateServiceCounter uint64
 	UpdateServiceMock          mClientMockUpdateService
 
-	funcUpdateServiceClickhouseSettings          func(ctx context.Context, serviceId string, settings map[string]any) (sp1 *ServiceClickhouseSettingsUpdateResult, err error)
+	funcUpdateServiceClickhouseSettings          func(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string) (sp1 *ServiceClickhouseSettingsUpdateResult, err error)
 	funcUpdateServiceClickhouseSettingsOrigin    string
-	inspectFuncUpdateServiceClickhouseSettings   func(ctx context.Context, serviceId string, settings map[string]any)
+	inspectFuncUpdateServiceClickhouseSettings   func(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string)
 	afterUpdateServiceClickhouseSettingsCounter  uint64
 	beforeUpdateServiceClickhouseSettingsCounter uint64
 	UpdateServiceClickhouseSettingsMock          mClientMockUpdateServiceClickhouseSettings
@@ -40715,16 +40715,18 @@ type ClientMockUpdateServiceClickhouseSettingsExpectation struct {
 
 // ClientMockUpdateServiceClickhouseSettingsParams contains parameters of the Client.UpdateServiceClickhouseSettings
 type ClientMockUpdateServiceClickhouseSettingsParams struct {
-	ctx       context.Context
-	serviceId string
-	settings  map[string]any
+	ctx           context.Context
+	serviceId     string
+	settings      map[string]any
+	resetSettings []string
 }
 
 // ClientMockUpdateServiceClickhouseSettingsParamPtrs contains pointers to parameters of the Client.UpdateServiceClickhouseSettings
 type ClientMockUpdateServiceClickhouseSettingsParamPtrs struct {
-	ctx       *context.Context
-	serviceId *string
-	settings  *map[string]any
+	ctx           *context.Context
+	serviceId     *string
+	settings      *map[string]any
+	resetSettings *[]string
 }
 
 // ClientMockUpdateServiceClickhouseSettingsResults contains results of the Client.UpdateServiceClickhouseSettings
@@ -40735,10 +40737,11 @@ type ClientMockUpdateServiceClickhouseSettingsResults struct {
 
 // ClientMockUpdateServiceClickhouseSettingsOrigins contains origins of expectations of the Client.UpdateServiceClickhouseSettings
 type ClientMockUpdateServiceClickhouseSettingsExpectationOrigins struct {
-	origin          string
-	originCtx       string
-	originServiceId string
-	originSettings  string
+	origin              string
+	originCtx           string
+	originServiceId     string
+	originSettings      string
+	originResetSettings string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -40752,7 +40755,7 @@ func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSetti
 }
 
 // Expect sets up expected params for Client.UpdateServiceClickhouseSettings
-func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Expect(ctx context.Context, serviceId string, settings map[string]any) *mClientMockUpdateServiceClickhouseSettings {
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Expect(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string) *mClientMockUpdateServiceClickhouseSettings {
 	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
 		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
 	}
@@ -40765,7 +40768,7 @@ func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSetti
 		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by ExpectParams functions")
 	}
 
-	mmUpdateServiceClickhouseSettings.defaultExpectation.params = &ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings}
+	mmUpdateServiceClickhouseSettings.defaultExpectation.params = &ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings, resetSettings}
 	mmUpdateServiceClickhouseSettings.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmUpdateServiceClickhouseSettings.expectations {
 		if minimock.Equal(e.params, mmUpdateServiceClickhouseSettings.defaultExpectation.params) {
@@ -40845,8 +40848,31 @@ func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSetti
 	return mmUpdateServiceClickhouseSettings
 }
 
+// ExpectResetSettingsParam4 sets up expected param resetSettings for Client.UpdateServiceClickhouseSettings
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) ExpectResetSettingsParam4(resetSettings []string) *mClientMockUpdateServiceClickhouseSettings {
+	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation = &ClientMockUpdateServiceClickhouseSettingsExpectation{}
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.params != nil {
+		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Expect")
+	}
+
+	if mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs == nil {
+		mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs = &ClientMockUpdateServiceClickhouseSettingsParamPtrs{}
+	}
+	mmUpdateServiceClickhouseSettings.defaultExpectation.paramPtrs.resetSettings = &resetSettings
+	mmUpdateServiceClickhouseSettings.defaultExpectation.expectationOrigins.originResetSettings = minimock.CallerInfo(1)
+
+	return mmUpdateServiceClickhouseSettings
+}
+
 // Inspect accepts an inspector function that has same arguments as the Client.UpdateServiceClickhouseSettings
-func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Inspect(f func(ctx context.Context, serviceId string, settings map[string]any)) *mClientMockUpdateServiceClickhouseSettings {
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Inspect(f func(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string)) *mClientMockUpdateServiceClickhouseSettings {
 	if mmUpdateServiceClickhouseSettings.mock.inspectFuncUpdateServiceClickhouseSettings != nil {
 		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateServiceClickhouseSettings")
 	}
@@ -40871,7 +40897,7 @@ func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSetti
 }
 
 // Set uses given function f to mock the Client.UpdateServiceClickhouseSettings method
-func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Set(f func(ctx context.Context, serviceId string, settings map[string]any) (sp1 *ServiceClickhouseSettingsUpdateResult, err error)) *ClientMock {
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) Set(f func(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string) (sp1 *ServiceClickhouseSettingsUpdateResult, err error)) *ClientMock {
 	if mmUpdateServiceClickhouseSettings.defaultExpectation != nil {
 		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("Default expectation is already set for the Client.UpdateServiceClickhouseSettings method")
 	}
@@ -40887,14 +40913,14 @@ func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSetti
 
 // When sets expectation for the Client.UpdateServiceClickhouseSettings which will trigger the result defined by the following
 // Then helper
-func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) When(ctx context.Context, serviceId string, settings map[string]any) *ClientMockUpdateServiceClickhouseSettingsExpectation {
+func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSettings) When(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string) *ClientMockUpdateServiceClickhouseSettingsExpectation {
 	if mmUpdateServiceClickhouseSettings.mock.funcUpdateServiceClickhouseSettings != nil {
 		mmUpdateServiceClickhouseSettings.mock.t.Fatalf("ClientMock.UpdateServiceClickhouseSettings mock is already set by Set")
 	}
 
 	expectation := &ClientMockUpdateServiceClickhouseSettingsExpectation{
 		mock:               mmUpdateServiceClickhouseSettings.mock,
-		params:             &ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings},
+		params:             &ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings, resetSettings},
 		expectationOrigins: ClientMockUpdateServiceClickhouseSettingsExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmUpdateServiceClickhouseSettings.expectations = append(mmUpdateServiceClickhouseSettings.expectations, expectation)
@@ -40929,17 +40955,17 @@ func (mmUpdateServiceClickhouseSettings *mClientMockUpdateServiceClickhouseSetti
 }
 
 // UpdateServiceClickhouseSettings implements Client
-func (mmUpdateServiceClickhouseSettings *ClientMock) UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any) (sp1 *ServiceClickhouseSettingsUpdateResult, err error) {
+func (mmUpdateServiceClickhouseSettings *ClientMock) UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string) (sp1 *ServiceClickhouseSettingsUpdateResult, err error) {
 	mm_atomic.AddUint64(&mmUpdateServiceClickhouseSettings.beforeUpdateServiceClickhouseSettingsCounter, 1)
 	defer mm_atomic.AddUint64(&mmUpdateServiceClickhouseSettings.afterUpdateServiceClickhouseSettingsCounter, 1)
 
 	mmUpdateServiceClickhouseSettings.t.Helper()
 
 	if mmUpdateServiceClickhouseSettings.inspectFuncUpdateServiceClickhouseSettings != nil {
-		mmUpdateServiceClickhouseSettings.inspectFuncUpdateServiceClickhouseSettings(ctx, serviceId, settings)
+		mmUpdateServiceClickhouseSettings.inspectFuncUpdateServiceClickhouseSettings(ctx, serviceId, settings, resetSettings)
 	}
 
-	mm_params := ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings}
+	mm_params := ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings, resetSettings}
 
 	// Record call args
 	mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.mutex.Lock()
@@ -40958,7 +40984,7 @@ func (mmUpdateServiceClickhouseSettings *ClientMock) UpdateServiceClickhouseSett
 		mm_want := mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.params
 		mm_want_ptrs := mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.paramPtrs
 
-		mm_got := ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings}
+		mm_got := ClientMockUpdateServiceClickhouseSettingsParams{ctx, serviceId, settings, resetSettings}
 
 		if mm_want_ptrs != nil {
 
@@ -40977,6 +41003,11 @@ func (mmUpdateServiceClickhouseSettings *ClientMock) UpdateServiceClickhouseSett
 					mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.originSettings, *mm_want_ptrs.settings, mm_got.settings, minimock.Diff(*mm_want_ptrs.settings, mm_got.settings))
 			}
 
+			if mm_want_ptrs.resetSettings != nil && !minimock.Equal(*mm_want_ptrs.resetSettings, mm_got.resetSettings) {
+				mmUpdateServiceClickhouseSettings.t.Errorf("ClientMock.UpdateServiceClickhouseSettings got unexpected parameter resetSettings, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.originResetSettings, *mm_want_ptrs.resetSettings, mm_got.resetSettings, minimock.Diff(*mm_want_ptrs.resetSettings, mm_got.resetSettings))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmUpdateServiceClickhouseSettings.t.Errorf("ClientMock.UpdateServiceClickhouseSettings got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmUpdateServiceClickhouseSettings.UpdateServiceClickhouseSettingsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -40989,9 +41020,9 @@ func (mmUpdateServiceClickhouseSettings *ClientMock) UpdateServiceClickhouseSett
 		return (*mm_results).sp1, (*mm_results).err
 	}
 	if mmUpdateServiceClickhouseSettings.funcUpdateServiceClickhouseSettings != nil {
-		return mmUpdateServiceClickhouseSettings.funcUpdateServiceClickhouseSettings(ctx, serviceId, settings)
+		return mmUpdateServiceClickhouseSettings.funcUpdateServiceClickhouseSettings(ctx, serviceId, settings, resetSettings)
 	}
-	mmUpdateServiceClickhouseSettings.t.Fatalf("Unexpected call to ClientMock.UpdateServiceClickhouseSettings. %v %v %v", ctx, serviceId, settings)
+	mmUpdateServiceClickhouseSettings.t.Fatalf("Unexpected call to ClientMock.UpdateServiceClickhouseSettings. %v %v %v %v", ctx, serviceId, settings, resetSettings)
 	return
 }
 

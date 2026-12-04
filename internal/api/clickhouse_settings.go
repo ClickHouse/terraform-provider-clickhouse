@@ -30,8 +30,10 @@ type serviceClickhouseSettingsList struct {
 	Settings []serviceClickhouseSetting `json:"settings"`
 }
 
+// The API rejects a null or empty `settings` and an empty `resetSettings`.
 type serviceClickhouseSettingsPatchRequest struct {
-	Settings map[string]any `json:"settings"`
+	Settings      map[string]any `json:"settings,omitempty"`
+	ResetSettings []string       `json:"resetSettings,omitempty"`
 }
 
 type serviceClickhouseSettingsPatchResponse struct {
@@ -68,8 +70,10 @@ func (c *ClientImpl) ListServiceClickhouseSettings(ctx context.Context, serviceI
 	return settings, nil
 }
 
-func (c *ClientImpl) UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any) (*ServiceClickhouseSettingsUpdateResult, error) {
-	rb, err := json.Marshal(serviceClickhouseSettingsPatchRequest{Settings: settings})
+// UpdateServiceClickhouseSettings sets settings and resets resetSettings to
+// their platform default in one request.
+func (c *ClientImpl) UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string) (*ServiceClickhouseSettingsUpdateResult, error) {
+	rb, err := json.Marshal(serviceClickhouseSettingsPatchRequest{Settings: settings, ResetSettings: resetSettings})
 	if err != nil {
 		return nil, err
 	}
