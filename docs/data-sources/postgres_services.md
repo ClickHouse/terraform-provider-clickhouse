@@ -7,7 +7,7 @@ description: |-
   Lists all ClickHouse Cloud Managed Postgres https://clickhouse.com/cloud/postgres
   services in the organization. Returns a services list of summary objects
   (id, name, cloud_provider, region, postgres_version, size,
-  ha_type, state, created_at, is_primary).
+  ha_type, standby_count, state, created_at, is_primary).
   The list endpoint returns summary fields only; look up a single service by ID
   (clickhouse_postgres_service) for pg_config / pgbouncer_config.
   Credentials are never returned by the API.
@@ -27,7 +27,7 @@ description: |-
 Lists all [ClickHouse Cloud Managed Postgres](https://clickhouse.com/cloud/postgres)
 services in the organization. Returns a `services` list of summary objects
 (`id`, `name`, `cloud_provider`, `region`, `postgres_version`, `size`,
-`ha_type`, `state`, `created_at`, `is_primary`).
+`ha_type`, `standby_count`, `state`, `created_at`, `is_primary`).
 
 The list endpoint returns summary fields only; look up a single service by ID
 (`clickhouse_postgres_service`) for `pg_config` / `pgbouncer_config`.
@@ -59,6 +59,7 @@ Read-Only:
 
 - `cloud_provider` (String)
 - `created_at` (String)
+- `deletion_protection` (Boolean) Whether the Postgres service is protected from deletion. `false` and unset both mean it is not protected; ClickHouse Cloud leaves the field out when the feature is not enabled for the organization.
 - `ha_type` (String)
 - `id` (String)
 - `is_primary` (Boolean)
@@ -66,4 +67,5 @@ Read-Only:
 - `postgres_version` (String)
 - `region` (String)
 - `size` (String)
+- `standby_count` (Number)
 - `state` (String)

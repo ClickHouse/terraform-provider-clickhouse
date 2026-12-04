@@ -11,7 +11,7 @@ description: |-
   ~> Note: Postgres on GCP is in private preview. Contact ClickHouse support to enable access for your organization and region.
   Supported lifecycle
   Create — standard, as a read replica (read_replica_of), or by
-  point-in-time restore (restore_to_point_in_time)ReadUpdate — size, ha_type, tags, ip_access, pg_config, pgbouncer_config,
+  point-in-time restore (restore_to_point_in_time)ReadUpdate — size, ha_type, standby_count, tags, ip_access, pg_config, pgbouncer_config,
   password rotationDeleteImport
   Three companion data sources are also provided (beta):
   clickhouse_postgres_service, clickhouse_postgres_services, and
@@ -19,9 +19,9 @@ description: |-
   Unsupported attributes
   The following are intentionally absent from the schema:
   Operational commands (restart / promote / switchover). See
-  "Operational commands" below for the rationale.Private endpoints, backup configuration, maintenance
-  windows, customer-managed encryption keys, BYOC. These depend on
-  server-side endpoint additions.Configurable lifecycle timeouts — there is no timeouts {} block; the
+  "Operational commands" below for the rationale.Backup configuration, maintenance windows, customer-managed
+  encryption keys, BYOC. These depend on server-side endpoint additions.Private endpoints. Use clickhouse_postgres_private_endpoint
+  and clickhouse_postgres_private_endpoint_attachment.Configurable lifecycle timeouts — there is no timeouts {} block; the
   provider uses fixed internal poll/retry budgets.
   IP access list
   ip_access manages all IPv4 TCP rules. Use separate entries for Postgres
@@ -43,7 +43,7 @@ description: |-
   The Postgres PATCH endpoint has PUT-like semantics specifically for the
   tags field: omitting it from the request body clears all tags
   server-side. The provider works around this by re-asserting the current
-  state tags in every PATCH that mutates size or ha_type, so users
+  state tags in every PATCH that mutates size, ha_type or standby_count, so users
   won't lose tags when they resize or change HA mode. This is invisible
   end-to-end but worth knowing if you inspect TF_LOG=DEBUG request
   bodies — you'll see tags repeated on non-tag mutations.
@@ -99,11 +99,11 @@ description: |-
   size) are reproduced verbatim. Omit them, or set them to match the
   source — a mismatch is a plan-time error ("conflicts with the source
   instance"). The provider pins these into the plan so it shows real values.size on a restore (the restored instance comes up at the backup's
-  size) and ha_type (server-assigned for a new replica/restore) are not
+  size) and ha_type / standby_count (server-assigned for a new replica/restore) are not
   taken from the source — they must be omitted; setting them is a plan-time
   error. They show as "(known after apply)".
   If the source ID doesn't exist, the plan errors. (A standalone primary or a
-  restored instance can be resized or have its ha_type changed in place — those
+  restored instance can be resized or have its ha_type / standby_count changed in place — those
   are normal in-place updates. A live read replica cannot — see below.)
   read_replica_of — set to a primary's ID to create a streaming read
   replica. Mutually exclusive with restore_to_point_in_time and with
@@ -112,7 +112,7 @@ description: |-
   standalone primary — a live replica can't be converted in place (see
   "Out-of-band changes" for the promotion exception).
   A live read replica cannot be modified directly: changing size,
-  ha_type, or tags is a plan-time error ("read replica cannot be
+  ha_type, standby_count, or tags is a plan-time error ("read replica cannot be
   modified directly"), because the server rejects any such change on a replica.
   Resize/retag the parent instead. (Removing read_replica_of turns this
   into a standalone primary, but — as noted above — that destroys and
@@ -132,6 +132,17 @@ description: |-
     restore_target = "2026-06-01T12:00:00Z"
   }
   
+  Deletion protection
+  Set deletion_protection = true to stop the service from being deleted. While
+  it is on, terraform destroy and any change that replaces the service fail
+  with a "protected from deletion" error. To delete the service, set
+  deletion_protection = false in its own apply first.
+  The API does not accept the setting on create, so the provider creates the
+  service, waits for it to be running, and then turns protection on with an
+  update.Removing the attribute from configuration leaves the current setting
+  unchanged.Only available for organizations with deletion protection enabled. If
+  ClickHouse Cloud does not confirm the setting, the apply fails.Cannot be set on a live read replica: the server rejects direct
+  modifications to replicas.
   Out-of-band changes
   Password rotated externally: invisible to Terraform — the API does not
   return credentials, so refresh cannot detect it. The next Terraform-driven
@@ -182,7 +193,7 @@ Supports AWS (`cloud_provider = "aws"`) and GCP (`cloud_provider = "gcp"`).
 - Create — standard, as a read replica (`read_replica_of`), or by
   point-in-time restore (`restore_to_point_in_time`)
 - Read
-- Update — `size`, `ha_type`, `tags`, `ip_access`, `pg_config`, `pgbouncer_config`,
+- Update — `size`, `ha_type`, `standby_count`, `tags`, `ip_access`, `pg_config`, `pgbouncer_config`,
   `password` rotation
 - Delete
 - Import
@@ -197,9 +208,10 @@ The following are intentionally absent from the schema:
 
 - Operational commands (restart / promote / switchover). See
   "Operational commands" below for the rationale.
-- Private endpoints, backup configuration, maintenance
-  windows, customer-managed encryption keys, BYOC. These depend on
-  server-side endpoint additions.
+- Backup configuration, maintenance windows, customer-managed
+  encryption keys, BYOC. These depend on server-side endpoint additions.
+- Private endpoints. Use `clickhouse_postgres_private_endpoint`
+  and `clickhouse_postgres_private_endpoint_attachment`.
 - Configurable lifecycle timeouts — there is no `timeouts {}` block; the
   provider uses fixed internal poll/retry budgets.
 
@@ -232,7 +244,7 @@ Computed + UseStateForUnknown`).
 The Postgres PATCH endpoint has PUT-like semantics specifically for the
 `tags` field: omitting it from the request body clears all tags
 server-side. The provider works around this by re-asserting the current
-state tags in every PATCH that mutates `size` or `ha_type`, so users
+state tags in every PATCH that mutates `size`, `ha_type` or `standby_count`, so users
 won't lose tags when they resize or change HA mode. This is invisible
 end-to-end but worth knowing if you inspect `TF_LOG=DEBUG` request
 bodies — you'll see tags repeated on non-tag mutations.
@@ -307,12 +319,12 @@ them. The provider reads the source at plan time and fills them in:
   source — a mismatch is a plan-time error ("conflicts with the source
   instance"). The provider pins these into the plan so it shows real values.
 - `size` on a **restore** (the restored instance comes up at the **backup's**
-  size) and `ha_type` (server-assigned for a new replica/restore) are **not**
+  size) and `ha_type` / `standby_count` (server-assigned for a new replica/restore) are **not**
   taken from the source — they must be **omitted**; setting them is a plan-time
   error. They show as "(known after apply)".
 
 If the source ID doesn't exist, the plan errors. (A standalone primary or a
-restored instance can be resized or have its `ha_type` changed in place — those
+restored instance can be resized or have its `ha_type` / `standby_count` changed in place — those
 are normal in-place updates. A **live read replica cannot** — see below.)
 
 - **`read_replica_of`** — set to a primary's ID to create a streaming read
@@ -322,7 +334,7 @@ are normal in-place updates. A **live read replica cannot** — see below.)
   standalone primary — a live replica can't be converted in place (see
   "Out-of-band changes" for the promotion exception).
   A **live read replica cannot be modified directly**: changing `size`,
-  `ha_type`, or `tags` is a **plan-time error** ("read replica cannot be
+  `ha_type`, `standby_count`, or `tags` is a **plan-time error** ("read replica cannot be
   modified directly"), because the server rejects any such change on a replica.
   Resize/retag the **parent** instead. (Removing `read_replica_of` turns this
   into a standalone primary, but — as noted above — that **destroys and
@@ -344,6 +356,23 @@ restore_to_point_in_time = {
   restore_target = "2026-06-01T12:00:00Z"
 }
 ```
+
+## Deletion protection
+
+Set `deletion_protection = true` to stop the service from being deleted. While
+it is on, `terraform destroy` and any change that replaces the service fail
+with a "protected from deletion" error. To delete the service, set
+`deletion_protection = false` in its own apply first.
+
+- The API does not accept the setting on create, so the provider creates the
+  service, waits for it to be running, and then turns protection on with an
+  update.
+- Removing the attribute from configuration leaves the current setting
+  unchanged.
+- Only available for organizations with deletion protection enabled. If
+  ClickHouse Cloud does not confirm the setting, the apply fails.
+- Cannot be set on a live read replica: the server rejects direct
+  modifications to replicas.
 
 ## Out-of-band changes
 
@@ -430,6 +459,7 @@ resource "clickhouse_postgres_service" "example" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `cloud_provider` (String) Cloud provider hosting the instance. Supported values are 'aws' and 'gcp'. Postgres on GCP is in private preview; contact ClickHouse support to enable access for your organization and region. Required for a standard create; omit for a read replica or point-in-time restore (inherited from the source).
+- `deletion_protection` (Boolean) Prevent the Postgres service from being deleted. While `true`, `terraform destroy` and any change that replaces the service fail. To delete the service, first set this to `false` in its own apply. Removing the attribute from configuration leaves the current setting unchanged. The API does not accept this setting on create, so the provider turns it on with an update once the new service is running. Only available for organizations with deletion protection enabled. Cannot be set on a live read replica (the server rejects direct modifications to replicas).
 - `ha_type` (String) High-availability mode. One of 'none' (single replica), 'async' (asynchronous replica), or 'sync' (synchronous replica). Mutable post-create; an HA flip triggers a transition. Omitting the attribute preserves the prior value (the server defaults to 'none' on Create); to actively downgrade, set 'ha_type = "none"' explicitly. Omit for a read replica or point-in-time restore (inherited from the source).
 - `ip_access` (Attributes List) IPv4 TCP access list. Omit to preserve existing rules or use the public defaults on creation. An empty list blocks public access on standard creation; on update it removes IPv4 rules only. IPv6 rules are not managed. (see [below for nested schema](#nestedatt--ip_access))
 - `password` (String, Sensitive) Superuser password. Config-owned: the API does not return the password, so Terraform manages exactly the value declared here and never reads it back. One of `password` or `password_wo` is required for a standard service; forbidden for a read replica (it inherits the primary's superuser); optional for a point-in-time restore (omit to keep the source's password, which Terraform then does not track). Changing this value rotates the password (PATCH /password). Must be ≥12 chars with at least one lowercase, one uppercase, and one digit. Stored in (sensitive) state — prefer `password_wo` to keep it out of state. `terraform import` cannot recover the live password — the configured value is rotated in on the first apply after import.
@@ -440,8 +470,9 @@ resource "clickhouse_postgres_service" "example" {
 - `postgres_version` (String) Major Postgres version (e.g. '18'). The server picks the patch release within that major. Changing the major triggers destroy-and-recreate. Omit for a read replica or point-in-time restore (inherited from the source).
 - `read_replica_of` (String) ID of the primary instance to replicate. When set, this instance is created as a read replica (streaming replication) of that primary. Immutable for a live replica: changing or removing it destroys and recreates the instance as a standalone primary. The one exception is an out-of-band promotion — if you promote the replica via the API/UI (is_primary becomes true), changing or removing read_replica_of then reconciles state in place without destroying the promoted primary. Mutually exclusive with restore_to_point_in_time and with password/password_wo (a replica inherits the primary's superuser). After an out-of-band promotion, removing read_replica_of requires declaring password or password_wo, which rotates the promoted primary's superuser password.
 - `region` (String) Cloud region (e.g. 'us-east-1' for AWS or 'us-west1' for GCP). No client-side validation; the server rejects unsupported regions. Required for a standard create; omit for a read replica or point-in-time restore (inherited from the source).
-- `restore_to_point_in_time` (Attributes) Create this instance by restoring another Postgres instance's backup to a point in time. The whole block is create-time only: changing source_id / restore_target (re-restore to a new point) OR removing it both destroy and recreate the instance. The restored instance's name is this resource's top-level `name` and it is independent of its source. cloud_provider / region / postgres_version are inherited from the source — omit them, or set them to match (a mismatch is a plan-time error); size and ha_type must be omitted (the restored instance comes up at the backup's size and a server-assigned HA mode). Mutually exclusive with read_replica_of. (see [below for nested schema](#nestedatt--restore_to_point_in_time))
+- `restore_to_point_in_time` (Attributes) Create this instance by restoring another Postgres instance's backup to a point in time. The whole block is create-time only: changing source_id / restore_target (re-restore to a new point) OR removing it both destroy and recreate the instance. The restored instance's name is this resource's top-level `name` and it is independent of its source. cloud_provider / region / postgres_version are inherited from the source — omit them, or set them to match (a mismatch is a plan-time error); size, ha_type and standby_count must be omitted (the restored instance comes up at the backup's size and a server-assigned HA mode). Mutually exclusive with read_replica_of. (see [below for nested schema](#nestedatt--restore_to_point_in_time))
 - `size` (String) Instance size (VM SKU). See https://clickhouse.com/docs/cloud/managed-postgres/scaling for the supported instance families. No client-side enum; the server rejects unsupported sizes with HTTP 400 at apply time. Resizable in place. Required for a standard create; omit for a read replica or point-in-time restore (inherited from the source).
+- `standby_count` (Number) Optional number of standbys. For 1 Standby Synchronous (Preview), which uses one standby and a WAL listener, set `ha_type = "sync"` and `standby_count = 1`. See [High availability](https://clickhouse.com/docs/cloud/managed-postgres/high-availability) for the options.
 - `tags` (Map of String) Resource tags as a key-value map. Values must be non-empty (server's PATCH returns 400 on omitted value). Set `tags = {}` to clear all tags; omit the attribute to preserve the prior value.
 
 ### Read-Only

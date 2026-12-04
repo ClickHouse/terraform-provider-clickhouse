@@ -3,8 +3,12 @@ package resource
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"regexp"
+	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
@@ -25,6 +29,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/api"
+	internalplanmodifier "github.com/ClickHouse/terraform-provider-clickhouse/internal/planmodifier"
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/service"
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/service/postgres/resource/models"
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/utils"
@@ -78,11 +83,69 @@ func (r *PostgresServiceResource) ValidateConfig(ctx context.Context, req resour
 			"Postgres on GCP is in private preview. Your organization must have access to GCP and the selected Postgres region. Contact ClickHouse support to request access.",
 		)
 	}
+	var haType types.String
+	var standbyCount types.Int64
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("ha_type"), &haType)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("standby_count"), &standbyCount)...)
+	if !resp.Diagnostics.HasError() {
+		resp.Diagnostics.Append(validateStandbyCount(haType, standbyCount)...)
+	}
 	var ipAccess types.List
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("ip_access"), &ipAccess)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(validatePostgresIPAccess(ipAccess)...)
 	}
+}
+
+// validateStandbyCount rejects a standby_count that ha_type does not accept.
+// Unknown (interpolated) values and unlisted ha_type values are left to their
+// own validators and the server.
+func validateStandbyCount(haType types.String, standbyCount types.Int64) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if haType.IsNull() || haType.IsUnknown() || standbyCount.IsNull() || standbyCount.IsUnknown() {
+		return diags
+	}
+	allowed, ok := PostgresStandbyCounts[haType.ValueString()]
+	if !ok || slices.Contains(allowed, standbyCount.ValueInt64()) {
+		return diags
+	}
+	supported := make([]string, len(allowed))
+	for i, n := range slices.Sorted(slices.Values(allowed)) {
+		supported[i] = strconv.FormatInt(n, 10)
+	}
+	diags.AddAttributeError(
+		path.Root("standby_count"),
+		"Unsupported standby_count for ha_type",
+		fmt.Sprintf("`standby_count` %d is not supported for `ha_type` %q. Supported values: %s.", standbyCount.ValueInt64(), haType.ValueString(), strings.Join(supported, ", ")),
+	)
+	return diags
+}
+
+// defaultStandbyCount returns the standby count the server assigns to haType
+// when none is requested, or unknown for an unknown or unlisted haType.
+func defaultStandbyCount(haType types.String) types.Int64 {
+	if counts, ok := PostgresStandbyCounts[haType.ValueString()]; ok && !haType.IsNull() && !haType.IsUnknown() {
+		return types.Int64Value(counts[0])
+	}
+	return types.Int64Unknown()
+}
+
+// planStandbyCount resolves standby_count when the config omits it: the prior
+// value while ha_type is unchanged, otherwise the default for the planned
+// ha_type, matching the server's PATCH behavior. state is nil on create. A
+// state written before standby_count existed has no prior value, so the count
+// stays unknown and the post-apply read fills it.
+func planStandbyCount(config, plan models.PostgresServiceResourceModel, state *models.PostgresServiceResourceModel) types.Int64 {
+	if !config.StandbyCount.IsNull() {
+		return plan.StandbyCount
+	}
+	if state != nil && plan.HaType.Equal(state.HaType) {
+		if state.StandbyCount.IsNull() {
+			return types.Int64Unknown()
+		}
+		return state.StandbyCount
+	}
+	return defaultStandbyCount(plan.HaType)
 }
 
 // configIsOrigin reports whether the config declares a read replica or restore.
@@ -139,8 +202,8 @@ func forbidEmptyConfigOnCreate(config models.PostgresServiceResourceModel) diag.
 // (and, for a replica, size) are reproduced verbatim on the new instance, so a
 // supplied value that differs from the source's is an error; omitting them
 // inherits the source's value. size on a restore (the new instance comes up at
-// the backup's size, not the source's current one) and ha_type (server-assigned
-// for a new replica/restore, set in place afterward) are NOT taken from the
+// the backup's size, not the source's current one) and ha_type / standby_count
+// (server-assigned for a new replica/restore, set in place afterward) are NOT taken from the
 // source, so they must be omitted entirely — setting them would make a known
 // planned value that the apply contradicts. The caller fetches src.
 func sourceAttributeConflicts(config models.PostgresServiceResourceModel, src *api.Postgres, isReplica bool) diag.Diagnostics {
@@ -157,7 +220,7 @@ func sourceAttributeConflicts(config models.PostgresServiceResourceModel, src *a
 			)
 		}
 	}
-	mustOmit := func(name string, configVal types.String, reason string) {
+	mustOmit := func(name string, configVal attr.Value, reason string) {
 		if configVal.IsNull() || configVal.IsUnknown() {
 			return
 		}
@@ -178,6 +241,7 @@ func sourceAttributeConflicts(config models.PostgresServiceResourceModel, src *a
 		mustOmit("size", config.Size, "a restored instance comes up at the backup's size")
 	}
 	mustOmit("ha_type", config.HaType, "HA mode is server-assigned for a new replica/restore and changed in place afterward")
+	mustOmit("standby_count", config.StandbyCount, "HA mode is server-assigned for a new replica/restore and changed in place afterward")
 	return diags
 }
 
@@ -268,7 +332,7 @@ func requireStandardCreateAttributes(config models.PostgresServiceResourceModel)
 // replicaUpdateForbidden blocks the in-place edits the server rejects on a LIVE
 // read replica. Ubicloud refuses any direct PATCH to a read replica with
 // "Read replicas cannot be modified directly! Please modify the parent database
-// instead." (a 400 before it even reads the body), and size / ha_type / tags all
+// instead." (a 400 before it even reads the body), and size / ha_type / standby_count / tags all
 // travel on that PATCH endpoint — so changing them on a live replica can never
 // succeed and would otherwise surface only as an apply-time error plus a
 // non-converging plan. pg_config / pgbouncer_config are NOT blocked: they use a
@@ -294,7 +358,28 @@ func replicaUpdateForbidden(plan, state models.PostgresServiceResourceModel) dia
 	}
 	forbid("size", plan.Size, state.Size)
 	forbid("ha_type", plan.HaType, state.HaType)
+	forbid("standby_count", plan.StandbyCount, state.StandbyCount)
 	forbid("tags", plan.Tags, state.Tags)
+	forbid("deletion_protection", plan.DeletionProtection, state.DeletionProtection)
+	return diags
+}
+
+// forbidDeletionProtectionOnReplicaCreate rejects deletion_protection = true on
+// a new read replica: the setting is applied with a PATCH after create, and the
+// server rejects any direct PATCH to a read replica. Unknown values defer.
+func forbidDeletionProtectionOnReplicaCreate(config models.PostgresServiceResourceModel) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if config.ReadReplicaOf.IsNull() || config.ReadReplicaOf.IsUnknown() {
+		return diags
+	}
+	if config.DeletionProtection.IsUnknown() || !config.DeletionProtection.ValueBool() {
+		return diags
+	}
+	diags.AddAttributeError(
+		path.Root("deletion_protection"),
+		"Deletion protection not available for a read replica",
+		"`deletion_protection = true` cannot be set on a read replica: the provider applies it with an update after create, and the server rejects direct modifications to a read replica. Omit it or set it to false.",
+	)
 	return diags
 }
 
@@ -380,6 +465,15 @@ func (r *PostgresServiceResource) Schema(_ context.Context, _ resource.SchemaReq
 					stringvalidator.OneOf(postgresHaTypes...),
 				},
 			},
+			"standby_count": schema.Int64Attribute{
+				Description: "Optional number of standbys. For 1 Standby Synchronous (Preview), which uses one standby and a WAL listener, set `ha_type = \"sync\"` and `standby_count = 1`. See [High availability](https://clickhouse.com/docs/cloud/managed-postgres/high-availability) for the options.",
+				Optional:    true,
+				Computed:    true,
+				Validators: []validator.Int64{
+					int64validator.OneOf(0, 1, 2),
+					int64validator.AlsoRequires(path.MatchRoot("ha_type")),
+				},
+			},
 			"ip_access": postgresIPAccessSchema(),
 			"tags": schema.MapAttribute{
 				Description: "Resource tags as a key-value map. Values must be non-empty (server's PATCH returns 400 on omitted value). Set `tags = {}` to clear all tags; omit the attribute to preserve the prior value.",
@@ -393,6 +487,15 @@ func (r *PostgresServiceResource) Schema(_ context.Context, _ resource.SchemaReq
 					mapvalidator.SizeAtMost(50), // server MAX_TAGS_PER_RESOURCE
 					mapvalidator.KeysAre(stringvalidator.LengthAtLeast(1)),
 					mapvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1)),
+				},
+			},
+
+			"deletion_protection": schema.BoolAttribute{
+				Description: "Prevent the Postgres service from being deleted. While `true`, `terraform destroy` and any change that replaces the service fail. To delete the service, first set this to `false` in its own apply. Removing the attribute from configuration leaves the current setting unchanged. The API does not accept this setting on create, so the provider turns it on with an update once the new service is running. Only available for organizations with deletion protection enabled. Cannot be set on a live read replica (the server rejects direct modifications to replicas).",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.Bool{
+					internalplanmodifier.UseStateWhenConfigNull(),
 				},
 			},
 
@@ -532,7 +635,7 @@ func (r *PostgresServiceResource) Schema(_ context.Context, _ resource.SchemaReq
 				},
 			},
 			"restore_to_point_in_time": schema.SingleNestedAttribute{
-				Description: "Create this instance by restoring another Postgres instance's backup to a point in time. The whole block is create-time only: changing source_id / restore_target (re-restore to a new point) OR removing it both destroy and recreate the instance. The restored instance's name is this resource's top-level `name` and it is independent of its source. cloud_provider / region / postgres_version are inherited from the source — omit them, or set them to match (a mismatch is a plan-time error); size and ha_type must be omitted (the restored instance comes up at the backup's size and a server-assigned HA mode). Mutually exclusive with read_replica_of.",
+				Description: "Create this instance by restoring another Postgres instance's backup to a point in time. The whole block is create-time only: changing source_id / restore_target (re-restore to a new point) OR removing it both destroy and recreate the instance. The restored instance's name is this resource's top-level `name` and it is independent of its source. cloud_provider / region / postgres_version are inherited from the source — omit them, or set them to match (a mismatch is a plan-time error); size, ha_type and standby_count must be omitted (the restored instance comes up at the backup's size and a server-assigned HA mode). Mutually exclusive with read_replica_of.",
 				Optional:    true,
 				PlanModifiers: []planmodifier.Object{
 					objectplanmodifier.RequiresReplace(),
@@ -666,6 +769,35 @@ func (r *PostgresServiceResource) Create(ctx context.Context, req resource.Creat
 		}
 	}
 
+	// Deletion protection is not accepted on create, so turn it on now. Done
+	// last so a failure in an earlier step never leaves a protected service
+	// that Terraform has to clean up.
+	var sentProtection, reportedProtection *bool
+	if !plan.DeletionProtection.IsNull() && !plan.DeletionProtection.IsUnknown() && plan.DeletionProtection.ValueBool() {
+		sentProtection = plan.DeletionProtection.ValueBoolPointer()
+		body := api.PostgresUpdate{DeletionProtection: sentProtection}
+		// The server treats tags as PUT-like on PATCH, so re-assert them.
+		tags, d := planTagsToAPI(ctx, plan.Tags)
+		resp.Diagnostics.Append(d...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if tags != nil && len(*tags) > 0 {
+			body.Tags = tags
+		}
+		updated, err := r.client.UpdatePostgres(ctx, pg.Id, body)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error enabling Postgres deletion protection",
+				"Provisioned Postgres service "+pg.Id+" but could not turn on deletion protection: "+err.Error(),
+			)
+			return
+		}
+		if updated != nil {
+			reportedProtection = updated.DeletionProtection
+		}
+	}
+
 	// Re-read to pick up hostname / created_at / final state.
 	final, err := r.client.GetPostgres(ctx, pg.Id)
 	if err != nil {
@@ -681,6 +813,12 @@ func (r *PostgresServiceResource) Create(ctx context.Context, req resource.Creat
 	resp.Diagnostics.Append(syncPostgresState(ctx, final, &model)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+	if reportedProtection == nil {
+		reportedProtection = final.DeletionProtection
+	}
+	if detail := settlePostgresProtection(plan.DeletionProtection, sentProtection, reportedProtection, &model); detail != "" {
+		resp.Diagnostics.AddError("Postgres Deletion Protection Not Applied", detail+" Terraform marks the new service as tainted, so run terraform untaint on it before applying again, or the next apply replaces it.")
 	}
 	// postgres_version is Optional+Computed; on a replica/restore create the plan
 	// value is unknown unless planInheritedAttributes pinned it, and syncPostgresState
@@ -765,7 +903,7 @@ func (r *PostgresServiceResource) Read(ctx context.Context, req resource.ReadReq
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-// Update applies in-place mutations: size / ha_type / tags / ip_access (PATCH /postgres),
+// Update applies in-place mutations: size / ha_type / standby_count / tags / ip_access (PATCH /postgres),
 // pg_config / pgbouncer_config (POST /config), and password rotation
 // (PATCH /password). name / cloud_provider / region / postgres_version and
 // restore_to_point_in_time are RequiresReplace; read_replica_of is
@@ -792,23 +930,32 @@ func (r *PostgresServiceResource) Update(ctx context.Context, req resource.Updat
 	rotateValue, rotate := decidePasswordRotationOnUpdate(plan, state, config)
 	ipAccessChanged := !plan.IpAccessList.IsNull() && !plan.IpAccessList.IsUnknown() && !plan.IpAccessList.Equal(state.IpAccessList)
 
-	if updatePlan.Body == nil && !configUpdate.Changed && !rotate && !ipAccessChanged {
+	// An unknown standby_count (state written before the attribute existed)
+	// needs the read below to resolve it.
+	if updatePlan.Body == nil && !configUpdate.Changed && !rotate && !ipAccessChanged && !plan.StandbyCount.IsUnknown() {
 		resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 		return
 	}
 
-	// Instance-level PATCH (size / ha_type / tags).
+	// Instance-level PATCH (size / ha_type / standby_count / tags / deletion_protection).
+	plannedProtection := plan.DeletionProtection
+	var sentProtection, reportedProtection *bool
 	if updatePlan.Body != nil {
-		if _, err := r.client.UpdatePostgres(ctx, state.ID.ValueString(), *updatePlan.Body); err != nil {
+		updated, err := r.client.UpdatePostgres(ctx, state.ID.ValueString(), *updatePlan.Body)
+		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error updating Postgres service",
 				"Could not update Postgres service "+state.ID.ValueString()+": "+err.Error(),
 			)
 			return
 		}
+		sentProtection = updatePlan.Body.DeletionProtection
+		if updated != nil {
+			reportedProtection = updated.DeletionProtection
+		}
 		if updatePlan.TransitionExpected {
 			// Field-aware wait: poll until the server reflects the PATCHed
-			// values (size / ha_type / tags) AND is running, held for a settle
+			// values (size / ha_type / standby_count / tags) AND is running, held for a settle
 			// window. A state-only wait would race the Ubicloud queue.
 			predicate := buildPostgresMatchPredicate(updatePlan.Body)
 			if err := r.client.WaitForPostgresMatch(ctx, state.ID.ValueString(), predicate, postgresDefaultUpdateTimeoutSeconds); err != nil {
@@ -875,6 +1022,13 @@ func (r *PostgresServiceResource) Update(ctx context.Context, req resource.Updat
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	// The GET is the most recent value; fall back to the PATCH response.
+	if pg.DeletionProtection != nil {
+		reportedProtection = pg.DeletionProtection
+	}
+	if detail := settlePostgresProtection(plannedProtection, sentProtection, reportedProtection, &plan); detail != "" {
+		resp.Diagnostics.AddError("Postgres Deletion Protection Not Applied", detail)
+	}
 	cfg, err := r.client.GetPostgresConfig(ctx, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -902,6 +1056,18 @@ func (r *PostgresServiceResource) Delete(ctx context.Context, req resource.Delet
 
 	if err := r.client.DeletePostgres(ctx, state.ID.ValueString()); err != nil {
 		if api.IsNotFound(err) {
+			return
+		}
+		if errors.Is(err, api.ErrPostgresDeletionProtected) {
+			resp.Diagnostics.AddError(
+				"Postgres Service Is Protected From Deletion",
+				"Deletion protection is enabled for this Postgres service. Set deletion_protection = false and run terraform apply, then delete the service. "+
+					"If this delete is part of a change that replaces the service (any attribute that forces replacement, or -replace), "+
+					"turn protection off in its own apply, without that change, first. "+
+					"If the resource is tainted, run terraform untaint first. "+
+					"If the resource is no longer in your configuration, add it back with deletion_protection = false and apply, or turn protection off in the ClickHouse Cloud console. "+
+					"If Terraform already created a replacement (create_before_destroy), turn protection off for Postgres service "+state.ID.ValueString()+" in the ClickHouse Cloud console, then apply again.",
+			)
 			return
 		}
 		resp.Diagnostics.AddError(
@@ -956,9 +1122,11 @@ func (r *PostgresServiceResource) ModifyPlan(ctx context.Context, req resource.M
 		resp.Diagnostics.Append(requireStandardCreateAttributes(config)...)
 		resp.Diagnostics.Append(requireDeclaredCredential(config)...)
 		resp.Diagnostics.Append(forbidEmptyConfigOnCreate(config)...)
+		resp.Diagnostics.Append(forbidDeletionProtectionOnReplicaCreate(config)...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("standby_count"), planStandbyCount(config, plan, nil))...)
 		// For a read replica / restore, fetch the source, validate any supplied
 		// attributes against it (a conflict is an error), and pin the inherited
 		// values so the plan shows real values that match the post-apply read.
@@ -971,6 +1139,9 @@ func (r *PostgresServiceResource) ModifyPlan(ctx context.Context, req resource.M
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	plan.StandbyCount = planStandbyCount(config, plan, &state)
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("standby_count"), plan.StandbyCount)...)
 
 	// Primaries must declare a credential (or an origin). A live replica —
 	// known is_primary=false, including one adopted by import where
@@ -997,6 +1168,7 @@ func (r *PostgresServiceResource) ModifyPlan(ctx context.Context, req resource.M
 	// Terraform reports as an inconsistent result.
 	if originSourceChanged(config, state) {
 		resp.Diagnostics.Append(forbidEmptyConfigOnCreate(config)...)
+		resp.Diagnostics.Append(forbidDeletionProtectionOnReplicaCreate(config)...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -1020,7 +1192,7 @@ func (r *PostgresServiceResource) ModifyPlan(ctx context.Context, req resource.M
 
 	// A live read replica (is_primary false — the promotion case returned above —
 	// with read_replica_of still declared) cannot be modified directly: the server
-	// 400s any size / ha_type / tags PATCH. Surface that at plan time instead of an
+	// 400s any size / ha_type / standby_count / tags PATCH. Surface that at plan time instead of an
 	// apply-time error and a plan that never converges. (read_replica_of changes
 	// are handled earlier: a re-point re-derives via originSourceChanged, and a
 	// removal replaces via readReplicaOfRequiresReplace.)
@@ -1043,7 +1215,7 @@ func (r *PostgresServiceResource) ModifyPlan(ctx context.Context, req resource.M
 // replica matches its primary's SKU). size is NOT pinned for a restore: it can
 // come up at the backup's size, which may differ from the source's current
 // size, and pinning a KNOWN value the apply contradicts trips an
-// inconsistent-result error. ha_type and (for restore) size are left for apply
+// inconsistent-result error. ha_type, standby_count and (for restore) size are left for apply
 // (sourceAttributeConflicts requires them omitted, so they stay unknown and
 // syncPostgresState resolves them). Skipped when the source id is unknown
 // (interpolated) or the client isn't configured — the Computed attributes then
@@ -1100,8 +1272,9 @@ func (r *PostgresServiceResource) planInheritedAttributes(ctx context.Context, c
 		// restore: the new instance comes up at the backup's size, not the source's.
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("size"), types.StringUnknown())...)
 	}
-	// ha_type is server-assigned for a new replica/restore.
+	// ha_type and standby_count are server-assigned for a new replica/restore.
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("ha_type"), types.StringUnknown())...)
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("standby_count"), types.Int64Unknown())...)
 }
 
 // stringOrUnknown returns a known value, or Unknown for an empty string, so an
@@ -1169,6 +1342,7 @@ func planToPostgresCreate(ctx context.Context, plan models.PostgresServiceResour
 	if !plan.HaType.IsNull() && !plan.HaType.IsUnknown() {
 		body.HaType = plan.HaType.ValueString()
 	}
+	body.StandbyCount = standbyCountToAPI(plan.StandbyCount)
 
 	tags, d := planTagsToAPI(ctx, plan.Tags)
 	diags.Append(d...)
@@ -1247,9 +1421,9 @@ func planToRestoreRequest(ctx context.Context, plan models.PostgresServiceResour
 // postgresUpdatePlan bundles the two artifacts buildPostgresUpdate produces.
 //
 //   - Body == nil           → no diff; caller skips the PATCH entirely.
-//   - Body != nil           → sparse PATCH body (size, ha_type, tags).
+//   - Body != nil           → sparse PATCH body (size, ha_type, standby_count, tags).
 //   - TransitionExpected    → server processes the mutation as a state
-//     transition (size, ha_type); caller follows up with WaitForPostgresMatch
+//     transition (size, ha_type, standby_count); caller follows up with WaitForPostgresMatch
 //     using buildPostgresMatchPredicate(Body).
 type postgresUpdatePlan struct {
 	Body               *api.PostgresUpdate
@@ -1270,10 +1444,19 @@ func buildPostgresUpdate(ctx context.Context, plan, state models.PostgresService
 		changed = true
 		transitionExpected = true
 	}
-	if !plan.HaType.Equal(state.HaType) {
+	// The pair travels together: the server validates standbyCount against
+	// haType, and haType alone would keep or reset the count.
+	if !plan.HaType.Equal(state.HaType) || (!plan.StandbyCount.IsUnknown() && !plan.StandbyCount.Equal(state.StandbyCount)) {
 		update.HaType = plan.HaType.ValueString()
+		update.StandbyCount = standbyCountToAPI(plan.StandbyCount)
 		changed = true
 		transitionExpected = true
+	}
+
+	// Not a transition: the flag flips without changing the instance.
+	if !plan.DeletionProtection.IsNull() && !plan.DeletionProtection.IsUnknown() && !plan.DeletionProtection.Equal(state.DeletionProtection) {
+		update.DeletionProtection = plan.DeletionProtection.ValueBoolPointer()
+		changed = true
 	}
 
 	tagsChanged, mappedFromPlan, d := diffTags(ctx, plan, state)
@@ -1285,7 +1468,7 @@ func buildPostgresUpdate(ctx context.Context, plan, state models.PostgresService
 		update.Tags = mappedFromPlan
 		changed = true
 	} else if changed {
-		// Tags unchanged but size/ha_type changing — re-assert state tags so
+		// Tags unchanged but size/ha_type/standby_count/deletion_protection changing — re-assert state tags so
 		// the server's PUT-like tag semantics don't wipe them.
 		preserved, d := planTagsToAPI(ctx, state.Tags)
 		diags.Append(d...)
@@ -1305,13 +1488,24 @@ func buildPostgresUpdate(ctx context.Context, plan, state models.PostgresService
 	return postgresUpdatePlan{Body: &update, TransitionExpected: transitionExpected}, diags
 }
 
+// standbyCountToAPI returns the wire value for a known standby_count, or nil
+// (field omitted) when it is null or unknown.
+func standbyCountToAPI(v types.Int64) *int {
+	if v.IsNull() || v.IsUnknown() {
+		return nil
+	}
+	n := int(v.ValueInt64())
+	return &n
+}
+
 // buildPostgresMatchPredicate returns a predicate for WaitForPostgresMatch that
 // succeeds once the instance is running AND the server reflects the values we
-// PATCHed (size / ha_type / tags). This is field-aware so the wait doesn't
+// PATCHed (size / ha_type / standby_count / tags). This is field-aware so the wait doesn't
 // settle on a stale 'running' before Ubicloud commits the queued change.
 func buildPostgresMatchPredicate(body *api.PostgresUpdate) func(*api.Postgres) bool {
 	expectSize := body.Size
 	expectHaType := body.HaType
+	expectStandbyCount := body.StandbyCount
 	var expectTags map[string]string
 	tagsRequested := body.Tags != nil
 	if tagsRequested {
@@ -1328,6 +1522,9 @@ func buildPostgresMatchPredicate(body *api.PostgresUpdate) func(*api.Postgres) b
 			return false
 		}
 		if expectHaType != "" && pg.HaType != expectHaType {
+			return false
+		}
+		if expectStandbyCount != nil && (pg.StandbyCount == nil || *pg.StandbyCount != *expectStandbyCount) {
 			return false
 		}
 		if tagsRequested {
@@ -1417,6 +1614,12 @@ func syncPostgresState(ctx context.Context, pg *api.Postgres, state *models.Post
 	} else {
 		out.HaType = types.StringValue("none")
 	}
+	// standbyCount is schema-optional too; fall back to the ha_type default.
+	if pg.StandbyCount != nil {
+		out.StandbyCount = types.Int64Value(int64(*pg.StandbyCount))
+	} else {
+		out.StandbyCount = defaultStandbyCount(out.HaType)
+	}
 	out.IsPrimary = types.BoolValue(pg.IsPrimary)
 	if pg.Hostname != "" {
 		out.Hostname = types.StringValue(pg.Hostname)
@@ -1441,6 +1644,7 @@ func syncPostgresState(ctx context.Context, pg *api.Postgres, state *models.Post
 		return diags
 	}
 	out.IpAccessList = ipAccess
+	out.DeletionProtection = postgresDeletionProtectionFromAPI(state.DeletionProtection, pg.DeletionProtection)
 
 	*state = out
 	return diags
@@ -1461,6 +1665,43 @@ func apiTagsToMapValue(apiTags []api.Tag) (types.Map, diag.Diagnostics) {
 	m, d := types.MapValue(types.StringType, filtered)
 	diags.Append(d...)
 	return m, diags
+}
+
+// postgresDeletionProtectionFromAPI reads an omitted field as off (the API
+// reports a protected service) and never turns an unset value into false, so
+// organizations without the feature see no drift.
+func postgresDeletionProtectionFromAPI(current types.Bool, apiValue *bool) types.Bool {
+	switch {
+	case apiValue != nil && *apiValue:
+		return types.BoolValue(true)
+	case current.IsNull() || current.IsUnknown():
+		return types.BoolNull()
+	default:
+		return types.BoolValue(false)
+	}
+}
+
+// settlePostgresProtection sets the deletion_protection value to record after
+// an apply, and returns an error detail when the API did not confirm the sent
+// value (instead of Terraform's generic "inconsistent result after apply").
+// sent is nil when no value was sent.
+func settlePostgresProtection(planned types.Bool, sent, reported *bool, state *models.PostgresServiceResourceModel) string {
+	switch {
+	case sent == nil:
+		if !planned.IsUnknown() {
+			state.DeletionProtection = planned
+		}
+		return ""
+	case reported == nil && *sent:
+		state.DeletionProtection = types.BoolNull()
+		return "ClickHouse Cloud did not confirm deletion_protection = true, so the Postgres service may not be protected. Check that deletion protection is available for your organization, then apply again."
+	case reported != nil && *reported != *sent:
+		state.DeletionProtection = types.BoolValue(*reported)
+		return fmt.Sprintf("ClickHouse Cloud returned deletion_protection = %t after the provider sent %t. Apply again, or check the setting in the ClickHouse Cloud console.", *reported, *sent)
+	default:
+		state.DeletionProtection = types.BoolValue(*sent)
+		return ""
+	}
 }
 
 // ---------------------------------------------------------------------------

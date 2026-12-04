@@ -1163,6 +1163,15 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 											boolplanmodifier.UseStateForUnknown(),
 										},
 									},
+									"use_json_native_format": schema.BoolAttribute{
+										MarkdownDescription: "Store `json` and `jsonb` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`; `json[]` and `jsonb[]` become `Array(JSON)`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.",
+										Optional:            true,
+										Computed:            true,
+										Default:             booldefault.StaticBool(false),
+										PlanModifiers: []planmodifier.Bool{
+											useJsonNativeFormatRequiresReplace(),
+										},
+									},
 									"initial_load_parallelism": schema.Int64Attribute{
 										Description: "Number of parallel connections to use during initial load.",
 										Optional:    true,
@@ -1489,6 +1498,15 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										PlanModifiers: []planmodifier.Bool{
 											boolplanmodifier.RequiresReplace(),
 											boolplanmodifier.UseStateForUnknown(),
+										},
+									},
+									"use_json_native_format": schema.BoolAttribute{
+										MarkdownDescription: "Store `JSON` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.",
+										Optional:            true,
+										Computed:            true,
+										Default:             booldefault.StaticBool(false),
+										PlanModifiers: []planmodifier.Bool{
+											useJsonNativeFormatRequiresReplace(),
 										},
 									},
 									"initial_load_parallelism": schema.Int64Attribute{
@@ -2244,7 +2262,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				},
 			},
 			"settings": schema.DynamicAttribute{
-				Description: "Advanced configuration options for the ClickPipe. These settings are specific to each pipe. For the complete list of available options, see the OpenAPI documentation at https://clickhouse.com/docs/cloud/manage/api/swagger (search for the ClickPipes settings endpoint).",
+				Description: "Advanced configuration options for the ClickPipe. These settings are specific to each pipe. For the complete list of available options, see the OpenAPI documentation at https://clickhouse.com/docs/cloud/manage/api/swagger (search for the ClickPipes settings endpoint). Terraform manages only the settings set here: any other setting the ClickPipe has, such as a default the service picks, is not tracked and never shows up as a change. Settings cannot be unset, so removing one from the configuration leaves it at its current value on the ClickPipe and only stops Terraform from tracking it.",
 				Optional:    true,
 			},
 			"trigger_resync": schema.BoolAttribute{
@@ -2993,6 +3011,8 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 	c.planStateAttribute(ctx, request, response)
 
 	c.warnAboutCDCTableCleanup(ctx, request, response, plan, state)
+
+	warnAboutSettingsLeavingState(response, plan, state)
 }
 
 // warnAboutCDCTableCleanup tells the practitioner that a replacement leaves the
@@ -3539,6 +3559,38 @@ func sourceFieldsChangedIgnoringMappings(planObj, stateObj types.Object) bool {
 	return false
 }
 
+// dbConnectionAttributes are the database source attributes that change where or how a pipe connects.
+// The API rejects a change to any of them unless the PATCH resends the credentials, so the stored
+// password is never sent to a new address.
+var dbConnectionAttributes = []string{
+	"host",
+	"port",
+	"uri",
+	"tls_host",
+	"ca_certificate",
+	"disable_tls",
+	"skip_cert_verification",
+	"authentication",
+}
+
+// dbConnectionChanged reports whether plan and state differ in any of dbConnectionAttributes.
+// Attributes the source type doesn't have are skipped.
+func dbConnectionChanged(planObj, stateObj types.Object) bool {
+	planAttrs := planObj.Attributes()
+	stateAttrs := stateObj.Attributes()
+	for _, name := range dbConnectionAttributes {
+		planVal, ok := planAttrs[name]
+		if !ok {
+			continue
+		}
+		stateVal, ok := stateAttrs[name]
+		if !ok || !planVal.Equal(stateVal) {
+			return true
+		}
+	}
+	return false
+}
+
 // extractSourceFromPlan builds the API source from plan. config supplies write-only credentials stripped from plan; pass nil in unit tests not exercising write-only behavior.
 func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnostics *diag.Diagnostics, plan models.ClickPipeResourceModel, config *models.ClickPipeResourceModel, isUpdate bool) *api.ClickPipeSource {
 	source := &api.ClickPipeSource{}
@@ -4058,6 +4110,10 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 			val := settingsModel.AllowNullableColumns.ValueBool()
 			settings.AllowNullableColumns = &val
 		}
+		if !settingsModel.UseJsonNativeFormat.IsNull() && !settingsModel.UseJsonNativeFormat.IsUnknown() {
+			val := settingsModel.UseJsonNativeFormat.ValueBool()
+			settings.UseJsonNativeFormat = &val
+		}
 		if !settingsModel.InitialLoadParallelism.IsNull() && !settingsModel.InitialLoadParallelism.IsUnknown() {
 			val := int(settingsModel.InitialLoadParallelism.ValueInt64())
 			settings.InitialLoadParallelism = &val
@@ -4272,6 +4328,10 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 		if !settingsModel.AllowNullableColumns.IsNull() && !settingsModel.AllowNullableColumns.IsUnknown() {
 			val := settingsModel.AllowNullableColumns.ValueBool()
 			settings.AllowNullableColumns = &val
+		}
+		if !settingsModel.UseJsonNativeFormat.IsNull() && !settingsModel.UseJsonNativeFormat.IsUnknown() {
+			val := settingsModel.UseJsonNativeFormat.ValueBool()
+			settings.UseJsonNativeFormat = &val
 		}
 		if !settingsModel.InitialLoadParallelism.IsNull() && !settingsModel.InitialLoadParallelism.IsUnknown() {
 			val := int(settingsModel.InitialLoadParallelism.ValueInt64())
@@ -5086,6 +5146,15 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			settingsModel.AllowNullableColumns = types.BoolNull()
 		}
 
+		// UseJsonNativeFormat: preserve state/plan value when API doesn't return this field, else the API default (false)
+		if clickPipe.Source.Postgres.Settings.UseJsonNativeFormat != nil {
+			settingsModel.UseJsonNativeFormat = types.BoolValue(*clickPipe.Source.Postgres.Settings.UseJsonNativeFormat)
+		} else if !stateSettingsModel.UseJsonNativeFormat.IsNull() {
+			settingsModel.UseJsonNativeFormat = stateSettingsModel.UseJsonNativeFormat
+		} else {
+			settingsModel.UseJsonNativeFormat = types.BoolValue(false)
+		}
+
 		if clickPipe.Source.Postgres.Settings.InitialLoadParallelism != nil {
 			settingsModel.InitialLoadParallelism = types.Int64Value(int64(*clickPipe.Source.Postgres.Settings.InitialLoadParallelism))
 		} else {
@@ -5345,6 +5414,15 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			settingsModel.AllowNullableColumns = types.BoolValue(*clickPipe.Source.MySQL.Settings.AllowNullableColumns)
 		} else {
 			settingsModel.AllowNullableColumns = types.BoolNull()
+		}
+
+		// UseJsonNativeFormat: preserve state/plan value when API doesn't return this field, else the API default (false)
+		if clickPipe.Source.MySQL.Settings.UseJsonNativeFormat != nil {
+			settingsModel.UseJsonNativeFormat = types.BoolValue(*clickPipe.Source.MySQL.Settings.UseJsonNativeFormat)
+		} else if !stateSettingsModel.UseJsonNativeFormat.IsNull() {
+			settingsModel.UseJsonNativeFormat = stateSettingsModel.UseJsonNativeFormat
+		} else {
+			settingsModel.UseJsonNativeFormat = types.BoolValue(false)
 		}
 
 		if clickPipe.Source.MySQL.Settings.InitialLoadParallelism != nil {
@@ -6024,23 +6102,7 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 		state.FieldMappings, _ = types.ListValue(models.ClickPipeFieldMappingModel{}.ObjectType(), fieldMappingList)
 	}
 
-	// Handle settings
-	if len(clickPipe.Settings) > 0 {
-		settingsElements := make(map[string]attr.Value)
-		for key, value := range clickPipe.Settings {
-			settingsElements[key] = utils.ConvertJSONValueToTerraform(value)
-		}
-		// Create object type dynamically based on actual values
-		attrTypes := make(map[string]attr.Type)
-		for key := range settingsElements {
-			attrTypes[key] = settingsElements[key].Type(ctx)
-		}
-
-		settingsObj, _ := types.ObjectValue(attrTypes, settingsElements)
-		state.Settings = types.DynamicValue(settingsObj)
-	} else {
-		state.Settings = types.DynamicNull()
-	}
+	state.Settings = managedClickPipeSettings(ctx, state.Settings, clickPipe.Settings)
 
 	// trigger_resync is a trigger attribute that auto-resets to false
 	// It's not persisted by the API, so always set it to false in state
@@ -6088,26 +6150,44 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
-	// Check if pipe is in Completed state - only allow resync operations
-	if state.State.ValueString() == api.ClickPipeCompletedState {
-		// Allow trigger_resync operation on Completed pipes (e.g., snapshot-only Postgres pipes)
-		// Check config (not plan) because ModifyPlan already set plan.TriggerResync to false
-		isOnlyResync := !config.TriggerResync.IsNull() && config.TriggerResync.ValueBool() &&
-			plan.Name.Equal(state.Name) &&
-			plan.Source.Equal(state.Source) &&
-			plan.Destination.Equal(state.Destination) &&
-			plan.FieldMappings.Equal(state.FieldMappings) &&
-			plan.Settings.Equal(state.Settings) &&
-			plan.Stopped.Equal(state.Stopped) &&
-			plan.Scaling.Equal(state.Scaling)
+	newSettingsMap, err := c.clickPipeSettingsUpdate(ctx, plan, state)
+	if err != nil {
+		response.Diagnostics.AddError(
+			"Error Updating ClickPipe Settings",
+			"Could not update ClickPipe settings, unexpected error: "+err.Error(),
+		)
+		return
+	}
+	settingsChanged := len(newSettingsMap) > 0
 
-		if !isOnlyResync {
-			response.Diagnostics.AddError(
-				"Error Modifying ClickPipe",
-				fmt.Sprintf("ClickPipe is in the %s state and cannot be modified. Only resync operations are allowed via trigger_resync attribute.", api.ClickPipeCompletedState),
-			)
-			return
-		}
+	// Check config (not plan) because ModifyPlan already set plan.TriggerResync to false
+	resyncRequested := !config.TriggerResync.IsNull() && config.TriggerResync.ValueBool()
+	pipeUnchanged := plan.Name.Equal(state.Name) &&
+		plan.Source.Equal(state.Source) &&
+		plan.Destination.Equal(state.Destination) &&
+		plan.FieldMappings.Equal(state.FieldMappings) &&
+		!settingsChanged &&
+		plan.Stopped.Equal(state.Stopped) &&
+		plan.Scaling.Equal(state.Scaling)
+
+	// The plan only changes which settings state tracks: some left the
+	// configuration, or the ClickPipe already has the ones it now sets. There
+	// is nothing to send, so record the plan without touching the ClickPipe,
+	// which also keeps this possible for a Completed pipe.
+	if pipeUnchanged && !resyncRequested {
+		plan.State = state.State
+		response.Diagnostics.Append(response.State.Set(ctx, plan)...)
+		return
+	}
+
+	// A Completed pipe only allows a resync (e.g., snapshot-only Postgres
+	// pipes), which is all that is left here when nothing else changes.
+	if state.State.ValueString() == api.ClickPipeCompletedState && !pipeUnchanged {
+		response.Diagnostics.AddError(
+			"Error Modifying ClickPipe",
+			fmt.Sprintf("ClickPipe is in the %s state and cannot be modified. Only resync operations are allowed via trigger_resync attribute.", api.ClickPipeCompletedState),
+		)
+		return
 	}
 
 	var pipeChanged bool
@@ -6153,8 +6233,8 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
 
-				// Omit unchanged credentials from PATCH to avoid server-side re-encryption.
-				if !credentialsChanged && source.Postgres != nil {
+				// Omit unchanged credentials from PATCH to avoid server-side re-encryption, unless the connection changed.
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.Postgres, stateSourceModel.Postgres) && source.Postgres != nil {
 					source.Postgres.Credentials = nil
 				}
 
@@ -6245,7 +6325,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
 
-				if !credentialsChanged && source.MySQL != nil {
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.MySQL, stateSourceModel.MySQL) && source.MySQL != nil {
 					source.MySQL.Credentials = nil
 				}
 
@@ -6321,7 +6401,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 			if tableMappingsChanged || otherFieldsChanged {
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
-				if !credentialsChanged && source.MongoDB != nil {
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.MongoDB, stateSourceModel.MongoDB) && source.MongoDB != nil {
 					source.MongoDB.Credentials = nil
 				}
 				clickPipeUpdate.Source = source
@@ -6500,25 +6580,6 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 			clickPipeUpdate.FieldMappings[i] = api.ClickPipeFieldMapping{
 				SourceField:      fieldMappingModel.SourceField.ValueString(),
 				DestinationField: fieldMappingModel.DestinationField.ValueString(),
-			}
-		}
-	}
-
-	// Handle settings separately using dedicated endpoint
-	var settingsChanged bool
-	var newSettingsMap map[string]any
-
-	if !plan.Settings.Equal(state.Settings) {
-		settingsChanged = true
-		newSettingsMap = make(map[string]any)
-		if !plan.Settings.IsNull() && !plan.Settings.IsUnknown() {
-			underlyingValue := plan.Settings.UnderlyingValue()
-
-			// Settings should be an object/map at the top level
-			if objValue, ok := underlyingValue.(types.Object); ok {
-				for key, value := range objValue.Attributes() {
-					newSettingsMap[key] = utils.ConvertTerraformValueToJSON(value)
-				}
 			}
 		}
 	}

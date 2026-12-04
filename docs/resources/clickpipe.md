@@ -104,7 +104,7 @@ resource "clickhouse_clickpipe" "kafka_clickpipe" {
 
 - `field_mappings` (Attributes List) Field mapping between source and destination table. (see [below for nested schema](#nestedatt--field_mappings))
 - `scaling` (Attributes) (see [below for nested schema](#nestedatt--scaling))
-- `settings` (Dynamic) Advanced configuration options for the ClickPipe. These settings are specific to each pipe. For the complete list of available options, see the OpenAPI documentation at https://clickhouse.com/docs/cloud/manage/api/swagger (search for the ClickPipes settings endpoint).
+- `settings` (Dynamic) Advanced configuration options for the ClickPipe. These settings are specific to each pipe. For the complete list of available options, see the OpenAPI documentation at https://clickhouse.com/docs/cloud/manage/api/swagger (search for the ClickPipes settings endpoint). Terraform manages only the settings set here: any other setting the ClickPipe has, such as a default the service picks, is not tracked and never shows up as a change. Settings cannot be unset, so removing one from the configuration leaves it at its current value on the ClickPipe and only stops Terraform from tracking it.
 - `stopped` (Boolean) Whether the ClickPipe should be stopped. Default is `false`. For streaming and object-storage ClickPipes, set to `true` to create the pipe without starting ingestion, then set to `false` and apply to start it. Database ClickPipes cannot be created stopped. This is the configured intent; `state` reports the live status.
 - `trigger_resync` (Boolean) Set to `true` to trigger a resync operation. Only applicable for Postgres pipes. Automatically resets to `false` after the resync is triggered. **Note:** This will always show a diff in `terraform plan` after setting to `true` since it resets to `false` in state.
 
@@ -507,6 +507,7 @@ Optional:
 - `snapshot_number_of_parallel_tables` (Number) Number of parallel tables to snapshot.
 - `sync_interval_seconds` (Number) Interval in seconds to sync data from MySQL.
 - `use_compression` (Boolean) Enable compression for the MySQL replication connection.
+- `use_json_native_format` (Boolean) Store `JSON` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{"_value": ...}`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.
 
 
 <a id="nestedatt--source--mysql--table_mappings"></a>
@@ -620,6 +621,7 @@ Optional:
 - `snapshot_num_rows_per_partition` (Number) Number of rows to snapshot per partition.
 - `snapshot_number_of_parallel_tables` (Number) Number of parallel tables to snapshot.
 - `sync_interval_seconds` (Number) Interval in seconds to sync data from Postgres.
+- `use_json_native_format` (Boolean) Store `json` and `jsonb` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{"_value": ...}`; `json[]` and `jsonb[]` become `Array(JSON)`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.
 
 
 <a id="nestedatt--source--postgres--table_mappings"></a>
