@@ -179,8 +179,11 @@ func (r *ByocEnrollmentTokenResource) Create(ctx context.Context, req resource.C
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
+// The conflict wait bounds only the pauses between attempts. Each mint runs on
+// the caller's context: cancelling a mint in flight could drop a token the API
+// already issued, and tokens cannot be revoked.
 func (r *ByocEnrollmentTokenResource) mintWhenTrustAdmitted(ctx context.Context, byocId string, request api.ByocEnrollmentTokenRequest) (*api.ByocEnrollmentToken, error) {
-	ctx, cancel := context.WithTimeout(ctx, byocEnrollmentTokenConflictWait)
+	waitCtx, cancel := context.WithTimeout(ctx, byocEnrollmentTokenConflictWait)
 	defer cancel()
 
 	var token *api.ByocEnrollmentToken
@@ -197,8 +200,8 @@ func (r *ByocEnrollmentTokenResource) mintWhenTrustAdmitted(ctx context.Context,
 		}
 		return backoff.Permanent(err)
 	}
-	err := backoff.Retry(mint, backoff.WithContext(backoff.NewConstantBackOff(byocEnrollmentTokenConflictInterval), ctx))
-	if err != nil && lastConflict != nil && ctx.Err() != nil {
+	err := backoff.Retry(mint, backoff.WithContext(backoff.NewConstantBackOff(byocEnrollmentTokenConflictInterval), waitCtx))
+	if err != nil && lastConflict != nil && waitCtx.Err() != nil && ctx.Err() == nil {
 		return nil, lastConflict
 	}
 	return token, err

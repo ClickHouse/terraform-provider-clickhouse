@@ -180,6 +180,44 @@ func TestByocEnrollmentTokenCreateGivesUpAfterConflictWait(t *testing.T) {
 	}
 }
 
+func TestByocEnrollmentTokenCreateKeepsMintInFlightPastConflictWait(t *testing.T) {
+	t.Setenv(utils.SuppressBetaWarningsEnvVar, "true")
+	shortenByocEnrollmentTokenWait(t, 50*time.Millisecond)
+	ctx := context.Background()
+	r, schemaResp := byocEnrollmentTokenSchema(t)
+	plan := byocEnrollmentTokenPlan(t, schemaResp, types.Int64Null())
+
+	calls := 0
+	mc := minimock.NewController(t)
+	r.client = api.NewClientMock(mc).
+		CreateByocInfrastructureEnrollmentTokenMock.
+		Set(func(ctx context.Context, _ string, _ api.ByocEnrollmentTokenRequest) (*api.ByocEnrollmentToken, error) {
+			calls++
+			if calls == 1 {
+				return nil, errors.New("status: 409, body: trust not admitted")
+			}
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(200 * time.Millisecond):
+				return &api.ByocEnrollmentToken{Token: "enroll-secret", ExpiresAt: "2026-01-01T04:00:00Z"}, nil
+			}
+		})
+
+	resp := resource.CreateResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
+	r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Create diagnostics: %v; a mint in flight when the conflict wait ends must not be cancelled", resp.Diagnostics)
+	}
+	var state byocEnrollmentTokenModel
+	if diags := resp.State.Get(ctx, &state); diags.HasError() {
+		t.Fatalf("read state: %v", diags)
+	}
+	if state.Token.ValueString() != "enroll-secret" {
+		t.Errorf("token = %q; want the token the slow mint returned", state.Token.ValueString())
+	}
+}
+
 func TestByocEnrollmentTokenReadNeverMints(t *testing.T) {
 	ctx := context.Background()
 	r, schemaResp := byocEnrollmentTokenSchema(t)
