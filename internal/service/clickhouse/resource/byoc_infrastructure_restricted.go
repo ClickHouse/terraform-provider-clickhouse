@@ -283,6 +283,20 @@ func byocConfigIsRestricted(model *models.ByocInfrastructureResourceModel) bool 
 	return isKnown(model.AccessModel) && api.IsRestrictedAccess(model.AccessModel.ValueString())
 }
 
+// byocRejectRestrictedTags runs at plan time and again when Create and Update
+// build their requests: tags unknown at plan time pass ValidateConfig, and the
+// API refuses any tags on a restricted-access infrastructure.
+func byocRejectRestrictedTags(model *models.ByocInfrastructureResourceModel, diags *diag.Diagnostics) {
+	if !byocConfigIsRestricted(model) || !isKnown(model.Tags) || len(model.Tags.Elements()) == 0 {
+		return
+	}
+	diags.AddAttributeError(
+		path.Root("tags"),
+		"tags is not supported with access_model = \"restricted\"",
+		"ClickHouse cannot tag cloud resources in a restricted-access account. Tag them in the configuration that provisions them.",
+	)
+}
+
 // byocValidateAccessModel checks the restricted / standard split at plan
 // time, so a configuration the API would refuse fails before any call.
 func byocValidateAccessModel(ctx context.Context, model *models.ByocInfrastructureResourceModel, diags *diag.Diagnostics) {
@@ -316,13 +330,7 @@ func byocValidateAccessModel(ctx context.Context, model *models.ByocInfrastructu
 			)
 		}
 	}
-	if isKnown(model.Tags) && len(model.Tags.Elements()) > 0 {
-		diags.AddAttributeError(
-			path.Root("tags"),
-			"tags is not supported with access_model = \"restricted\"",
-			"ClickHouse cannot tag cloud resources in a restricted-access account. Tag them in the configuration that provisions them.",
-		)
-	}
+	byocRejectRestrictedTags(model, diags)
 
 	if !isKnown(model.RestrictedFacts) {
 		return

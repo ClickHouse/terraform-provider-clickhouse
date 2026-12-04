@@ -1049,6 +1049,7 @@ func applyByocSummaryFallback(ctx context.Context, infra *api.ByocInfrastructure
 
 func byocCreateRequestFromModel(ctx context.Context, model *models.ByocInfrastructureResourceModel) (api.ByocInfrastructureCreateRequest, diag.Diagnostics) {
 	var diags diag.Diagnostics
+	byocRejectRestrictedTags(model, &diags)
 
 	request := api.ByocInfrastructureCreateRequest{
 		RegionId:                 model.RegionID.ValueString(),
@@ -1172,6 +1173,7 @@ func byocPostCreatePatch(config *models.ByocInfrastructureResourceModel, details
 
 func byocUpdateRequestFromModels(ctx context.Context, plan *models.ByocInfrastructureResourceModel, state *models.ByocInfrastructureResourceModel) (api.ByocInfrastructureUpdateRequest, bool, diag.Diagnostics) {
 	var diags diag.Diagnostics
+	byocRejectRestrictedTags(plan, &diags)
 	patch := api.ByocInfrastructureUpdateRequest{}
 	hasPatch := false
 

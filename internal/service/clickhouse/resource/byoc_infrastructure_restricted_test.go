@@ -167,6 +167,55 @@ func TestByocInfrastructureResourceCreateRestricted(t *testing.T) {
 	}
 }
 
+// Tags unknown at plan time pass ValidateConfig, so Create and Update refuse
+// them once they are known instead of sending them to the API.
+func TestByocRestrictedRequestsRefuseTagsKnownAtApply(t *testing.T) {
+	t.Setenv(utils.SuppressBetaWarningsEnvVar, "true")
+	ctx := context.Background()
+	tagged := byocRestrictedModel(t)
+	tagged.Tags = types.MapValueMust(types.StringType, map[string]attr.Value{"team": types.StringValue("byoc")})
+
+	t.Run("create", func(t *testing.T) {
+		r, schemaResp := byocInfraSchema(t)
+		plan := tfsdk.Plan{Schema: schemaResp.Schema}
+		if diags := plan.Set(ctx, &tagged); diags.HasError() {
+			t.Fatalf("set plan: %v", diags)
+		}
+		// No mock is set: any API call fails the test.
+		r.client = api.NewClientMock(minimock.NewController(t))
+
+		resp := resource.CreateResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
+		r.Create(ctx, resource.CreateRequest{Plan: plan, Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: plan.Raw}}, &resp)
+		if !byocHasAttributeError(resp.Diagnostics, path.Root("tags")) {
+			t.Fatalf("Create diagnostics = %v; want an error on tags", resp.Diagnostics)
+		}
+	})
+
+	t.Run("update", func(t *testing.T) {
+		state := byocRestrictedModel(t)
+		_, _, diags := byocUpdateRequestFromModels(ctx, &tagged, &state)
+		if !byocHasAttributeError(diags, path.Root("tags")) {
+			t.Fatalf("diagnostics = %v; want an error on tags", diags)
+		}
+	})
+
+	t.Run("empty tags pass", func(t *testing.T) {
+		untagged := byocRestrictedModel(t)
+		if _, diags := byocCreateRequestFromModel(ctx, &untagged); diags.HasError() {
+			t.Fatalf("diagnostics = %v; want none for empty tags", diags)
+		}
+	})
+}
+
+func byocHasAttributeError(diags diag.Diagnostics, p path.Path) bool {
+	for _, d := range diags.Errors() {
+		if withPath, ok := d.(diag.DiagnosticWithPath); ok && withPath.Path().Equal(p) {
+			return true
+		}
+	}
+	return false
+}
+
 func TestByocInfrastructureResourceCreateRestrictedTrimsFacts(t *testing.T) {
 	t.Setenv(utils.SuppressBetaWarningsEnvVar, "true")
 	ctx := context.Background()
