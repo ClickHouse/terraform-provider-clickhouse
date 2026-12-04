@@ -353,6 +353,7 @@ type ClickPipePubSubSourceModel struct {
 	Filter            types.String `tfsdk:"filter"`
 	EnableOrdering    types.Bool   `tfsdk:"enable_ordering"`
 	AckDeadline       types.Int64  `tfsdk:"ack_deadline"`
+	ExactlyOnce       types.Bool   `tfsdk:"exactly_once"`
 	ServiceAccountKey types.Object `tfsdk:"service_account_key"`
 }
 
@@ -368,6 +369,7 @@ func (m ClickPipePubSubSourceModel) ObjectType() types.ObjectType {
 			"filter":              types.StringType,
 			"enable_ordering":     types.BoolType,
 			"ack_deadline":        types.Int64Type,
+			"exactly_once":        types.BoolType,
 			"service_account_key": ClickPipeServiceAccountModel{}.ObjectType(),
 		},
 	}
@@ -384,6 +386,7 @@ func (m ClickPipePubSubSourceModel) ObjectValue() types.Object {
 		"filter":              m.Filter,
 		"enable_ordering":     m.EnableOrdering,
 		"ack_deadline":        m.AckDeadline,
+		"exactly_once":        m.ExactlyOnce,
 		"service_account_key": m.ServiceAccountKey,
 	})
 }

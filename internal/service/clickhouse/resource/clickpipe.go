@@ -964,6 +964,13 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 									int64validator.Between(10, 600),
 								},
 							},
+							"exactly_once": schema.BoolAttribute{
+								MarkdownDescription: "Enable exactly-once delivery. Guarantees every Pub/Sub message is inserted exactly once across restarts and redeliveries. Cannot be combined with `enable_ordering`. Immutable — changing it requires destroy+create. In private preview: contact support to enable this feature for your organization.",
+								Optional:            true,
+								PlanModifiers: []planmodifier.Bool{
+									boolplanmodifier.RequiresReplace(),
+								},
+							},
 							"service_account_key": schema.SingleNestedAttribute{
 								MarkdownDescription: "GCP service account credentials. Required with `SERVICE_ACCOUNT` and prohibited with `SERVICE_ACCOUNT_WORKLOAD_IDENTITY`; provide a new value on update to rotate the key.",
 								Optional:            true,
@@ -3896,6 +3903,7 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 			Filter:         pubsubModel.Filter.ValueStringPointer(),
 			EnableOrdering: pubsubModel.EnableOrdering.ValueBoolPointer(),
 			AckDeadline:    pubsubModel.AckDeadline.ValueInt64Pointer(),
+			ExactlyOnce:    pubsubModel.ExactlyOnce.ValueBoolPointer(),
 		}
 
 		if !pubsubModel.ServiceAccountKey.IsNull() && !pubsubModel.ServiceAccountKey.IsUnknown() {
@@ -5081,6 +5089,15 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			pubsubModel.AckDeadline = types.Int64Value(*clickPipe.Source.PubSub.AckDeadline)
 		} else {
 			pubsubModel.AckDeadline = types.Int64Null()
+		}
+		// The API returns exactlyOnce only when it is true, so a configured false is kept from state.
+		switch {
+		case clickPipe.Source.PubSub.ExactlyOnce != nil:
+			pubsubModel.ExactlyOnce = types.BoolValue(*clickPipe.Source.PubSub.ExactlyOnce)
+		case statePubSubModel.ExactlyOnce.Equal(types.BoolValue(false)):
+			pubsubModel.ExactlyOnce = types.BoolValue(false)
+		default:
+			pubsubModel.ExactlyOnce = types.BoolNull()
 		}
 
 		// service_account_key is never returned by GET; preserve the user's value from state.
@@ -6508,6 +6525,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 				source.PubSub.SeekTimestamp = nil
 				source.PubSub.Filter = nil
 				source.PubSub.EnableOrdering = nil
+				source.PubSub.ExactlyOnce = nil
 			}
 
 			// For Kinesis, omit the unchanged access_key from the PATCH so we do not
