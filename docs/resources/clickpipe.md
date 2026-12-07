@@ -549,7 +549,7 @@ Optional:
 
 Required:
 
-- `format` (String) The format of the S3 objects. (`JSONEachRow`, `CSV`, `CSVWithNames`, `Parquet`, `Avro`)
+- `format` (String) The format of the S3 objects. (`JSONEachRow`, `JSONAsObject`, `CSV`, `CSVWithNames`, `TabSeparated`, `TabSeparatedWithNames`, `Parquet`, `Avro`)
 
 Optional:
 
