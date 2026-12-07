@@ -64,42 +64,40 @@ func IsRestrictedAccess(accessModel string) bool {
 // image source and the storage services use. Optional fields are pointers so
 // an omitted value is not sent and the API applies its default.
 type ByocRestrictedFacts struct {
-	ClusterName              string   `json:"clusterName"`
-	PlatformNodeGroup        *string  `json:"platformNodeGroup,omitempty"`
-	AvailabilityZones        []string `json:"availabilityZones,omitempty"`
-	NamespacePrefix          *string  `json:"namespacePrefix,omitempty"`
-	ExecutorRoleArn          *string  `json:"executorRoleArn,omitempty"`
-	NodeRoleArns             []string `json:"nodeRoleArns,omitempty"`
-	ImageMode                string   `json:"imageMode"`
-	ImageRegistry            *string  `json:"imageRegistry,omitempty"`
-	DataBucket               string   `json:"dataBucket"`
-	BackupBucket             string   `json:"backupBucket"`
-	StorageRoleArn           string   `json:"storageRoleArn"`
-	ScraperEndpoint          *string  `json:"scraperEndpoint,omitempty"`
-	EnableMonitoring         *bool    `json:"enableMonitoring,omitempty"`
-	EnableSnapshotController *bool    `json:"enableSnapshotController,omitempty"`
-	EnableAutoscaler         *bool    `json:"enableAutoscaler,omitempty"`
+	ClusterName       string   `json:"clusterName"`
+	PlatformNodeGroup *string  `json:"platformNodeGroup,omitempty"`
+	AvailabilityZones []string `json:"availabilityZones,omitempty"`
+	NamespacePrefix   *string  `json:"namespacePrefix,omitempty"`
+	ExecutorRoleArn   *string  `json:"executorRoleArn,omitempty"`
+	NodeRoleArns      []string `json:"nodeRoleArns,omitempty"`
+	ImageMode         string   `json:"imageMode"`
+	ImageRegistry     *string  `json:"imageRegistry,omitempty"`
+	DataBucket        string   `json:"dataBucket"`
+	BackupBucket      string   `json:"backupBucket"`
+	StorageRoleArn    string   `json:"storageRoleArn"`
+	ScraperEndpoint   *string  `json:"scraperEndpoint,omitempty"`
+	EnableMonitoring  *bool    `json:"enableMonitoring,omitempty"`
+	EnableAutoscaler  *bool    `json:"enableAutoscaler,omitempty"`
 }
 
 // ByocReportedRestrictedFacts is the registration as the API reports it on
 // read. Every field is optional: a fact the registration leaves unset is
 // omitted.
 type ByocReportedRestrictedFacts struct {
-	ClusterName              *string  `json:"clusterName,omitempty"`
-	PlatformNodeGroup        *string  `json:"platformNodeGroup,omitempty"`
-	AvailabilityZones        []string `json:"availabilityZones,omitempty"`
-	NamespacePrefix          *string  `json:"namespacePrefix,omitempty"`
-	ExecutorRoleArn          *string  `json:"executorRoleArn,omitempty"`
-	NodeRoleArns             []string `json:"nodeRoleArns,omitempty"`
-	ImageMode                *string  `json:"imageMode,omitempty"`
-	ImageRegistry            *string  `json:"imageRegistry,omitempty"`
-	DataBucket               *string  `json:"dataBucket,omitempty"`
-	BackupBucket             *string  `json:"backupBucket,omitempty"`
-	StorageRoleArn           *string  `json:"storageRoleArn,omitempty"`
-	ScraperEndpoint          *string  `json:"scraperEndpoint,omitempty"`
-	EnableMonitoring         *bool    `json:"enableMonitoring,omitempty"`
-	EnableSnapshotController *bool    `json:"enableSnapshotController,omitempty"`
-	EnableAutoscaler         *bool    `json:"enableAutoscaler,omitempty"`
+	ClusterName       *string  `json:"clusterName,omitempty"`
+	PlatformNodeGroup *string  `json:"platformNodeGroup,omitempty"`
+	AvailabilityZones []string `json:"availabilityZones,omitempty"`
+	NamespacePrefix   *string  `json:"namespacePrefix,omitempty"`
+	ExecutorRoleArn   *string  `json:"executorRoleArn,omitempty"`
+	NodeRoleArns      []string `json:"nodeRoleArns,omitempty"`
+	ImageMode         *string  `json:"imageMode,omitempty"`
+	ImageRegistry     *string  `json:"imageRegistry,omitempty"`
+	DataBucket        *string  `json:"dataBucket,omitempty"`
+	BackupBucket      *string  `json:"backupBucket,omitempty"`
+	StorageRoleArn    *string  `json:"storageRoleArn,omitempty"`
+	ScraperEndpoint   *string  `json:"scraperEndpoint,omitempty"`
+	EnableMonitoring  *bool    `json:"enableMonitoring,omitempty"`
+	EnableAutoscaler  *bool    `json:"enableAutoscaler,omitempty"`
 }
 
 // ByocConnector is the liveness of the connector of a restricted-access

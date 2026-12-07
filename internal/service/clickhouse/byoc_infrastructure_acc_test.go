@@ -243,21 +243,20 @@ func (m *byocMockAPI) createRestricted(w http.ResponseWriter, id, displayName st
 	}
 	sent := req.RestrictedFacts
 	facts := api.ByocReportedRestrictedFacts{
-		ClusterName:              &sent.ClusterName,
-		PlatformNodeGroup:        sent.PlatformNodeGroup,
-		AvailabilityZones:        sent.AvailabilityZones,
-		NamespacePrefix:          sent.NamespacePrefix,
-		ExecutorRoleArn:          sent.ExecutorRoleArn,
-		NodeRoleArns:             sent.NodeRoleArns,
-		ImageMode:                &sent.ImageMode,
-		ImageRegistry:            sent.ImageRegistry,
-		DataBucket:               &sent.DataBucket,
-		BackupBucket:             &sent.BackupBucket,
-		StorageRoleArn:           &sent.StorageRoleArn,
-		ScraperEndpoint:          sent.ScraperEndpoint,
-		EnableMonitoring:         sent.EnableMonitoring,
-		EnableSnapshotController: sent.EnableSnapshotController,
-		EnableAutoscaler:         sent.EnableAutoscaler,
+		ClusterName:       &sent.ClusterName,
+		PlatformNodeGroup: sent.PlatformNodeGroup,
+		AvailabilityZones: sent.AvailabilityZones,
+		NamespacePrefix:   sent.NamespacePrefix,
+		ExecutorRoleArn:   sent.ExecutorRoleArn,
+		NodeRoleArns:      sent.NodeRoleArns,
+		ImageMode:         &sent.ImageMode,
+		ImageRegistry:     sent.ImageRegistry,
+		DataBucket:        &sent.DataBucket,
+		BackupBucket:      &sent.BackupBucket,
+		StorageRoleArn:    &sent.StorageRoleArn,
+		ScraperEndpoint:   sent.ScraperEndpoint,
+		EnableMonitoring:  sent.EnableMonitoring,
+		EnableAutoscaler:  sent.EnableAutoscaler,
 	}
 	disabled := false
 	infra := &byocMockInfra{

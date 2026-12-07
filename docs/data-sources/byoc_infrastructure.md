@@ -147,7 +147,6 @@ Read-Only:
 - `data_bucket` (String) S3 bucket services store data in.
 - `enable_autoscaler` (Boolean) Whether the ClickHouse autoscaler is installed.
 - `enable_monitoring` (Boolean) Whether the monitoring components are installed.
-- `enable_snapshot_controller` (Boolean) Whether the volume snapshot controller is installed.
 - `executor_role_arn` (String) Direct image mode only: IAM role ARN of the connector executor.
 - `image_mode` (String) How the connector pulls platform images: 'direct' from the ClickHouse registry, or 'bundle' from 'image_registry'.
 - `image_registry` (String) Bundle image mode only: OCI repository root holding the platform images.

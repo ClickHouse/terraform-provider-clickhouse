@@ -200,7 +200,6 @@ Optional:
 - `availability_zones` (List of String) At least three distinct availability zones of the region (e.g. ['us-east-1a', 'us-east-1b', 'us-east-1c']). If omitted, the connector uses the zones of the cluster's private subnets, which it reads when installed. Omitting it keeps the registered value (the API default on create).
 - `enable_autoscaler` (Boolean) Install the ClickHouse autoscaler. The API defaults to false. Omitting it keeps the registered value (the API default on create).
 - `enable_monitoring` (Boolean) Install the monitoring components. The API defaults to true. Omitting it keeps the registered value (the API default on create).
-- `enable_snapshot_controller` (Boolean) Install the volume snapshot controller. The API defaults to true. Omitting it keeps the registered value (the API default on create).
 - `executor_role_arn` (String) Direct image mode only, and required then: IAM role ARN of the connector executor, in 'account_id'. Omitting it keeps the registered value (the API default on create).
 - `image_registry` (String) Bundle image mode only, and required then: OCI repository root holding the platform images. Omitting it keeps the registered value (the API default on create).
 - `namespace_prefix` (String) Prefix of the namespace each service runs in; must match the connector executor configuration. The API defaults to 'ns-'. Omitting it keeps the registered value (the API default on create).

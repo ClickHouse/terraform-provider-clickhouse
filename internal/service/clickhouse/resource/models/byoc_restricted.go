@@ -14,40 +14,38 @@ import (
 // ByocRestrictedFactsModel is the registration of a restricted-access BYOC
 // infrastructure, shared by the resource and the data source.
 type ByocRestrictedFactsModel struct {
-	ClusterName              types.String `tfsdk:"cluster_name"`
-	PlatformNodeGroup        types.String `tfsdk:"platform_node_group"`
-	AvailabilityZones        types.List   `tfsdk:"availability_zones"`
-	NamespacePrefix          types.String `tfsdk:"namespace_prefix"`
-	ExecutorRoleArn          types.String `tfsdk:"executor_role_arn"`
-	NodeRoleArns             types.List   `tfsdk:"node_role_arns"`
-	ImageMode                types.String `tfsdk:"image_mode"`
-	ImageRegistry            types.String `tfsdk:"image_registry"`
-	DataBucket               types.String `tfsdk:"data_bucket"`
-	BackupBucket             types.String `tfsdk:"backup_bucket"`
-	StorageRoleArn           types.String `tfsdk:"storage_role_arn"`
-	ScraperEndpoint          types.String `tfsdk:"scraper_endpoint"`
-	EnableMonitoring         types.Bool   `tfsdk:"enable_monitoring"`
-	EnableSnapshotController types.Bool   `tfsdk:"enable_snapshot_controller"`
-	EnableAutoscaler         types.Bool   `tfsdk:"enable_autoscaler"`
+	ClusterName       types.String `tfsdk:"cluster_name"`
+	PlatformNodeGroup types.String `tfsdk:"platform_node_group"`
+	AvailabilityZones types.List   `tfsdk:"availability_zones"`
+	NamespacePrefix   types.String `tfsdk:"namespace_prefix"`
+	ExecutorRoleArn   types.String `tfsdk:"executor_role_arn"`
+	NodeRoleArns      types.List   `tfsdk:"node_role_arns"`
+	ImageMode         types.String `tfsdk:"image_mode"`
+	ImageRegistry     types.String `tfsdk:"image_registry"`
+	DataBucket        types.String `tfsdk:"data_bucket"`
+	BackupBucket      types.String `tfsdk:"backup_bucket"`
+	StorageRoleArn    types.String `tfsdk:"storage_role_arn"`
+	ScraperEndpoint   types.String `tfsdk:"scraper_endpoint"`
+	EnableMonitoring  types.Bool   `tfsdk:"enable_monitoring"`
+	EnableAutoscaler  types.Bool   `tfsdk:"enable_autoscaler"`
 }
 
 func ByocRestrictedFactsAttrTypes() map[string]attr.Type {
 	return map[string]attr.Type{
-		"cluster_name":               types.StringType,
-		"platform_node_group":        types.StringType,
-		"availability_zones":         types.ListType{ElemType: types.StringType},
-		"namespace_prefix":           types.StringType,
-		"executor_role_arn":          types.StringType,
-		"node_role_arns":             types.ListType{ElemType: types.StringType},
-		"image_mode":                 types.StringType,
-		"image_registry":             types.StringType,
-		"data_bucket":                types.StringType,
-		"backup_bucket":              types.StringType,
-		"storage_role_arn":           types.StringType,
-		"scraper_endpoint":           types.StringType,
-		"enable_monitoring":          types.BoolType,
-		"enable_snapshot_controller": types.BoolType,
-		"enable_autoscaler":          types.BoolType,
+		"cluster_name":        types.StringType,
+		"platform_node_group": types.StringType,
+		"availability_zones":  types.ListType{ElemType: types.StringType},
+		"namespace_prefix":    types.StringType,
+		"executor_role_arn":   types.StringType,
+		"node_role_arns":      types.ListType{ElemType: types.StringType},
+		"image_mode":          types.StringType,
+		"image_registry":      types.StringType,
+		"data_bucket":         types.StringType,
+		"backup_bucket":       types.StringType,
+		"storage_role_arn":    types.StringType,
+		"scraper_endpoint":    types.StringType,
+		"enable_monitoring":   types.BoolType,
+		"enable_autoscaler":   types.BoolType,
 	}
 }
 
@@ -68,21 +66,20 @@ func ByocRestrictedFactsFromReported(ctx context.Context, reported *api.ByocRepo
 		return types.ObjectNull(attrTypes), diags
 	}
 	obj, d := types.ObjectValueFrom(ctx, attrTypes, ByocRestrictedFactsModel{
-		ClusterName:              types.StringPointerValue(reported.ClusterName),
-		PlatformNodeGroup:        types.StringPointerValue(reported.PlatformNodeGroup),
-		AvailabilityZones:        availabilityZones,
-		NamespacePrefix:          types.StringPointerValue(reported.NamespacePrefix),
-		ExecutorRoleArn:          types.StringPointerValue(reported.ExecutorRoleArn),
-		NodeRoleArns:             nodeRoleArns,
-		ImageMode:                types.StringPointerValue(reported.ImageMode),
-		ImageRegistry:            types.StringPointerValue(reported.ImageRegistry),
-		DataBucket:               types.StringPointerValue(reported.DataBucket),
-		BackupBucket:             types.StringPointerValue(reported.BackupBucket),
-		StorageRoleArn:           types.StringPointerValue(reported.StorageRoleArn),
-		ScraperEndpoint:          types.StringPointerValue(reported.ScraperEndpoint),
-		EnableMonitoring:         types.BoolPointerValue(reported.EnableMonitoring),
-		EnableSnapshotController: types.BoolPointerValue(reported.EnableSnapshotController),
-		EnableAutoscaler:         types.BoolPointerValue(reported.EnableAutoscaler),
+		ClusterName:       types.StringPointerValue(reported.ClusterName),
+		PlatformNodeGroup: types.StringPointerValue(reported.PlatformNodeGroup),
+		AvailabilityZones: availabilityZones,
+		NamespacePrefix:   types.StringPointerValue(reported.NamespacePrefix),
+		ExecutorRoleArn:   types.StringPointerValue(reported.ExecutorRoleArn),
+		NodeRoleArns:      nodeRoleArns,
+		ImageMode:         types.StringPointerValue(reported.ImageMode),
+		ImageRegistry:     types.StringPointerValue(reported.ImageRegistry),
+		DataBucket:        types.StringPointerValue(reported.DataBucket),
+		BackupBucket:      types.StringPointerValue(reported.BackupBucket),
+		StorageRoleArn:    types.StringPointerValue(reported.StorageRoleArn),
+		ScraperEndpoint:   types.StringPointerValue(reported.ScraperEndpoint),
+		EnableMonitoring:  types.BoolPointerValue(reported.EnableMonitoring),
+		EnableAutoscaler:  types.BoolPointerValue(reported.EnableAutoscaler),
 	})
 	diags.Append(d...)
 	return obj, diags
@@ -102,19 +99,18 @@ func ByocRestrictedFactsFromObject(ctx context.Context, obj types.Object) (*api.
 		return nil, diags
 	}
 	facts := &api.ByocRestrictedFacts{
-		ClusterName:              model.ClusterName.ValueString(),
-		PlatformNodeGroup:        knownStringPointer(model.PlatformNodeGroup),
-		NamespacePrefix:          knownStringPointer(model.NamespacePrefix),
-		ExecutorRoleArn:          knownStringPointer(model.ExecutorRoleArn),
-		ImageMode:                model.ImageMode.ValueString(),
-		ImageRegistry:            knownStringPointer(model.ImageRegistry),
-		DataBucket:               model.DataBucket.ValueString(),
-		BackupBucket:             model.BackupBucket.ValueString(),
-		StorageRoleArn:           model.StorageRoleArn.ValueString(),
-		ScraperEndpoint:          knownStringPointer(model.ScraperEndpoint),
-		EnableMonitoring:         knownBoolPointer(model.EnableMonitoring),
-		EnableSnapshotController: knownBoolPointer(model.EnableSnapshotController),
-		EnableAutoscaler:         knownBoolPointer(model.EnableAutoscaler),
+		ClusterName:       model.ClusterName.ValueString(),
+		PlatformNodeGroup: knownStringPointer(model.PlatformNodeGroup),
+		NamespacePrefix:   knownStringPointer(model.NamespacePrefix),
+		ExecutorRoleArn:   knownStringPointer(model.ExecutorRoleArn),
+		ImageMode:         model.ImageMode.ValueString(),
+		ImageRegistry:     knownStringPointer(model.ImageRegistry),
+		DataBucket:        model.DataBucket.ValueString(),
+		BackupBucket:      model.BackupBucket.ValueString(),
+		StorageRoleArn:    model.StorageRoleArn.ValueString(),
+		ScraperEndpoint:   knownStringPointer(model.ScraperEndpoint),
+		EnableMonitoring:  knownBoolPointer(model.EnableMonitoring),
+		EnableAutoscaler:  knownBoolPointer(model.EnableAutoscaler),
 	}
 	if !model.AvailabilityZones.IsNull() && !model.AvailabilityZones.IsUnknown() {
 		diags.Append(model.AvailabilityZones.ElementsAs(ctx, &facts.AvailabilityZones, false)...)
