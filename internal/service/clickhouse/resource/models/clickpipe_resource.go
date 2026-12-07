@@ -543,6 +543,7 @@ type ClickPipeObjectStorageSourceModel struct {
 	Format          types.String `tfsdk:"format"`
 	URL             types.String `tfsdk:"url"`
 	Delimiter       types.String `tfsdk:"delimiter"`
+	SkipFirstLines  types.Int64  `tfsdk:"skip_first_lines"`
 	Compression     types.String `tfsdk:"compression"`
 	IsContinuous    types.Bool   `tfsdk:"is_continuous"`
 	QueueURL        types.String `tfsdk:"queue_url"`
@@ -568,6 +569,7 @@ func (m ClickPipeObjectStorageSourceModel) ObjectType() types.ObjectType {
 			"format":               types.StringType,
 			"url":                  types.StringType,
 			"delimiter":            types.StringType,
+			"skip_first_lines":     types.Int64Type,
 			"compression":          types.StringType,
 			"is_continuous":        types.BoolType,
 			"queue_url":            types.StringType,
@@ -590,6 +592,7 @@ func (m ClickPipeObjectStorageSourceModel) ObjectValue() types.Object {
 		"format":               m.Format,
 		"url":                  m.URL,
 		"delimiter":            m.Delimiter,
+		"skip_first_lines":     m.SkipFirstLines,
 		"compression":          m.Compression,
 		"is_continuous":        m.IsContinuous,
 		"queue_url":            m.QueueURL,

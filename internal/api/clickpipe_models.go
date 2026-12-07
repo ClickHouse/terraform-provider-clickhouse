@@ -140,9 +140,10 @@ type ClickPipeObjectStorageSource struct {
 	Type   string `json:"type"`
 	Format string `json:"format"`
 
-	URL         string  `json:"url,omitempty"`
-	Delimiter   *string `json:"delimiter,omitempty"`
-	Compression *string `json:"compression,omitempty"`
+	URL            string  `json:"url,omitempty"`
+	Delimiter      *string `json:"delimiter,omitempty"`
+	Compression    *string `json:"compression,omitempty"`
+	SkipFirstLines *int64  `json:"skipFirstLines,omitempty"`
 
 	IsContinuous    bool    `json:"isContinuous"`
 	QueueURL        *string `json:"queueUrl,omitempty"`
