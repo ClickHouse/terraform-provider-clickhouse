@@ -356,6 +356,9 @@ func (m *connectionResourceModel) applyWriteResult(conn *client.Connection, warn
 // (omit the field, keeping the server value) when there is nothing to change,
 // so servers without the field never see it unless it is in use.
 func agentRoleUpdateValue(plan, state types.String) *string {
+	if plan.Equal(state) {
+		return nil
+	}
 	if !plan.IsNull() {
 		return plan.ValueStringPointer()
 	}

@@ -301,6 +301,7 @@ func TestAgentRoleUpdateValue(t *testing.T) {
 		"unset stays omitted": {types.StringNull(), types.StringNull(), nil},
 		"set":                 {types.StringValue("a"), types.StringNull(), ptr("a")},
 		"changed":             {types.StringValue("b"), types.StringValue("a"), ptr("b")},
+		"unchanged omitted":   {types.StringValue("a"), types.StringValue("a"), nil},
 		"removed clears":      {types.StringNull(), types.StringValue("a"), ptr("")},
 	} {
 		got := agentRoleUpdateValue(tc.plan, tc.state)
