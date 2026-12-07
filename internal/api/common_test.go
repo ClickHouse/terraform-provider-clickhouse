@@ -109,6 +109,11 @@ func TestRedactSensitiveBody(t *testing.T) {
 			want:  `{"connection_string":"REDACTED"}`,
 		},
 		{
+			name:  "GCP backup bucket secretAccessKey redacted",
+			input: `{"bucketProvider":"GCP","accessKeyId":"GOOG1E","secretAccessKey":"hmac-secret"}`,
+			want:  `{"bucketProvider":"GCP","accessKeyId":"GOOG1E","secretAccessKey":"REDACTED"}`,
+		},
+		{
 			name:  "Postgres create response: password and connectionString both redacted",
 			input: `{"result":{"id":"pg-1","password":"Secret123","connectionString":"postgresql://default:Secret123@host:5432/db"}}`,
 			want:  `{"result":{"id":"pg-1","password":"REDACTED","connectionString":"REDACTED"}}`,

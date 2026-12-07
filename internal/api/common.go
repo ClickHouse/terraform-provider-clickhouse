@@ -38,6 +38,8 @@ var sensitiveBodyKeys = map[string]struct{}{
 	"presignedURL":      {},
 	"protobufSchema":    {},
 	"keySecret":         {},
+	// GCP HMAC secret of clickhouse_service_backup_bucket.
+	"secretAccessKey": {},
 	// Postgres connection strings embed the generated password in the URI.
 	"connectionString":  {},
 	"connection_string": {},
