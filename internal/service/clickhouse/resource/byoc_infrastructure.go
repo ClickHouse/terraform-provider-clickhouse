@@ -528,8 +528,7 @@ func (r *ByocInfrastructureResource) ModifyPlan(ctx context.Context, req resourc
 	if resp.Diagnostics.HasError() || byocRestrictedReplaced(&plan, &state) {
 		return
 	}
-	imported := byocWasImported(ctx, req.Private, &resp.Diagnostics)
-	byocCheckRestrictedFactsUnchanged(plan.RestrictedFacts, state.RestrictedFacts, imported, &resp.Diagnostics)
+	byocCheckRestrictedFactsUnchanged(plan.RestrictedFacts, state.RestrictedFacts, &resp.Diagnostics)
 }
 
 func (r *ByocInfrastructureResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
@@ -787,10 +786,9 @@ func (r *ByocInfrastructureResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	// ModifyPlan skips facts that were unknown at plan time. Those not reported
-	// back by the API would otherwise reach state from the plan while the
-	// registration keeps the old value, and later plans would show no drift.
-	byocCheckRestrictedFactsUnchanged(plan.RestrictedFacts, state.RestrictedFacts, byocWasImported(ctx, req.Private, &resp.Diagnostics), &resp.Diagnostics)
+	// ModifyPlan skips facts that were unknown at plan time; one that changes
+	// would fail the read-back with an inconsistent result instead.
+	byocCheckRestrictedFactsUnchanged(plan.RestrictedFacts, state.RestrictedFacts, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -989,7 +987,7 @@ func applyByocDetailsToResourceState(ctx context.Context, details *api.ByocInfra
 	model.Tags = tagsValue
 
 	model.AccessModel = types.StringValue(byocAccessModelOrStandard(details.AccessModel))
-	model.RestrictedFacts, d = models.ByocMergeReportedRestrictedFacts(ctx, details.RestrictedFacts, model.RestrictedFacts)
+	model.RestrictedFacts, d = models.ByocRestrictedFactsFromReported(ctx, details.RestrictedFacts)
 	diags.Append(d...)
 
 	return diags
@@ -1050,6 +1048,9 @@ func applyByocSummaryFallback(ctx context.Context, infra *api.ByocInfrastructure
 func byocCreateRequestFromModel(ctx context.Context, model *models.ByocInfrastructureResourceModel) (api.ByocInfrastructureCreateRequest, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	byocRejectRestrictedTags(model, &diags)
+	if byocConfigIsRestricted(model) {
+		byocRejectUntrimmedFacts(model.RestrictedFacts, &diags)
+	}
 
 	request := api.ByocInfrastructureCreateRequest{
 		RegionId:                 model.RegionID.ValueString(),

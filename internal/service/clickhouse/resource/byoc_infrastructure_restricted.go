@@ -49,9 +49,8 @@ const byocFactOptionalSuffix = " Omitting it keeps the registered value (the API
 const byocFactKeepStateDescription = "Keeps the prior value, null included, when the configuration omits the fact."
 
 // byocFactKeepState is UseStateForUnknown that also keeps a null prior
-// value: the data plane doesn't report most facts, so an omitted fact can
-// be null in state, and UseStateForUnknown would plan it unknown on every
-// run.
+// value: an omitted fact the registration leaves unset is null in state, and
+// UseStateForUnknown would plan it unknown on every run.
 type byocFactKeepState struct{}
 
 func (byocFactKeepState) Description(context.Context) string {
@@ -84,14 +83,42 @@ func (byocFactKeepState) PlanModifyBool(_ context.Context, req planmodifier.Bool
 	}
 }
 
-// The API trims facts, so a blank one would register as missing.
-var byocFactNotBlank = stringvalidator.RegexMatches(regexp.MustCompile(`\S`), "must not be blank")
+// The API trims every fact and treats an empty one as absent, so either
+// would read back different from the configuration.
+var byocFactPattern = regexp.MustCompile(`^\S(?s:.*\S)?$`)
+
+const byocFactPatternMessage = "must not be empty or have surrounding whitespace"
+
+var byocFactTrimmed = stringvalidator.RegexMatches(byocFactPattern, byocFactPatternMessage)
+
+// byocRejectUntrimmedFacts repeats byocFactTrimmed when Create builds its
+// request: a fact unknown at plan time skips the validator.
+func byocRejectUntrimmedFacts(facts types.Object, diags *diag.Diagnostics) {
+	if !isKnown(facts) {
+		return
+	}
+	factsPath := path.Root("restricted_facts")
+	check := func(p path.Path, value attr.Value) {
+		if s, ok := value.(types.String); ok && isKnown(s) && !byocFactPattern.MatchString(s.ValueString()) {
+			diags.AddAttributeError(p, "Invalid restricted_facts value", fmt.Sprintf("%s %s, got %q.", p, byocFactPatternMessage, s.ValueString()))
+		}
+	}
+	for name, value := range facts.Attributes() {
+		if list, ok := value.(types.List); ok && isKnown(list) {
+			for i, element := range list.Elements() {
+				check(factsPath.AtName(name).AtListIndex(i), element)
+			}
+			continue
+		}
+		check(factsPath.AtName(name), value)
+	}
+}
 
 func byocRequiredFactString(description string) schema.StringAttribute {
 	return schema.StringAttribute{
 		Description: description,
 		Required:    true,
-		Validators:  []validator.String{byocFactNotBlank},
+		Validators:  []validator.String{byocFactTrimmed},
 	}
 }
 
@@ -103,7 +130,7 @@ func byocOptionalFactString(description string) schema.StringAttribute {
 		Description:   description + byocFactOptionalSuffix,
 		Optional:      true,
 		Computed:      true,
-		Validators:    []validator.String{byocFactNotBlank},
+		Validators:    []validator.String{byocFactTrimmed},
 		PlanModifiers: []planmodifier.String{byocFactKeepState{}},
 	}
 }
@@ -114,7 +141,7 @@ func byocOptionalFactList(description string, validators ...validator.List) sche
 		Optional:      true,
 		Computed:      true,
 		ElementType:   types.StringType,
-		Validators:    append(validators, listvalidator.ValueStringsAre(byocFactNotBlank)),
+		Validators:    append(validators, listvalidator.ValueStringsAre(byocFactTrimmed)),
 		PlanModifiers: []planmodifier.List{byocFactKeepState{}},
 	}
 }
@@ -140,8 +167,9 @@ func byocRestrictedReplaced(plan, state *models.ByocInfrastructureResourceModel)
 }
 
 // byocWarnRestrictedFactsDrift warns about each fact a refresh found changed
-// outside Terraform, so the plan error that follows names who changed it. A
-// fact null in prior was left to the API default and is not drift.
+// outside Terraform (for example through the data plane), so the plan error
+// that follows names who changed it. A fact null in prior was left to the API
+// default and is not drift.
 func byocWarnRestrictedFactsDrift(prior, refreshed types.Object, diags *diag.Diagnostics) {
 	if !isKnown(prior) || !isKnown(refreshed) {
 		return
@@ -155,7 +183,7 @@ func byocWarnRestrictedFactsDrift(prior, refreshed types.Object, diags *diag.Dia
 	slices.Sort(names)
 	for _, name := range names {
 		priorValue, refreshedValue := priorValues[name], refreshedValues[name]
-		if priorValue.IsNull() || priorValue.IsUnknown() || refreshedValue == nil || models.ByocFactValuesEquivalent(priorValue, refreshedValue) {
+		if priorValue.IsNull() || priorValue.IsUnknown() || refreshedValue == nil || priorValue.Equal(refreshedValue) {
 			continue
 		}
 		diags.AddAttributeWarning(path.Root("restricted_facts").AtName(name),
@@ -165,19 +193,16 @@ func byocWarnRestrictedFactsDrift(prior, refreshed types.Object, diags *diag.Dia
 }
 
 // byocCheckRestrictedFactsUnchanged fails a plan that changes the
-// registration: the API accepts no change after create, and
-// replacing would register the cluster again. A fact the API doesn't report
-// is null after import, so configuring it then adopts the value.
-func byocCheckRestrictedFactsUnchanged(planned, prior types.Object, imported bool, diags *diag.Diagnostics) {
+// registration: the API accepts no change after create, and replacing would
+// register the cluster again.
+func byocCheckRestrictedFactsUnchanged(planned, prior types.Object, diags *diag.Diagnostics) {
 	factsPath := path.Root("restricted_facts")
 	const changeHint = " To register the cluster again, destroy the infrastructure first (for example with 'terraform destroy -target=<resource address>'), then apply."
 	if planned.IsUnknown() || (planned.IsNull() && prior.IsNull()) {
 		return
 	}
 	if prior.IsNull() {
-		if !imported {
-			diags.AddAttributeError(factsPath, "restricted_facts can't be added after create", "The registration is set when the infrastructure is created, and the API accepts no change to it."+changeHint)
-		}
+		diags.AddAttributeError(factsPath, "restricted_facts can't be added after create", "The registration is set when the infrastructure is created, and the API accepts no change to it."+changeHint)
 		return
 	}
 	if planned.IsNull() {
@@ -187,12 +212,12 @@ func byocCheckRestrictedFactsUnchanged(planned, prior types.Object, imported boo
 	priorValues := prior.Attributes()
 	for name, value := range planned.Attributes() {
 		priorValue := priorValues[name]
-		if value.IsUnknown() || models.ByocFactValuesEquivalent(value, priorValue) || (imported && priorValue.IsNull()) {
+		if value.IsUnknown() || value.Equal(priorValue) {
 			continue
 		}
 		detail := fmt.Sprintf("The registration has %s = %s, and the API accepts no change to a registration after create. Set it back to the registered value.", name, priorValue)
 		if priorValue.IsNull() {
-			detail = fmt.Sprintf("%s was left out when the infrastructure was created, and the API accepts no change to a registration after create. Remove it from restricted_facts: the API applied its default for %s then, so removing it changes nothing.", name, name)
+			detail = fmt.Sprintf("The registration leaves %s unset, and the API accepts no change to a registration after create. Remove it from restricted_facts.", name)
 		}
 		diags.AddAttributeError(factsPath.AtName(name), fmt.Sprintf("restricted_facts.%s can't change after create", name), detail+changeHint)
 	}
@@ -215,7 +240,7 @@ func byocAccessModelSchema() schema.StringAttribute {
 
 func byocRestrictedFactsSchema() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
-		Description: "Restricted access only (AWS only), and required then: registration of the customer-provisioned cluster. The API accepts no change after registration, so changing an attribute, or adding or removing the block, fails the plan. The API reports only some of the facts (today the cluster name, namespace prefix, buckets and storage role); the rest keep the value applied with Terraform, and after import they are taken from the configuration.",
+		Description: "Restricted access only (AWS only), and required then: registration of the customer-provisioned cluster. The API accepts no change after registration, so changing an attribute, or adding or removing the block, fails the plan. Each refresh reads the registration from the API, so a fact changed outside Terraform shows in the next plan, and import fills the block from the registration.",
 		Optional:    true,
 		Attributes: map[string]schema.Attribute{
 			"cluster_name":        byocRequiredFactString("Name of the customer-provisioned EKS cluster."),

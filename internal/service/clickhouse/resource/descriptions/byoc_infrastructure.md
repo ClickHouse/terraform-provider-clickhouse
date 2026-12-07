@@ -30,9 +30,9 @@ with `clickhouse_byoc_infrastructure_ready` before deploying services. The API
 accepts no changes to a restricted-access infrastructure after registration
 other than `display_name`, so the networking, connectivity, tag and
 customer-authorized access attributes are rejected, and a plan that changes
-`restricted_facts` fails. The API reports only part of the registration, so
-the rest keeps the value applied with Terraform; after import, it is taken from
-the configuration. Restricted access is AWS only.
+`restricted_facts` fails. Each refresh reads the registration from the API, so
+a fact changed outside Terraform shows in the next plan, and import fills
+`restricted_facts` from the registration. Restricted access is AWS only.
 
 ~> **Note:** This resource is in beta. Its behavior may change in future provider versions.
 

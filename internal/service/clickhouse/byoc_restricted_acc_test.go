@@ -142,28 +142,44 @@ func TestAccByocInfrastructureRestricted(t *testing.T) {
 				ResourceName:      "clickhouse_byoc_infrastructure.test",
 				ImportState:       true,
 				ImportStateVerify: true,
-				// The data plane doesn't report these, so an import can't read them.
-				ImportStateVerifyIgnore: byocRestrictedUnreportedFacts,
+			},
+			{
+				PreConfig: func() {
+					mock.changeRestrictedFacts(func(f *api.ByocReportedRestrictedFacts) {
+						moved := "arn:aws:iam::999999999999:role/executor-moved"
+						f.ExecutorRoleArn = &moved
+					})
+				},
+				Config:      byocRestrictedAccFactsConfig(mock.server.URL, `data_bucket = "ra-data"`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`restricted_facts.executor_role_arn can't change after create`),
 			},
 		},
 	})
 }
 
-// TestAccByocInfrastructureRestrictedImportAdoptsFacts imports an
-// infrastructure registered outside Terraform: the import holds only the
-// facts the data plane reports, and the configured rest is adopted in place.
-func TestAccByocInfrastructureRestrictedImportAdoptsFacts(t *testing.T) {
+// TestAccByocInfrastructureRestrictedImportReadsFacts imports an
+// infrastructure registered outside Terraform: the import reads the whole
+// registration, and a configuration that matches it plans no fact change.
+func TestAccByocInfrastructureRestrictedImportReadsFacts(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance tests skipped unless env 'TF_ACC' is set")
 	}
 
 	mock := newByocMockAPI(t)
-	clusterName, dataBucket, backupBucket, storageRole := "ra-cluster", "ra-data", "ra-backup", "arn:aws:iam::999999999999:role/storage"
+	clusterName, imageMode, executorRole := "ra-cluster", api.ByocImageModeDirect, "arn:aws:iam::999999999999:role/executor"
+	dataBucket, backupBucket, storageRole := "ra-data", "ra-backup", "arn:aws:iam::999999999999:role/storage"
+	monitoring := false
 	id := mock.seedRestricted("tf-acc-byoc-ra-renamed", api.ByocReportedRestrictedFacts{
-		ClusterName:    &clusterName,
-		DataBucket:     &dataBucket,
-		BackupBucket:   &backupBucket,
-		StorageRoleArn: &storageRole,
+		ClusterName:       &clusterName,
+		AvailabilityZones: []string{"us-east-1a", "us-east-1b", "us-east-1c"},
+		ExecutorRoleArn:   &executorRole,
+		NodeRoleArns:      []string{"arn:aws:iam::999999999999:role/node"},
+		ImageMode:         &imageMode,
+		DataBucket:        &dataBucket,
+		BackupBucket:      &backupBucket,
+		StorageRoleArn:    &storageRole,
+		EnableMonitoring:  &monitoring,
 	})
 	config := byocAccProviderConfig(mock.server.URL) + `
 resource "clickhouse_byoc_infrastructure" "test" {
@@ -197,24 +213,22 @@ resource "clickhouse_byoc_infrastructure" "test" {
 				ImportStateId:      id,
 				ImportStatePersist: true,
 				ImportStateCheck: func(states []*terraform.InstanceState) error {
-					if got := states[0].Attributes["restricted_facts.image_mode"]; got != "" {
-						return fmt.Errorf("imported image_mode = %q; want it unset, the data plane doesn't report it", got)
+					attributes := states[0].Attributes
+					if got := attributes["restricted_facts.image_mode"]; got != "direct" {
+						return fmt.Errorf("imported image_mode = %q; want the registered direct", got)
+					}
+					if got := attributes["restricted_facts.availability_zones.#"]; got != "3" {
+						return fmt.Errorf("imported availability_zones.# = %q; want the 3 registered zones", got)
 					}
 					return nil
 				},
 			},
 			{
 				Config: config,
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction("clickhouse_byoc_infrastructure.test", plancheck.ResourceActionUpdate),
-					},
-				},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					mock.checkCreateCount(0),
 					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "id", id),
-					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.image_mode", "direct"),
-					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.availability_zones.#", "3"),
+					resource.TestCheckResourceAttr("clickhouse_byoc_infrastructure.test", "restricted_facts.executor_role_arn", executorRole),
 				),
 			},
 			{
@@ -226,16 +240,13 @@ resource "clickhouse_byoc_infrastructure" "test" {
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`restricted_facts.cluster_name can't change after create`),
 			},
+			{
+				Config:      strings.Replace(config, `image_mode         = "direct"`, `image_mode         = "bundle"`+"\n    image_registry     = \"registry.example.com/clickhouse\"", 1),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`restricted_facts.image_mode can't change after create`),
+			},
 		},
 	})
-}
-
-var byocRestrictedUnreportedFacts = []string{
-	"restricted_facts.availability_zones",
-	"restricted_facts.executor_role_arn",
-	"restricted_facts.node_role_arns",
-	"restricted_facts.image_mode",
-	"restricted_facts.enable_monitoring",
 }
 
 // byocRestrictedAccFactsConfig is the infrastructure of
@@ -290,6 +301,11 @@ resource "clickhouse_byoc_infrastructure" "test" {
 				Config:      config(`  vpc_cidr_range = "10.0.0.0/16"`),
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`vpc_cidr_range is not supported`),
+			},
+			{
+				Config:      strings.Replace(config(""), `cluster_name     = "ra-cluster"`, `cluster_name     = "ra-cluster "`, 1),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`must not be empty or have\s+surrounding\s+whitespace`),
 			},
 		},
 	})

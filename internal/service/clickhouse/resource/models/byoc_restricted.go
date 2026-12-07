@@ -2,7 +2,6 @@ package models
 
 import (
 	"context"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -52,110 +51,46 @@ func ByocRestrictedFactsAttrTypes() map[string]attr.Type {
 	}
 }
 
-// ByocMergeReportedRestrictedFacts refreshes the facts the API reports and
-// keeps prior's value for the ones it leaves out, so a fact applied with
-// Terraform survives the read. Unknown prior values become null; nil
-// reported facts (a standard infrastructure) keep prior as it is.
-func ByocMergeReportedRestrictedFacts(ctx context.Context, reported *api.ByocReportedRestrictedFacts, prior types.Object) (types.Object, diag.Diagnostics) {
-	if reported == nil {
-		return ByocResolveUnknownRestrictedFacts(ctx, prior)
-	}
+// ByocRestrictedFactsFromReported maps the registration the API reports;
+// nil (a standard infrastructure) yields null, and a fact the API leaves out
+// is null.
+func ByocRestrictedFactsFromReported(ctx context.Context, reported *api.ByocReportedRestrictedFacts) (types.Object, diag.Diagnostics) {
 	attrTypes := ByocRestrictedFactsAttrTypes()
-	values := map[string]attr.Value{}
-	for name, t := range attrTypes {
-		values[name] = nullValueOf(t)
+	if reported == nil {
+		return types.ObjectNull(attrTypes), nil
 	}
-	if !prior.IsNull() && !prior.IsUnknown() {
-		for name, value := range prior.Attributes() {
-			if !value.IsUnknown() {
-				values[name] = value
-			}
-		}
-	}
-
-	// The API stores facts trimmed, so a reported value that only drops the
-	// configured surrounding whitespace keeps the configured spelling.
 	var diags diag.Diagnostics
-	setString := func(name string, v *string) {
-		if v == nil {
-			return
-		}
-		reportedValue := types.StringValue(*v)
-		if !ByocFactValuesEquivalent(values[name], reportedValue) {
-			values[name] = reportedValue
-		}
-	}
-	setBool := func(name string, v *bool) {
-		if v != nil {
-			values[name] = types.BoolValue(*v)
-		}
-	}
-	setList := func(name string, v []string) {
-		if v == nil {
-			return
-		}
-		list, d := stringListOrNull(ctx, v)
-		diags.Append(d...)
-		if !ByocFactValuesEquivalent(values[name], list) {
-			values[name] = list
-		}
-	}
-	setString("cluster_name", reported.ClusterName)
-	setString("platform_node_group", reported.PlatformNodeGroup)
-	setList("availability_zones", reported.AvailabilityZones)
-	setString("namespace_prefix", reported.NamespacePrefix)
-	setString("executor_role_arn", reported.ExecutorRoleArn)
-	setList("node_role_arns", reported.NodeRoleArns)
-	setString("image_mode", reported.ImageMode)
-	setString("image_registry", reported.ImageRegistry)
-	setString("data_bucket", reported.DataBucket)
-	setString("backup_bucket", reported.BackupBucket)
-	setString("storage_role_arn", reported.StorageRoleArn)
-	setString("scraper_endpoint", reported.ScraperEndpoint)
-	setBool("enable_monitoring", reported.EnableMonitoring)
-	setBool("enable_snapshot_controller", reported.EnableSnapshotController)
-	setBool("enable_autoscaler", reported.EnableAutoscaler)
+	availabilityZones, d := stringListOrNull(ctx, reported.AvailabilityZones)
+	diags.Append(d...)
+	nodeRoleArns, d := stringListOrNull(ctx, reported.NodeRoleArns)
+	diags.Append(d...)
 	if diags.HasError() {
 		return types.ObjectNull(attrTypes), diags
 	}
-	obj, d := types.ObjectValue(attrTypes, values)
+	obj, d := types.ObjectValueFrom(ctx, attrTypes, ByocRestrictedFactsModel{
+		ClusterName:              types.StringPointerValue(reported.ClusterName),
+		PlatformNodeGroup:        types.StringPointerValue(reported.PlatformNodeGroup),
+		AvailabilityZones:        availabilityZones,
+		NamespacePrefix:          types.StringPointerValue(reported.NamespacePrefix),
+		ExecutorRoleArn:          types.StringPointerValue(reported.ExecutorRoleArn),
+		NodeRoleArns:             nodeRoleArns,
+		ImageMode:                types.StringPointerValue(reported.ImageMode),
+		ImageRegistry:            types.StringPointerValue(reported.ImageRegistry),
+		DataBucket:               types.StringPointerValue(reported.DataBucket),
+		BackupBucket:             types.StringPointerValue(reported.BackupBucket),
+		StorageRoleArn:           types.StringPointerValue(reported.StorageRoleArn),
+		ScraperEndpoint:          types.StringPointerValue(reported.ScraperEndpoint),
+		EnableMonitoring:         types.BoolPointerValue(reported.EnableMonitoring),
+		EnableSnapshotController: types.BoolPointerValue(reported.EnableSnapshotController),
+		EnableAutoscaler:         types.BoolPointerValue(reported.EnableAutoscaler),
+	})
 	diags.Append(d...)
 	return obj, diags
 }
 
-// ByocFactValuesEquivalent reports whether two fact values are equal once
-// the surrounding whitespace of each string, or of each list entry, is
-// trimmed, as the API does before storing a registration.
-func ByocFactValuesEquivalent(a, b attr.Value) bool {
-	if a.Equal(b) {
-		return true
-	}
-	if a.IsNull() || a.IsUnknown() || b.IsNull() || b.IsUnknown() {
-		return false
-	}
-	switch x := a.(type) {
-	case types.String:
-		y, ok := b.(types.String)
-		return ok && strings.TrimSpace(x.ValueString()) == strings.TrimSpace(y.ValueString())
-	case types.List:
-		y, ok := b.(types.List)
-		if !ok || len(x.Elements()) != len(y.Elements()) {
-			return false
-		}
-		yElements := y.Elements()
-		for i, element := range x.Elements() {
-			if !ByocFactValuesEquivalent(element, yElements[i]) {
-				return false
-			}
-		}
-		return true
-	}
-	return false
-}
-
-// ByocRestrictedFactsFromObject builds the API facts from a known object,
-// with surrounding whitespace trimmed. Null and unknown optional attributes
-// are omitted so the API applies its defaults.
+// ByocRestrictedFactsFromObject builds the API facts from a known object.
+// Null and unknown optional attributes are omitted so the API applies its
+// defaults.
 func ByocRestrictedFactsFromObject(ctx context.Context, obj types.Object) (*api.ByocRestrictedFacts, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	if obj.IsNull() || obj.IsUnknown() {
@@ -167,15 +102,15 @@ func ByocRestrictedFactsFromObject(ctx context.Context, obj types.Object) (*api.
 		return nil, diags
 	}
 	facts := &api.ByocRestrictedFacts{
-		ClusterName:              strings.TrimSpace(model.ClusterName.ValueString()),
+		ClusterName:              model.ClusterName.ValueString(),
 		PlatformNodeGroup:        knownStringPointer(model.PlatformNodeGroup),
 		NamespacePrefix:          knownStringPointer(model.NamespacePrefix),
 		ExecutorRoleArn:          knownStringPointer(model.ExecutorRoleArn),
-		ImageMode:                strings.TrimSpace(model.ImageMode.ValueString()),
+		ImageMode:                model.ImageMode.ValueString(),
 		ImageRegistry:            knownStringPointer(model.ImageRegistry),
-		DataBucket:               strings.TrimSpace(model.DataBucket.ValueString()),
-		BackupBucket:             strings.TrimSpace(model.BackupBucket.ValueString()),
-		StorageRoleArn:           strings.TrimSpace(model.StorageRoleArn.ValueString()),
+		DataBucket:               model.DataBucket.ValueString(),
+		BackupBucket:             model.BackupBucket.ValueString(),
+		StorageRoleArn:           model.StorageRoleArn.ValueString(),
 		ScraperEndpoint:          knownStringPointer(model.ScraperEndpoint),
 		EnableMonitoring:         knownBoolPointer(model.EnableMonitoring),
 		EnableSnapshotController: knownBoolPointer(model.EnableSnapshotController),
@@ -187,8 +122,6 @@ func ByocRestrictedFactsFromObject(ctx context.Context, obj types.Object) (*api.
 	if !model.NodeRoleArns.IsNull() && !model.NodeRoleArns.IsUnknown() {
 		diags.Append(model.NodeRoleArns.ElementsAs(ctx, &facts.NodeRoleArns, false)...)
 	}
-	trimEach(facts.AvailabilityZones)
-	trimEach(facts.NodeRoleArns)
 	return facts, diags
 }
 
@@ -315,14 +248,7 @@ func knownStringPointer(v types.String) *string {
 	if v.IsNull() || v.IsUnknown() {
 		return nil
 	}
-	trimmed := strings.TrimSpace(v.ValueString())
-	return &trimmed
-}
-
-func trimEach(values []string) {
-	for i, value := range values {
-		values[i] = strings.TrimSpace(value)
-	}
+	return v.ValueStringPointer()
 }
 
 func knownBoolPointer(v types.Bool) *bool {

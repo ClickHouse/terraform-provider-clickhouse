@@ -31,9 +31,9 @@ description: |-
   accepts no changes to a restricted-access infrastructure after registration
   other than display_name, so the networking, connectivity, tag and
   customer-authorized access attributes are rejected, and a plan that changes
-  restricted_facts fails. The API reports only part of the registration, so
-  the rest keeps the value applied with Terraform; after import, it is taken from
-  the configuration. Restricted access is AWS only.
+  restricted_facts fails. Each refresh reads the registration from the API, so
+  a fact changed outside Terraform shows in the next plan, and import fills
+  restricted_facts from the registration. Restricted access is AWS only.
   ~> Note: This resource is in beta. Its behavior may change in future provider versions.
   Known limitations:
   Write-only creation parameters (external_id, tenant_id, service_principal_client_id, availability_zone_suffixes, public_subnet_ids) are not returned by the API. After terraform import they are unset in state; add them to the configuration to match what the infrastructure was created with — they are adopted in place without replacement. Changing a previously recorded value still requires replacement. The BYO-VPC attributes (vpc_id, private_subnet_ids, gcp_pod_cidr_range_names, gcp_shared_vpc_host_project_id) are returned by the API and restored during import; configuring a different value plans a replacement.
@@ -73,9 +73,9 @@ with `clickhouse_byoc_infrastructure_ready` before deploying services. The API
 accepts no changes to a restricted-access infrastructure after registration
 other than `display_name`, so the networking, connectivity, tag and
 customer-authorized access attributes are rejected, and a plan that changes
-`restricted_facts` fails. The API reports only part of the registration, so
-the rest keeps the value applied with Terraform; after import, it is taken from
-the configuration. Restricted access is AWS only.
+`restricted_facts` fails. Each refresh reads the registration from the API, so
+a fact changed outside Terraform shows in the next plan, and import fills
+`restricted_facts` from the registration. Restricted access is AWS only.
 
 ~> **Note:** This resource is in beta. Its behavior may change in future provider versions.
 
@@ -156,7 +156,7 @@ resource "clickhouse_service" "byoc" {
 - `gcp_shared_vpc_host_project_id` (String) GCP BYO-VPC: host project ID when the customer-managed VPC is a shared VPC.
 - `private_subnet_ids` (List of String) BYO-VPC: private subnet IDs to deploy into.
 - `public_subnet_ids` (List of String) BYO-VPC: public subnet IDs for internet-facing load balancers. Write-only; not returned by the API.
-- `restricted_facts` (Attributes) Restricted access only (AWS only), and required then: registration of the customer-provisioned cluster. The API accepts no change after registration, so changing an attribute, or adding or removing the block, fails the plan. The API reports only some of the facts (today the cluster name, namespace prefix, buckets and storage role); the rest keep the value applied with Terraform, and after import they are taken from the configuration. (see [below for nested schema](#nestedatt--restricted_facts))
+- `restricted_facts` (Attributes) Restricted access only (AWS only), and required then: registration of the customer-provisioned cluster. The API accepts no change after registration, so changing an attribute, or adding or removing the block, fails the plan. Each refresh reads the registration from the API, so a fact changed outside Terraform shows in the next plan, and import fills the block from the registration. (see [below for nested schema](#nestedatt--restricted_facts))
 - `service_principal_client_id` (String) Azure only: client ID of the onboarding service principal. Write-only; not returned by the API.
 - `skip_preflight_validation` (Boolean) Skip the preflight cloud permission validation before creating. Defaults to false.
 - `tags` (Map of String) Tags to apply to the cloud resources of the infrastructure (max 50). Updates replace the full tag set.

@@ -241,15 +241,23 @@ func (m *byocMockAPI) createRestricted(w http.ResponseWriter, id, displayName st
 		http.Error(w, `{"error":"BAD_REQUEST: restrictedFacts is required"}`, http.StatusBadRequest)
 		return
 	}
-	// The API reads the registration back from the data plane, which reports
-	// only these facts.
 	sent := req.RestrictedFacts
 	facts := api.ByocReportedRestrictedFacts{
-		ClusterName:     &sent.ClusterName,
-		NamespacePrefix: sent.NamespacePrefix,
-		DataBucket:      &sent.DataBucket,
-		BackupBucket:    &sent.BackupBucket,
-		StorageRoleArn:  &sent.StorageRoleArn,
+		ClusterName:              &sent.ClusterName,
+		PlatformNodeGroup:        sent.PlatformNodeGroup,
+		AvailabilityZones:        sent.AvailabilityZones,
+		NamespacePrefix:          sent.NamespacePrefix,
+		ExecutorRoleArn:          sent.ExecutorRoleArn,
+		NodeRoleArns:             sent.NodeRoleArns,
+		ImageMode:                &sent.ImageMode,
+		ImageRegistry:            sent.ImageRegistry,
+		DataBucket:               &sent.DataBucket,
+		BackupBucket:             &sent.BackupBucket,
+		StorageRoleArn:           &sent.StorageRoleArn,
+		ScraperEndpoint:          sent.ScraperEndpoint,
+		EnableMonitoring:         sent.EnableMonitoring,
+		EnableSnapshotController: sent.EnableSnapshotController,
+		EnableAutoscaler:         sent.EnableAutoscaler,
 	}
 	disabled := false
 	infra := &byocMockInfra{
@@ -271,6 +279,18 @@ func (m *byocMockAPI) createRestricted(w http.ResponseWriter, id, displayName st
 	}
 	m.infras[id] = infra
 	writeByocResult(w, byocSummary(infra))
+}
+
+// changeRestrictedFacts edits every restricted registration outside
+// Terraform, as the data plane's admin API can.
+func (m *byocMockAPI) changeRestrictedFacts(change func(*api.ByocReportedRestrictedFacts)) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, infra := range m.infras {
+		if infra.details.RestrictedFacts != nil {
+			change(infra.details.RestrictedFacts)
+		}
+	}
 }
 
 // seedRestricted registers a ready restricted-access infrastructure outside

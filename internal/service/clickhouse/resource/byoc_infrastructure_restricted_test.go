@@ -75,16 +75,25 @@ func byocRestrictedAPIFacts() *api.ByocRestrictedFacts {
 	}
 }
 
-// byocRestrictedReportedFacts is what the data plane reports of
-// byocRestrictedAPIFacts: the rest of the registration is left out.
+// byocRestrictedReportedFacts is the registration of byocRestrictedAPIFacts
+// as the API reports it, with the namespace prefix it defaulted.
 func byocRestrictedReportedFacts() *api.ByocReportedRestrictedFacts {
 	return &api.ByocReportedRestrictedFacts{
-		ClusterName:     strPtr("ra-cluster"),
-		NamespacePrefix: strPtr("ns-"),
-		DataBucket:      strPtr("data"),
-		BackupBucket:    strPtr("backup"),
-		StorageRoleArn:  strPtr("arn:aws:iam::123456789012:role/storage"),
+		ClusterName:       strPtr("ra-cluster"),
+		AvailabilityZones: []string{"us-east-1a", "us-east-1b", "us-east-1c"},
+		NamespacePrefix:   strPtr("ns-"),
+		ExecutorRoleArn:   strPtr("arn:aws:iam::123456789012:role/executor"),
+		NodeRoleArns:      []string{"arn:aws:iam::123456789012:role/node"},
+		ImageMode:         strPtr(api.ByocImageModeDirect),
+		DataBucket:        strPtr("data"),
+		BackupBucket:      strPtr("backup"),
+		StorageRoleArn:    strPtr("arn:aws:iam::123456789012:role/storage"),
+		EnableMonitoring:  boolPtr(false),
 	}
+}
+
+func byocRestrictedRegisteredFacts(t *testing.T) types.Object {
+	return byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.NamespacePrefix = types.StringValue("ns-") })
 }
 
 func byocRestrictedDetails(state string) *api.ByocInfrastructureDetails {
@@ -152,15 +161,8 @@ func TestByocInfrastructureResourceCreateRestricted(t *testing.T) {
 	if state.AccessModel.ValueString() != api.ByocAccessModelRestricted {
 		t.Errorf("access_model = %q; want restricted", state.AccessModel.ValueString())
 	}
-	var facts models.ByocRestrictedFactsModel
-	if diags := state.RestrictedFacts.As(ctx, &facts, basetypes.ObjectAsOptions{}); diags.HasError() {
-		t.Fatalf("read facts: %v", diags)
-	}
-	if facts.NamespacePrefix.ValueString() != "ns-" {
-		t.Errorf("namespace_prefix = %v; want the reported value", facts.NamespacePrefix)
-	}
-	if facts.ImageMode.ValueString() != api.ByocImageModeDirect || len(facts.AvailabilityZones.Elements()) != 3 {
-		t.Errorf("facts = %+v; want the applied facts the data plane doesn't report kept", facts)
+	if want := byocRestrictedRegisteredFacts(t); !state.RestrictedFacts.Equal(want) {
+		t.Errorf("restricted_facts = %v; want the registration read back: %v", state.RestrictedFacts, want)
 	}
 	if state.Tags.IsNull() || len(state.Tags.Elements()) != 0 {
 		t.Errorf("tags = %v; want known empty map", state.Tags)
@@ -216,48 +218,41 @@ func byocHasAttributeError(diags diag.Diagnostics, p path.Path) bool {
 	return false
 }
 
-func TestByocInfrastructureResourceCreateRestrictedTrimsFacts(t *testing.T) {
+// The API trims facts, so an untrimmed one known only at apply time would
+// read back different from the plan; Create refuses it before any call.
+func TestByocInfrastructureResourceCreateRestrictedRefusesUntrimmedFacts(t *testing.T) {
 	t.Setenv(utils.SuppressBetaWarningsEnvVar, "true")
 	ctx := context.Background()
 	r, schemaResp := byocInfraSchema(t)
 	model := byocRestrictedModel(t)
 	model.SkipPreflightValidation = types.BoolValue(true)
-	padded := byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
+	model.RestrictedFacts = byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
 		f.ClusterName = types.StringValue(" ra-cluster ")
 		f.DataBucket = types.StringValue("data\n")
 		f.NodeRoleArns = types.ListValueMust(types.StringType, []attr.Value{types.StringValue(" arn:aws:iam::123456789012:role/node")})
+		f.PlatformNodeGroup = types.StringValue("")
 	})
-	model.RestrictedFacts = padded
 	plan := tfsdk.Plan{Schema: schemaResp.Schema}
 	if diags := plan.Set(ctx, &model); diags.HasError() {
 		t.Fatalf("set plan: %v", diags)
 	}
-
-	mc := minimock.NewController(t)
-	client := api.NewClientMock(mc)
-	client.CreateByocInfrastructureMock.
-		Expect(ctx, byocRestrictedCreateRequest()).
-		Return(&api.ByocInfrastructure{Id: byocInfraID, State: api.ByocStateAwaitingConnector, AccessModel: api.ByocAccessModelRestricted}, nil)
-	client.GetByocInfrastructureMock.
-		Expect(ctx, byocInfraID).
-		Return(byocRestrictedDetails(api.ByocStateAwaitingConnector), nil)
-	r.client = client
+	r.client = api.NewClientMock(minimock.NewController(t))
 
 	resp := resource.CreateResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
 	r.Create(ctx, resource.CreateRequest{Plan: plan, Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: plan.Raw}}, &resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Create diagnostics: %v", resp.Diagnostics)
+	factsPath := path.Root("restricted_facts")
+	for _, p := range []path.Path{
+		factsPath.AtName("cluster_name"),
+		factsPath.AtName("data_bucket"),
+		factsPath.AtName("node_role_arns").AtListIndex(0),
+		factsPath.AtName("platform_node_group"),
+	} {
+		if !byocHasAttributeError(resp.Diagnostics, p) {
+			t.Errorf("Create diagnostics = %v; want an error on %s", resp.Diagnostics, p)
+		}
 	}
-	var state models.ByocInfrastructureResourceModel
-	if diags := resp.State.Get(ctx, &state); diags.HasError() {
-		t.Fatalf("read state: %v", diags)
-	}
-	var facts models.ByocRestrictedFactsModel
-	if diags := state.RestrictedFacts.As(ctx, &facts, basetypes.ObjectAsOptions{}); diags.HasError() {
-		t.Fatalf("read facts: %v", diags)
-	}
-	if facts.ClusterName.ValueString() != " ra-cluster " || facts.DataBucket.ValueString() != "data\n" {
-		t.Errorf("facts = %+v; want the configured spelling kept, or apply reports an inconsistent result", facts)
+	if resp.Diagnostics.ErrorsCount() != 4 {
+		t.Errorf("errors = %v; want one per untrimmed fact", resp.Diagnostics.Errors())
 	}
 }
 
@@ -319,22 +314,15 @@ func TestByocInfrastructureResourceReadRestrictedSkipsTagsAndFillsFacts(t *testi
 	if got.AccessModel.ValueString() != api.ByocAccessModelRestricted {
 		t.Errorf("access_model = %v; want restricted", got.AccessModel)
 	}
-	var facts models.ByocRestrictedFactsModel
-	if diags := got.RestrictedFacts.As(ctx, &facts, basetypes.ObjectAsOptions{}); diags.HasError() {
-		t.Fatalf("read facts: %v", diags)
-	}
-	if facts.ClusterName.ValueString() != "ra-cluster" || facts.DataBucket.ValueString() != "data" {
-		t.Errorf("facts = %+v; want the reported registration", facts)
-	}
-	if !facts.ImageMode.IsNull() || !facts.AvailabilityZones.IsNull() {
-		t.Errorf("facts = %+v; facts the data plane doesn't report are null after import", facts)
+	if want := byocRestrictedRegisteredFacts(t); !got.RestrictedFacts.Equal(want) {
+		t.Errorf("restricted_facts = %v; want the whole registration after import: %v", got.RestrictedFacts, want)
 	}
 	if warnings := resp.Diagnostics.Warnings(); len(warnings) != 0 {
 		t.Errorf("warnings = %v; an import has nothing to drift from", warnings)
 	}
 }
 
-func TestByocInfrastructureResourceReadRestrictedMergesReportedFacts(t *testing.T) {
+func TestByocInfrastructureResourceReadRestrictedReadsFactsChangedOutsideTerraform(t *testing.T) {
 	ctx := context.Background()
 	r, schemaResp := byocInfraSchema(t)
 	model := byocRestrictedModel(t)
@@ -345,7 +333,7 @@ func TestByocInfrastructureResourceReadRestrictedMergesReportedFacts(t *testing.
 	}
 
 	details := byocRestrictedDetails(api.ByocStateReady)
-	details.RestrictedFacts.DataBucket = strPtr("moved-data")
+	details.RestrictedFacts.ExecutorRoleArn = strPtr("arn:aws:iam::123456789012:role/executor-moved")
 	mc := minimock.NewController(t)
 	r.client = api.NewClientMock(mc).GetByocInfrastructureMock.Return(details, nil)
 
@@ -360,21 +348,21 @@ func TestByocInfrastructureResourceReadRestrictedMergesReportedFacts(t *testing.
 	}
 	want := byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
 		f.NamespacePrefix = types.StringValue("ns-")
-		f.DataBucket = types.StringValue("moved-data")
+		f.ExecutorRoleArn = types.StringValue("arn:aws:iam::123456789012:role/executor-moved")
 	})
 	if !got.RestrictedFacts.Equal(want) {
-		t.Errorf("restricted_facts = %v; want the reported facts refreshed and the rest kept: %v", got.RestrictedFacts, want)
+		t.Errorf("restricted_facts = %v; want the registration as the API reports it: %v", got.RestrictedFacts, want)
 	}
 
 	warnings := resp.Diagnostics.Warnings()
 	if len(warnings) != 1 {
-		t.Fatalf("warnings = %v; want one for data_bucket, none for the defaulted namespace_prefix", warnings)
+		t.Fatalf("warnings = %v; want one for executor_role_arn, none for the defaulted namespace_prefix", warnings)
 	}
 	warning, ok := warnings[0].(diag.DiagnosticWithPath)
-	if !ok || !warning.Path().Equal(path.Root("restricted_facts").AtName("data_bucket")) {
-		t.Errorf("warning = %v; want it on restricted_facts.data_bucket", warnings[0])
+	if !ok || !warning.Path().Equal(path.Root("restricted_facts").AtName("executor_role_arn")) {
+		t.Errorf("warning = %v; want it on restricted_facts.executor_role_arn", warnings[0])
 	}
-	if !strings.Contains(warnings[0].Detail(), `data_bucket = "moved-data" instead of "data"`) {
+	if !strings.Contains(warnings[0].Detail(), `executor_role_arn = "arn:aws:iam::123456789012:role/executor-moved" instead of "arn:aws:iam::123456789012:role/executor"`) {
 		t.Errorf("warning detail = %q; want the registered and the prior value", warnings[0].Detail())
 	}
 }
@@ -391,13 +379,6 @@ func TestByocWarnRestrictedFactsDrift(t *testing.T) {
 			name:      "unchanged",
 			prior:     prior,
 			refreshed: prior,
-		},
-		{
-			name:  "trimmed spelling is not drift",
-			prior: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.DataBucket = types.StringValue(" data ") }),
-			refreshed: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
-				f.DataBucket = types.StringValue("data")
-			}),
 		},
 		{
 			name:      "defaulted fact is not drift",
@@ -437,85 +418,55 @@ func TestByocWarnRestrictedFactsDrift(t *testing.T) {
 	}
 }
 
-func TestByocMergeReportedRestrictedFacts(t *testing.T) {
+func TestByocRestrictedFactsFromReported(t *testing.T) {
 	ctx := context.Background()
-	null := types.ObjectNull(models.ByocRestrictedFactsAttrTypes())
-
-	got, diags := models.ByocMergeReportedRestrictedFacts(ctx, nil, null)
-	if diags.HasError() || !got.IsNull() {
-		t.Errorf("standard: got %v (%v); want null", got, diags)
-	}
-
-	planned := byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
-		f.PlatformNodeGroup = types.StringUnknown()
-		f.NamespacePrefix = types.StringUnknown()
-	})
-	got, diags = models.ByocMergeReportedRestrictedFacts(ctx, byocRestrictedReportedFacts(), planned)
-	if diags.HasError() {
-		t.Fatalf("merge: %v", diags)
-	}
-	want := byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.NamespacePrefix = types.StringValue("ns-") })
-	if !got.Equal(want) {
-		t.Errorf("got %v; want unknowns the API doesn't report nulled and reported ones filled: %v", got, want)
-	}
-
-	padded := byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
-		f.NamespacePrefix = types.StringValue("ns-")
-		f.ClusterName = types.StringValue(" ra-cluster ")
-		f.BackupBucket = types.StringValue(" old-backup ")
-	})
-	got, diags = models.ByocMergeReportedRestrictedFacts(ctx, byocRestrictedReportedFacts(), padded)
-	if diags.HasError() {
-		t.Fatalf("merge padded: %v", diags)
-	}
-	want = byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
-		f.NamespacePrefix = types.StringValue("ns-")
-		f.ClusterName = types.StringValue(" ra-cluster ")
-	})
-	if !got.Equal(want) {
-		t.Errorf("got %v; want a value that only lost its whitespace kept and a changed one refreshed: %v", got, want)
-	}
-}
-
-func TestByocFactValuesEquivalent(t *testing.T) {
-	list := func(values ...string) types.List {
-		elements := make([]attr.Value, 0, len(values))
-		for _, v := range values {
-			elements = append(elements, types.StringValue(v))
-		}
-		return types.ListValueMust(types.StringType, elements)
-	}
 	cases := []struct {
-		name string
-		a, b attr.Value
-		want bool
+		name     string
+		reported *api.ByocReportedRestrictedFacts
+		want     types.Object
 	}{
-		{name: "equal", a: types.StringValue("a"), b: types.StringValue("a"), want: true},
-		{name: "surrounding whitespace", a: types.StringValue(" a\t"), b: types.StringValue("a"), want: true},
-		{name: "inner whitespace", a: types.StringValue("a b"), b: types.StringValue("ab")},
-		{name: "different", a: types.StringValue("a"), b: types.StringValue("b")},
-		{name: "null and value", a: types.StringNull(), b: types.StringValue("")},
-		{name: "both null", a: types.StringNull(), b: types.StringNull(), want: true},
-		{name: "unknown", a: types.StringUnknown(), b: types.StringValue("a")},
-		{name: "list entries", a: list(" a", "b "), b: list("a", "b"), want: true},
-		{name: "list order", a: list("a", "b"), b: list("b", "a")},
-		{name: "list length", a: list("a"), b: list("a", "b")},
-		{name: "bools", a: types.BoolValue(true), b: types.BoolValue(false)},
+		{name: "standard", want: types.ObjectNull(models.ByocRestrictedFactsAttrTypes())},
+		{name: "whole registration", reported: byocRestrictedReportedFacts(), want: byocRestrictedRegisteredFacts(t)},
+		{
+			name:     "unset facts are null",
+			reported: &api.ByocReportedRestrictedFacts{ClusterName: strPtr("ra-cluster")},
+			want: types.ObjectValueMust(models.ByocRestrictedFactsAttrTypes(), map[string]attr.Value{
+				"cluster_name":               types.StringValue("ra-cluster"),
+				"platform_node_group":        types.StringNull(),
+				"availability_zones":         types.ListNull(types.StringType),
+				"namespace_prefix":           types.StringNull(),
+				"executor_role_arn":          types.StringNull(),
+				"node_role_arns":             types.ListNull(types.StringType),
+				"image_mode":                 types.StringNull(),
+				"image_registry":             types.StringNull(),
+				"data_bucket":                types.StringNull(),
+				"backup_bucket":              types.StringNull(),
+				"storage_role_arn":           types.StringNull(),
+				"scraper_endpoint":           types.StringNull(),
+				"enable_monitoring":          types.BoolNull(),
+				"enable_snapshot_controller": types.BoolNull(),
+				"enable_autoscaler":          types.BoolNull(),
+			}),
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := models.ByocFactValuesEquivalent(tc.a, tc.b); got != tc.want {
-				t.Errorf("ByocFactValuesEquivalent(%v, %v) = %v; want %v", tc.a, tc.b, got, tc.want)
+			got, diags := models.ByocRestrictedFactsFromReported(ctx, tc.reported)
+			if diags.HasError() {
+				t.Fatalf("diagnostics: %v", diags)
+			}
+			if !got.Equal(tc.want) {
+				t.Errorf("got %v; want %v", got, tc.want)
 			}
 		})
 	}
 }
 
-func TestByocFactNotBlank(t *testing.T) {
+func TestByocFactTrimmed(t *testing.T) {
 	ctx := context.Background()
-	for value, wantError := range map[string]bool{"data": false, " data ": false, "": true, " \t\n": true} {
+	for value, wantError := range map[string]bool{"data": false, "a b": false, "d": false, " data ": true, "data\n": true, "\tdata": true, "": true, " \t\n": true} {
 		resp := validator.StringResponse{}
-		byocFactNotBlank.ValidateString(ctx, validator.StringRequest{Path: path.Root("data_bucket"), ConfigValue: types.StringValue(value)}, &resp)
+		byocFactTrimmed.ValidateString(ctx, validator.StringRequest{Path: path.Root("data_bucket"), ConfigValue: types.StringValue(value)}, &resp)
 		if resp.Diagnostics.HasError() != wantError {
 			t.Errorf("%q: diagnostics %v; want error %v", value, resp.Diagnostics, wantError)
 		}
@@ -525,25 +476,17 @@ func TestByocFactNotBlank(t *testing.T) {
 func TestByocCheckRestrictedFactsUnchanged(t *testing.T) {
 	facts := byocRestrictedFactsObject(t, nil)
 	null := types.ObjectNull(models.ByocRestrictedFactsAttrTypes())
-	imported := byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
-		f.ImageMode = types.StringNull()
-		f.AvailabilityZones = types.ListNull(types.StringType)
-		f.ExecutorRoleArn = types.StringNull()
-		f.NodeRoleArns = types.ListNull(types.StringType)
-		f.EnableMonitoring = types.BoolNull()
-	})
 
 	cases := []struct {
 		name         string
 		planned      types.Object
 		prior        types.Object
-		imported     bool
 		wantSummary  string
 		wantAttrPath string
 	}{
 		{name: "unchanged", planned: facts, prior: facts},
 		{name: "unknown fact", planned: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.DataBucket = types.StringUnknown() }), prior: facts},
-		{name: "surrounding whitespace only", planned: byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.DataBucket = types.StringValue(" data ") }), prior: facts},
+
 		{
 			name:         "changed fact",
 			planned:      byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.ClusterName = types.StringValue("other") }),
@@ -567,24 +510,14 @@ func TestByocCheckRestrictedFactsUnchanged(t *testing.T) {
 			wantSummary:  "restricted_facts.platform_node_group can't change after create",
 			wantAttrPath: "restricted_facts.platform_node_group",
 		},
-		{name: "imported facts the data plane doesn't report are adopted", planned: facts, prior: imported, imported: true},
-		{
-			name:         "imported reported fact still can't change",
-			planned:      byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) { f.DataBucket = types.StringValue("other") }),
-			prior:        imported,
-			imported:     true,
-			wantSummary:  "restricted_facts.data_bucket can't change after create",
-			wantAttrPath: "restricted_facts.data_bucket",
-		},
 		{name: "removed", planned: null, prior: facts, wantSummary: "restricted_facts can't be removed", wantAttrPath: "restricted_facts"},
 		{name: "added", planned: facts, prior: null, wantSummary: "restricted_facts can't be added after create", wantAttrPath: "restricted_facts"},
-		{name: "added over an import without facts", planned: facts, prior: null, imported: true},
 		{name: "standard", planned: null, prior: null},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var diags diag.Diagnostics
-			byocCheckRestrictedFactsUnchanged(tc.planned, tc.prior, tc.imported, &diags)
+			byocCheckRestrictedFactsUnchanged(tc.planned, tc.prior, &diags)
 			if tc.wantSummary == "" {
 				if diags.HasError() {
 					t.Fatalf("diagnostics: %v", diags)
@@ -676,7 +609,7 @@ func TestByocInfrastructureResourceUpdateRestrictedRechecksFacts(t *testing.T) {
 	prior.State = types.StringValue(api.ByocStateReady)
 	prior.CloudProvider = types.StringValue("aws")
 
-	t.Run("an unreported fact changed at apply time fails without calling the API", func(t *testing.T) {
+	t.Run("a fact changed at apply time fails without calling the API", func(t *testing.T) {
 		planned := prior
 		planned.RestrictedFacts = byocRestrictedFactsObject(t, func(f *models.ByocRestrictedFactsModel) {
 			f.ExecutorRoleArn = types.StringValue("arn:aws:iam::123456789012:role/executor-replaced")

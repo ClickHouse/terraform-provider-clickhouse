@@ -123,7 +123,7 @@ func byocInfrastructureDetailsToModel(ctx context.Context, details *api.ByocInfr
 	model.Tags = tagsValue
 
 	model.AccessModel = types.StringValue(byocAccessModelOrStandard(details.AccessModel))
-	model.RestrictedFacts, d = models.ByocMergeReportedRestrictedFacts(ctx, details.RestrictedFacts, types.ObjectNull(models.ByocRestrictedFactsAttrTypes()))
+	model.RestrictedFacts, d = models.ByocRestrictedFactsFromReported(ctx, details.RestrictedFacts)
 	diags.Append(d...)
 	model.Connector, d = models.ByocConnectorObjectFromAPI(ctx, details.Connector)
 	diags.Append(d...)

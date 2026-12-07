@@ -387,7 +387,7 @@ func TestByocInfrastructureDataSourceReadRestrictedSkipsUnsupportedEndpoints(t *
 	}
 	facts := got.RestrictedFacts.Attributes()
 	if facts["cluster_name"].String() != `"ra-cluster"` || !facts["image_mode"].IsNull() {
-		t.Errorf("restricted_facts = %v; want the reported cluster name and a null image_mode the data plane doesn't report", got.RestrictedFacts)
+		t.Errorf("restricted_facts = %v; want the reported cluster name and a null image_mode the API left out", got.RestrictedFacts)
 	}
 	if got.Tags.IsNull() || len(got.Tags.Elements()) != 0 {
 		t.Errorf("tags = %v; want known empty map", got.Tags)

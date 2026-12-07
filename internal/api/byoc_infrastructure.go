@@ -81,10 +81,9 @@ type ByocRestrictedFacts struct {
 	EnableAutoscaler         *bool    `json:"enableAutoscaler,omitempty"`
 }
 
-// ByocReportedRestrictedFacts is the registration as the data plane reports
-// it on read. Every field is optional: the data plane leaves out the facts it
-// doesn't report (today all but the cluster name, namespace prefix, buckets
-// and storage role).
+// ByocReportedRestrictedFacts is the registration as the API reports it on
+// read. Every field is optional: a fact the registration leaves unset is
+// omitted.
 type ByocReportedRestrictedFacts struct {
 	ClusterName              *string  `json:"clusterName,omitempty"`
 	PlatformNodeGroup        *string  `json:"platformNodeGroup,omitempty"`
