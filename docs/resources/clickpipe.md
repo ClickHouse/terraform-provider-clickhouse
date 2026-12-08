@@ -350,7 +350,7 @@ Optional:
 - `iam_role` (String) The IAM role for the Kinesis source. Use with `IAM_ROLE` authentication. It can be used with AWS ClickHouse service only. Read more at https://clickhouse.com/docs/en/integrations/clickpipes/kinesis.
 - `protobuf_schema` (String) Base64-encoded Protobuf schema. Use `filebase64()` with a `.proto` or serialized `FileDescriptorSet` file up to 768 KiB. Required with `format = "Protobuf"` unless `schema_registry` is set, and not supported with other formats. Changing it forces replacement.
 - `schema_registry` (Attributes) The AWS Glue schema registry for the Kinesis source. Required with `format = "AvroConfluent"`, optional with `format = "Protobuf"` instead of `protobuf_schema`, and not supported with other formats. Glue is read with the source's IAM identity unless `glue_role_arn` is set. Immutable: any change forces pipe replacement. (see [below for nested schema](#nestedatt--source--kinesis--schema_registry))
-- `timestamp` (String) The timestamp for the Kinesis source. Use with `AT_TIMESTAMP` iterator type. (format `2021-01-01T00:00`)
+- `timestamp` (String) The UTC date and time to start reading the Kinesis stream from. Use with `AT_TIMESTAMP` iterator type. (format `2021-01-01T00:00`, or `2021-01-01T00:00:30` to include seconds)
 - `use_enhanced_fan_out` (Boolean) Whether to use enhanced fan-out consumer.
 
 <a id="nestedatt--source--kinesis--access_key"></a>
@@ -507,7 +507,7 @@ Optional:
 - `snapshot_number_of_parallel_tables` (Number) Number of parallel tables to snapshot.
 - `sync_interval_seconds` (Number) Interval in seconds to sync data from MySQL.
 - `use_compression` (Boolean) Enable compression for the MySQL replication connection.
-- `use_json_native_format` (Boolean) Store `JSON` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{"_value": ...}`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.
+- `use_json_native_format` (Boolean) Store `JSON` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{"_value": ...}`. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`.
 
 
 <a id="nestedatt--source--mysql--table_mappings"></a>
@@ -549,7 +549,7 @@ Optional:
 
 Required:
 
-- `format` (String) The format of the S3 objects. (`JSONEachRow`, `CSV`, `CSVWithNames`, `Parquet`, `Avro`)
+- `format` (String) The format of the S3 objects. (`JSONEachRow`, `JSONAsObject`, `CSV`, `CSVWithNames`, `TabSeparated`, `TabSeparatedWithNames`, `Parquet`, `Avro`)
 
 Optional:
 
@@ -621,7 +621,7 @@ Optional:
 - `snapshot_num_rows_per_partition` (Number) Number of rows to snapshot per partition.
 - `snapshot_number_of_parallel_tables` (Number) Number of parallel tables to snapshot.
 - `sync_interval_seconds` (Number) Interval in seconds to sync data from Postgres.
-- `use_json_native_format` (Boolean) Store `json` and `jsonb` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{"_value": ...}`; `json[]` and `jsonb[]` become `Array(JSON)`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.
+- `use_json_native_format` (Boolean) Store `json` and `jsonb` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{"_value": ...}`; `json[]` and `jsonb[]` become `Array(JSON)`. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`.
 
 
 <a id="nestedatt--source--postgres--table_mappings"></a>

@@ -805,10 +805,13 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 							},
 							"timestamp": schema.StringAttribute{
 								MarkdownDescription: fmt.Sprintf(
-									"The timestamp for the Kinesis source. Use with `%s` iterator type. (format `2021-01-01T00:00`)",
+									"The UTC date and time to start reading the Kinesis stream from. Use with `%s` iterator type. (format `2021-01-01T00:00`, or `2021-01-01T00:00:30` to include seconds)",
 									api.ClickPipeKinesisAtTimestampIteratorType,
 								),
 								Optional: true,
+								Validators: []validator.String{
+									kinesisTimestampValidator{},
+								},
 								PlanModifiers: []planmodifier.String{
 									stringplanmodifier.RequiresReplace(),
 								},
@@ -1164,7 +1167,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"use_json_native_format": schema.BoolAttribute{
-										MarkdownDescription: "Store `json` and `jsonb` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`; `json[]` and `jsonb[]` become `Array(JSON)`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.",
+										MarkdownDescription: "Store `json` and `jsonb` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`; `json[]` and `jsonb[]` become `Array(JSON)`. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`.",
 										Optional:            true,
 										Computed:            true,
 										Default:             booldefault.StaticBool(false),
@@ -1501,7 +1504,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"use_json_native_format": schema.BoolAttribute{
-										MarkdownDescription: "Store `JSON` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.",
+										MarkdownDescription: "Store `JSON` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`.",
 										Optional:            true,
 										Computed:            true,
 										Default:             booldefault.StaticBool(false),
@@ -3862,7 +3865,17 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 		}
 
 		if !kinesisModel.Timestamp.IsNull() {
-			source.Kinesis.Timestamp = kinesisModel.Timestamp.ValueStringPointer()
+			// The source is still returned on failure: callers stop on the diagnostic, and the
+			// update paths read the source before they check for one.
+			if unixSeconds, err := parseKinesisTimestamp(kinesisModel.Timestamp.ValueString()); err != nil {
+				diagnostics.AddAttributeError(
+					path.Root("source").AtName("kinesis").AtName("timestamp"),
+					"Invalid Kinesis timestamp",
+					err.Error(),
+				)
+			} else {
+				source.Kinesis.Timestamp = &unixSeconds
+			}
 		}
 
 		if kinesisModel.Authentication.ValueString() == api.ClickPipeAuthenticationIAMUser {
@@ -5024,7 +5037,7 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			UseEnhancedFanOut: types.BoolValue(clickPipe.Source.Kinesis.UseEnhancedFanOut),
 			Authentication:    types.StringValue(clickPipe.Source.Kinesis.Authentication),
 			IAMRole:           types.StringPointerValue(clickPipe.Source.Kinesis.IAMRole),
-			Timestamp:         types.StringPointerValue(clickPipe.Source.Kinesis.Timestamp),
+			Timestamp:         kinesisTimestampFromAPI(clickPipe.Source.Kinesis.Timestamp),
 		}
 
 		if clickPipe.Source.Kinesis.SchemaRegistry != nil {
