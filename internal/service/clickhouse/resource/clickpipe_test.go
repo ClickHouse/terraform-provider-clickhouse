@@ -772,7 +772,8 @@ func TestExtractSourceFromPlan_ObjectStorageSkipFirstLines(t *testing.T) {
 		{name: "create forwards the value", value: types.Int64Value(3), expected: int64Ptr(3)},
 		{name: "create forwards zero", value: types.Int64Value(0), expected: int64Ptr(0)},
 		{name: "create omits it when unset", value: types.Int64Null(), expected: nil},
-		{name: "update omits it because the API rejects it in a PATCH", value: types.Int64Value(3), isUpdate: true, expected: nil},
+		{name: "update resends the stored value", value: types.Int64Value(3), isUpdate: true, expected: int64Ptr(3)},
+		{name: "update omits it when unset", value: types.Int64Null(), isUpdate: true, expected: nil},
 	}
 
 	for _, tt := range tests {

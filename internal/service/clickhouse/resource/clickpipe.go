@@ -3839,6 +3839,7 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 			Type:            objectStorageModel.Type.ValueString(),
 			Format:          objectStorageModel.Format.ValueString(),
 			Delimiter:       objectStorageModel.Delimiter.ValueStringPointer(),
+			SkipFirstLines:  objectStorageModel.SkipFirstLines.ValueInt64Pointer(),
 			Compression:     objectStorageModel.Compression.ValueStringPointer(),
 			IsContinuous:    objectStorageModel.IsContinuous.ValueBool(),
 			QueueURL:        objectStorageModel.QueueURL.ValueStringPointer(),
@@ -3850,11 +3851,6 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 
 		if objectStorage.SkipInitialLoad == nil || !*objectStorage.SkipInitialLoad {
 			objectStorage.StartAfter = objectStorageModel.StartAfter.ValueStringPointer()
-		}
-
-		// skip_first_lines is create-only: the API rejects a PATCH that carries it.
-		if !isUpdate {
-			objectStorage.SkipFirstLines = objectStorageModel.SkipFirstLines.ValueInt64Pointer()
 		}
 
 		switch storageType {
