@@ -484,6 +484,7 @@ Optional:
 - `iam_role` (String) IAM role ARN for IAM authentication. Required when authentication is set to `IAM_ROLE`.
 - `port` (Number) The port of the MySQL instance. Default is 3306.
 - `server_id` (Number) Optional MySQL `server_id` the pipe declares itself as in the MySQL replication topology. Must be unique across replicas connected to the source. If omitted, one is assigned randomly. Must be a non-zero unsigned 32-bit integer (1 to 4294967295).
+- `skip_binlog_retention_check` (Boolean) Skip validating MySQL binlog retention settings (`binlog_expire_logs_seconds`, `expire_logs_days`, RDS `binlog retention hours`). When enabled, ClickPipes does not check that binlogs are retained for at least 72 hours; if binlogs are purged before the pipe reads them, the pipe requires a resync. Defaults to `false`.
 - `skip_cert_verification` (Boolean) Skip certificate verification for the MySQL connection.
 - `ssh_key_resource_id` (String) ID of a standalone SSH key resource (`clickhouse_clickpipes_ssh_key`) to tunnel the connection through. Mutually exclusive with inline SSH configuration. Immutable; changing it forces resource replacement.
 - `tls_host` (String) TLS/SSL host for secure connections. Used to verify the server certificate.

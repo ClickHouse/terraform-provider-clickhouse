@@ -1392,6 +1392,12 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 									int64planmodifier.UseStateForUnknown(),
 								},
 							},
+							"skip_binlog_retention_check": schema.BoolAttribute{
+								MarkdownDescription: "Skip validating MySQL binlog retention settings (`binlog_expire_logs_seconds`, `expire_logs_days`, RDS `binlog retention hours`). When enabled, ClickPipes does not check that binlogs are retained for at least 72 hours; if binlogs are purged before the pipe reads them, the pipe requires a resync. Defaults to `false`.",
+								Optional:            true,
+								Computed:            true,
+								Default:             booldefault.StaticBool(false),
+							},
 							"credentials": schema.SingleNestedAttribute{
 								MarkdownDescription: "The credentials for the MySQL instance. Required unless authentication is `SERVICE_ACCOUNT_WORKLOAD_IDENTITY`. For `basic` authentication, supply either `password` or `password_wo`. For `IAM_ROLE` authentication, password is optional. For `SERVICE_ACCOUNT_WORKLOAD_IDENTITY` authentication, only `username` may be set (defaults to the service's Cloud SQL IAM user) and password must be omitted.",
 								Optional:            true,
@@ -4422,6 +4428,12 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 				mysqlSource.ServerID = &serverID
 			}
 		}
+		// Only true is sent here so the create payload is unchanged for pipes that
+		// leave it unset; Update sends an explicit false when it is switched off.
+		if !mysqlModel.SkipBinlogRetentionCheck.IsUnknown() && mysqlModel.SkipBinlogRetentionCheck.ValueBool() {
+			skip := true
+			mysqlSource.SkipBinlogRetentionCheck = &skip
+		}
 		if !isUpdate {
 			mysqlSource.SSHKeyResourceID = mysqlModel.SSHKeyResourceID.ValueStringPointer()
 		}
@@ -5614,6 +5626,12 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			mysqlModel.ServerID = types.Int64Null()
 		}
 
+		if clickPipe.Source.MySQL.SkipBinlogRetentionCheck != nil {
+			mysqlModel.SkipBinlogRetentionCheck = types.BoolValue(*clickPipe.Source.MySQL.SkipBinlogRetentionCheck)
+		} else {
+			mysqlModel.SkipBinlogRetentionCheck = types.BoolValue(false)
+		}
+
 		if len(tableMappingList) > 0 {
 			mysqlModel.TableMappings, _ = types.SetValue(models.ClickPipeMySQLTableMappingModel{}.ObjectType(), tableMappingList)
 		}
@@ -6340,6 +6358,12 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 
 				if !credentialsChanged && !dbConnectionChanged(planSourceModel.MySQL, stateSourceModel.MySQL) && source.MySQL != nil {
 					source.MySQL.Credentials = nil
+				}
+
+				if source.MySQL != nil && !planMySQLModel.SkipBinlogRetentionCheck.IsUnknown() &&
+					!planMySQLModel.SkipBinlogRetentionCheck.Equal(stateMySQLModel.SkipBinlogRetentionCheck) {
+					skip := planMySQLModel.SkipBinlogRetentionCheck.ValueBool()
+					source.MySQL.SkipBinlogRetentionCheck = &skip
 				}
 
 				if tableMappingsChanged && source.MySQL != nil {
