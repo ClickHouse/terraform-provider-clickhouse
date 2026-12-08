@@ -849,11 +849,65 @@ func TestExtractSourceFromPlan_ObjectStorageS3CompatibleTypes(t *testing.T) {
 func TestClickPipeResource_syncClickPipeState_ObjectStorage(t *testing.T) {
 	ctx := context.Background()
 
+	azureState := map[string]attr.Value{
+		"type":                 types.StringValue(api.ClickPipeObjectStorageAzureBlobType),
+		"url":                  types.StringNull(),
+		"is_continuous":        types.BoolValue(false),
+		"queue_url":            types.StringNull(),
+		"authentication":       types.StringValue(api.ClickPipeAuthenticationConnectionString),
+		"connection_string":    types.StringValue("DefaultEndpointsProtocol=https;AccountName=test;AccountKey=key"),
+		"path":                 types.StringValue("data/*.json"),
+		"azure_container_name": types.StringValue("container"),
+	}
+
 	tests := []struct {
-		name                   string
-		apiSource              api.ClickPipeObjectStorageSource
-		expectedSkipFirstLines types.Int64
+		name string
+		// stateSource replaces attributes of the prior source.object_storage; nil is a freshly
+		// imported pipe, for which nothing is known about the source yet.
+		stateSource                map[string]attr.Value
+		apiSource                  api.ClickPipeObjectStorageSource
+		expectedSkipFirstLines     types.Int64
+		expectedPath               types.String
+		expectedAzureContainerName types.String
 	}{
+		{
+			name: "azureblobstorage import takes path and container from the API",
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:               api.ClickPipeObjectStorageAzureBlobType,
+				Format:             "JSONEachRow",
+				Path:               strPtr("data/*.json"),
+				AzureContainerName: strPtr("container"),
+			},
+			expectedSkipFirstLines:     types.Int64Null(),
+			expectedPath:               types.StringValue("data/*.json"),
+			expectedAzureContainerName: types.StringValue("container"),
+		},
+		{
+			name:        "azureblobstorage path and container changed outside Terraform are read from the API",
+			stateSource: azureState,
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:               api.ClickPipeObjectStorageAzureBlobType,
+				Format:             "JSONEachRow",
+				Authentication:     strPtr(api.ClickPipeAuthenticationConnectionString),
+				Path:               strPtr("other/*.json"),
+				AzureContainerName: strPtr("other-container"),
+			},
+			expectedSkipFirstLines:     types.Int64Null(),
+			expectedPath:               types.StringValue("other/*.json"),
+			expectedAzureContainerName: types.StringValue("other-container"),
+		},
+		{
+			name:        "azureblobstorage path and container omitted by the API are kept from state",
+			stateSource: azureState,
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:           api.ClickPipeObjectStorageAzureBlobType,
+				Format:         "JSONEachRow",
+				Authentication: strPtr(api.ClickPipeAuthenticationConnectionString),
+			},
+			expectedSkipFirstLines:     types.Int64Null(),
+			expectedPath:               types.StringValue("data/*.json"),
+			expectedAzureContainerName: types.StringValue("container"),
+		},
 		{
 			name: "skip_first_lines returned by the API is read back",
 			apiSource: api.ClickPipeObjectStorageSource{
@@ -916,9 +970,12 @@ func TestClickPipeResource_syncClickPipeState_ObjectStorage(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// The state of a freshly imported pipe: nothing is known about the source yet.
 			state := buildObjectStoragePlan(types.BoolNull(), types.StringNull())
-			state.Source = types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes)
+			if tt.stateSource == nil {
+				state.Source = types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes)
+			} else {
+				state = withObjectStorageAttrs(t, state, tt.stateSource)
+			}
 
 			apiSource := tt.apiSource
 			client := api.NewClientMock(minimock.NewController(t)).
@@ -945,9 +1002,11 @@ func TestClickPipeResource_syncClickPipeState_ObjectStorage(t *testing.T) {
 			require.False(t, sourceModel.ObjectStorage.As(ctx, &objectStorageModel, basetypes.ObjectAsOptions{}).HasError())
 
 			assert.Equal(t, types.StringValue(tt.apiSource.Type), objectStorageModel.Type)
-			assert.Equal(t, types.StringValue(tt.apiSource.URL), objectStorageModel.URL)
+			assert.Equal(t, tt.apiSource.URL, objectStorageModel.URL.ValueString())
 			assert.Equal(t, types.StringPointerValue(tt.apiSource.Authentication), objectStorageModel.Authentication)
 			assert.Equal(t, tt.expectedSkipFirstLines, objectStorageModel.SkipFirstLines)
+			assert.Equal(t, tt.expectedPath, objectStorageModel.Path)
+			assert.Equal(t, tt.expectedAzureContainerName, objectStorageModel.AzureContainerName)
 		})
 	}
 }

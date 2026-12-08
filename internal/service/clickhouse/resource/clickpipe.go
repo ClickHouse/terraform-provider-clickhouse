@@ -5011,11 +5011,21 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 		// Set storage-type-specific fields
 		switch clickPipe.Source.ObjectStorage.Type {
 		case api.ClickPipeObjectStorageAzureBlobType:
-			// For Azure Blob Storage, preserve all fields from state as API doesn't return them
+			// For Azure Blob Storage, preserve from state the fields the API doesn't return
 			objectStorageModel.Authentication = stateObjectStorageModel.Authentication
 			objectStorageModel.ConnectionString = stateObjectStorageModel.ConnectionString
-			objectStorageModel.Path = stateObjectStorageModel.Path
-			objectStorageModel.AzureContainerName = stateObjectStorageModel.AzureContainerName
+
+			if clickPipe.Source.ObjectStorage.Path != nil && *clickPipe.Source.ObjectStorage.Path != "" {
+				objectStorageModel.Path = types.StringValue(*clickPipe.Source.ObjectStorage.Path)
+			} else {
+				objectStorageModel.Path = stateObjectStorageModel.Path
+			}
+
+			if clickPipe.Source.ObjectStorage.AzureContainerName != nil && *clickPipe.Source.ObjectStorage.AzureContainerName != "" {
+				objectStorageModel.AzureContainerName = types.StringValue(*clickPipe.Source.ObjectStorage.AzureContainerName)
+			} else {
+				objectStorageModel.AzureContainerName = stateObjectStorageModel.AzureContainerName
+			}
 		case api.ClickPipeObjectStorageGCSType:
 			objectStorageModel.Authentication = types.StringPointerValue(clickPipe.Source.ObjectStorage.Authentication)
 			objectStorageModel.URL = types.StringValue(clickPipe.Source.ObjectStorage.URL)
