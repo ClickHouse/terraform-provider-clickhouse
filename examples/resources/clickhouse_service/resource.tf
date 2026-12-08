@@ -51,8 +51,13 @@ resource "clickhouse_service" "horizontal_service" {
 
 # Gen 2 hardware: profile = "v2-default". Requires an organization enabled for Gen 2 and an AWS region
 # where Gen 2 is available. Gen 2 services use a fixed size (min_replica_memory_gb == max_replica_memory_gb,
-# a fixed replica count) and can't idle. An existing service can't be switched between Gen 1 and Gen 2;
-# declare a new resource for a Gen 2 service, or contact ClickHouse support to move it.
+# a fixed replica count) and can't idle. Changing profile between "v1-default" and "v2-default" switches an
+# existing service between Gen 1 and Gen 2 in place; set profile = "v1-default" to switch back to Gen 1
+# (removing profile keeps the service on Gen 2), and set the memory range, idle_scaling and
+# idle_timeout_minutes in the same change to leave the fixed Gen 2 size. A BYOC service can't move to Gen 2,
+# a service on another custom profile can't switch, and a service with a
+# clickhouse_service_scheduled_scaling resource must have that resource removed first: in the same apply
+# when its service_id references this resource's id, otherwise in an earlier apply.
 resource "clickhouse_service" "gen2_service" {
   name           = "My Gen 2 Service"
   cloud_provider = "aws"

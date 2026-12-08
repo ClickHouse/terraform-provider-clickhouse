@@ -223,7 +223,7 @@ func (r *ServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				},
 			},
 			"profile": schema.StringAttribute{
-				Description: "Custom instance profile for the service. 'v2-default' creates a Gen 2 hardware service: it needs an organization enabled for Gen 2 on a SCALE or ENTERPRISE plan (or through a per-organization override), an AWS region where Gen 2 is available, and no 'byoc_id'. Gen 2 services use a fixed size and can't idle: 'min_replica_memory_gb' must equal 'max_replica_memory_gb', the replica count is fixed ('num_replicas', or equal 'min_replicas' and 'max_replicas' with 'autoscaling_mode' set to 'horizontal'), and 'idle_scaling' must be false. An existing service can't be switched between Gen 1 and Gen 2 hardware (to or from 'v2-default'): the plan fails, including with 'terraform apply -replace'. Declare a new 'clickhouse_service' resource to get a service on the other hardware, or ask ClickHouse support to move the service. Other custom profiles are only available for ENTERPRISE and BYOC organization tiers. BYOC services may use a dynamic BYOC profile configured for their infrastructure (e.g. 'v1-standard-byoc-4'); this requires 'byoc_id' to be set, and 'min_replica_memory_gb' and 'max_replica_memory_gb' must both equal the profile's per-replica memory size. Changing the profile updates the service in place: a BYOC profile change must keep 'min_replica_memory_gb' and 'max_replica_memory_gb' equal to the new profile's memory size, and a non-BYOC custom profile cannot be changed in the same apply as a memory change. Use the 'clickhouse_service_profiles' data source to list the profiles available to your organization.",
+				Description: "Custom instance profile for the service. 'v2-default' creates a Gen 2 hardware service: it needs an organization enabled for Gen 2 on a SCALE or ENTERPRISE plan (or through a per-organization override), an AWS region where Gen 2 is available, and no 'byoc_id'. Gen 2 services use a fixed size and can't idle: 'min_replica_memory_gb' must equal 'max_replica_memory_gb', the replica count is fixed ('num_replicas', or equal 'min_replicas' and 'max_replicas' with 'autoscaling_mode' set to 'horizontal'), and 'idle_scaling' must be false. Changing an existing service's profile between 'v1-default' (or no profile) and 'v2-default' switches it between Gen 1 and Gen 2 hardware in place, and can change its size and idling in the same apply. The API checks the switch when you apply, not at plan: a service with a 'byoc_id' can't move to Gen 2, a service on another custom profile can't switch (ask ClickHouse support to move it), a switch to Gen 2 needs the organization and region to be enabled for Gen 2, and a service with a schedule ('clickhouse_service_scheduled_scaling') can't switch while the schedule exists. Remove the schedule resource in the same apply as the profile change when its 'service_id' references this resource's 'id', or in an earlier apply otherwise, and add a schedule for the new hardware in a later apply (the 'clickhouse_service_scheduled_scaling' documentation explains the steps). To switch a Gen 2 service back to Gen 1, set 'profile' to 'v1-default': removing 'profile' from the configuration keeps the service on Gen 2. A switch to Gen 1 keeps the fixed Gen 2 size and no idling unless the same change also sets 'min_replica_memory_gb', 'max_replica_memory_gb', 'idle_scaling' and 'idle_timeout_minutes'. Other custom profiles are only available for ENTERPRISE and BYOC organization tiers. BYOC services may use a dynamic BYOC profile configured for their infrastructure (e.g. 'v1-standard-byoc-4'); this requires 'byoc_id' to be set, and 'min_replica_memory_gb' and 'max_replica_memory_gb' must both equal the profile's per-replica memory size. Changing the profile updates the service in place: a BYOC profile change must keep 'min_replica_memory_gb' and 'max_replica_memory_gb' equal to the new profile's memory size, and the API rejects a change to a fixed-size custom profile (any non-BYOC profile other than 'v1-default' and 'v2-default') combined with a memory change in the same apply. Use the 'clickhouse_service_profiles' data source to list the profiles available to your organization.",
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
@@ -1164,7 +1164,7 @@ func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	}
 
 	// Runs after the mode normalization above so a replica band carried over from a horizontal state is already cleared.
-	validateGen2Profile(plan, state, hasState, &resp.Diagnostics)
+	validateGen2Profile(plan, &resp.Diagnostics)
 
 	// A per-replica field counts as "set" only when it holds a concrete value: a null (e.g. a module passing
 	// null) and an unknown (an omitted Optional+Computed per-replica field on a create, which UseStateForUnknown
@@ -1368,24 +1368,10 @@ func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	}
 }
 
-// validateGen2Profile fails the plan for what the API always rejects on a Gen 2 (v2-default) service: switching an existing service between Gen 1 and Gen 2, a memory or replica range, or idling.
+// validateGen2Profile fails the plan for what the API always rejects on a Gen 2 (v2-default) service: a memory or replica range, or idling.
 // It reads the planned profile (carried over from state when the config leaves it out) and not the org's Gen 2 eligibility, because the API enforces fixed size even after an org loses it; unknown values are left to the API.
-func validateGen2Profile(plan, state models.ServiceResourceModel, hasState bool, diags *diag.Diagnostics) {
-	if plan.Profile.IsUnknown() {
-		return
-	}
-	isGen2 := plan.Profile.ValueString() == api.ProfileGen2
-
-	wasGen2 := state.Profile.ValueString() == api.ProfileGen2
-	if hasState && isGen2 != wasGen2 {
-		diags.AddAttributeError(
-			path.Root("profile"),
-			"Invalid Update",
-			fmt.Sprintf("ClickHouse can't switch an existing service between Gen 1 and Gen 2 hardware (changing profile to or from %q). Keep the current profile and declare a new clickhouse_service resource for a service on the other hardware, or contact ClickHouse support to move this service and then set profile to match the moved service.", api.ProfileGen2),
-		)
-	}
-
-	if !isGen2 {
+func validateGen2Profile(plan models.ServiceResourceModel, diags *diag.Diagnostics) {
+	if plan.Profile.IsUnknown() || plan.Profile.ValueString() != api.ProfileGen2 {
 		return
 	}
 
