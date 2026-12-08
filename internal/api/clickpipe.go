@@ -42,6 +42,10 @@ const (
 	ClickPipeCSVFormat           = "CSV"
 	ClickPipeCSVWithNamesFormat  = "CSVWithNames"
 	ClickPipeParquetFormat       = "Parquet"
+
+	ClickPipeJSONAsObjectFormat          = "JSONAsObject"
+	ClickPipeTabSeparatedFormat          = "TabSeparated"
+	ClickPipeTabSeparatedWithNamesFormat = "TabSeparatedWithNames"
 )
 
 var ClickPipeStreamingFormats = []string{
@@ -215,8 +219,11 @@ var ClickPipePubSubAuthenticationMethods = []string{
 
 var ClickPipeObjectStorageFormats = []string{
 	ClickPipeJSONEachRowFormat,
+	ClickPipeJSONAsObjectFormat,
 	ClickPipeCSVFormat,
 	ClickPipeCSVWithNamesFormat,
+	ClickPipeTabSeparatedFormat,
+	ClickPipeTabSeparatedWithNamesFormat,
 	ClickPipeParquetFormat,
 	ClickPipeAvroFormat,
 }
