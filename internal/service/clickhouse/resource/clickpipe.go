@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -584,17 +585,34 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 								},
 							},
 							"url": schema.StringAttribute{
-								MarkdownDescription: "The URL of the S3/GCS bucket. Required for S3 and GCS types. Not used for Azure Blob Storage (use path and azure_container_name instead). You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations",
+								MarkdownDescription: "The URL of the bucket. Required for every type except Azure Blob Storage, which uses `path` and `azure_container_name` instead. You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations",
 								Optional:            true,
 								PlanModifiers: []planmodifier.String{
 									stringplanmodifier.RequiresReplace(),
 								},
 							},
 							"delimiter": schema.StringAttribute{
-								MarkdownDescription: "The delimiter for the S3 source. Default is `,`.",
-								Optional:            true,
+								MarkdownDescription: fmt.Sprintf(
+									"The field delimiter. Applies to the `%s` and `%s` formats only and is ignored for other formats. Default is `,`.",
+									api.ClickPipeCSVFormat, api.ClickPipeCSVWithNamesFormat,
+								),
+								Optional: true,
 								PlanModifiers: []planmodifier.String{
 									stringplanmodifier.RequiresReplace(),
+								},
+							},
+							"skip_first_lines": schema.Int64Attribute{
+								MarkdownDescription: fmt.Sprintf(
+									"The number of lines to skip at the start of each file, from 0 to %d. Only supported with the `%s` and `%s` formats. Changing it forces replacement.",
+									api.ClickPipeObjectStorageSkipFirstLinesMax,
+									api.ClickPipeTabSeparatedFormat, api.ClickPipeTabSeparatedWithNamesFormat,
+								),
+								Optional: true,
+								Validators: []validator.Int64{
+									int64validator.Between(0, api.ClickPipeObjectStorageSkipFirstLinesMax),
+								},
+								PlanModifiers: []planmodifier.Int64{
+									int64planmodifier.RequiresReplace(),
 								},
 							},
 							"compression": schema.StringAttribute{
@@ -653,7 +671,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 								},
 							},
 							"authentication": schema.StringAttribute{
-								MarkdownDescription: "CONNECTION_STRING is for Azure Blob Storage. IAM_ROLE and IAM_USER are for AWS S3. IAM_USER, SERVICE_ACCOUNT, and the Private Preview SERVICE_ACCOUNT_WORKLOAD_IDENTITY are for GCS. If not provided, no authentication is used.",
+								MarkdownDescription: "CONNECTION_STRING is for Azure Blob Storage. IAM_ROLE is for AWS S3 only. IAM_USER is for AWS S3, GCS, DigitalOcean Spaces, Cloudflare R2 and OVH Object Storage. SERVICE_ACCOUNT and the Private Preview SERVICE_ACCOUNT_WORKLOAD_IDENTITY are for GCS only. If not provided, no authentication is used.",
 								Optional:            true,
 								Validators: []validator.String{
 									stringvalidator.OneOf(api.ClickPipeObjectStorageAuthenticationMethods...),
@@ -2495,11 +2513,26 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 				}
 			}
 
-			// Validate IAM_ROLE is not used with GCS
-			if storageType == api.ClickPipeObjectStorageGCSType && authType == api.ClickPipeAuthenticationIAMRole {
+			// Validate IAM_ROLE is not used with a storage type that does not support it
+			if authType == api.ClickPipeAuthenticationIAMRole && slices.Contains(api.ClickPipeObjectStorageTypesWithoutIAMRole, storageType) {
 				response.Diagnostics.AddError(
 					"Invalid Configuration",
-					"IAM_ROLE authentication is not supported for GCS object storage",
+					fmt.Sprintf("IAM_ROLE authentication is not supported for %s object storage", storageType),
+				)
+			}
+
+			// Validate skip_first_lines is only used with the formats the API accepts it for
+			if !objectStorageModel.SkipFirstLines.IsNull() && !objectStorageModel.SkipFirstLines.IsUnknown() &&
+				!objectStorageModel.Format.IsUnknown() &&
+				!slices.Contains(api.ClickPipeObjectStorageSkipFirstLinesFormats, objectStorageModel.Format.ValueString()) {
+				response.Diagnostics.AddAttributeError(
+					path.Root("source").AtName("object_storage").AtName("skip_first_lines"),
+					"Invalid Configuration",
+					fmt.Sprintf(
+						"skip_first_lines is only supported for the %s formats, got format %q",
+						strings.Join(api.ClickPipeObjectStorageSkipFirstLinesFormats, " and "),
+						objectStorageModel.Format.ValueString(),
+					),
 				)
 			}
 
@@ -3744,6 +3777,7 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 			Type:            objectStorageModel.Type.ValueString(),
 			Format:          objectStorageModel.Format.ValueString(),
 			Delimiter:       objectStorageModel.Delimiter.ValueStringPointer(),
+			SkipFirstLines:  objectStorageModel.SkipFirstLines.ValueInt64Pointer(),
 			Compression:     objectStorageModel.Compression.ValueStringPointer(),
 			IsContinuous:    objectStorageModel.IsContinuous.ValueBool(),
 			QueueURL:        objectStorageModel.QueueURL.ValueStringPointer(),
@@ -4906,14 +4940,15 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 		}
 
 		objectStorageModel := models.ClickPipeObjectStorageSourceModel{
-			Type:         types.StringValue(clickPipe.Source.ObjectStorage.Type),
-			Format:       types.StringValue(clickPipe.Source.ObjectStorage.Format),
-			Delimiter:    types.StringPointerValue(clickPipe.Source.ObjectStorage.Delimiter),
-			Compression:  types.StringPointerValue(clickPipe.Source.ObjectStorage.Compression),
-			IsContinuous: types.BoolValue(clickPipe.Source.ObjectStorage.IsContinuous),
-			QueueURL:     types.StringPointerValue(clickPipe.Source.ObjectStorage.QueueURL),
-			StartAfter:   types.StringPointerValue(clickPipe.Source.ObjectStorage.StartAfter),
-			IAMRole:      types.StringPointerValue(clickPipe.Source.ObjectStorage.IAMRole),
+			Type:           types.StringValue(clickPipe.Source.ObjectStorage.Type),
+			Format:         types.StringValue(clickPipe.Source.ObjectStorage.Format),
+			Delimiter:      types.StringPointerValue(clickPipe.Source.ObjectStorage.Delimiter),
+			SkipFirstLines: types.Int64PointerValue(clickPipe.Source.ObjectStorage.SkipFirstLines),
+			Compression:    types.StringPointerValue(clickPipe.Source.ObjectStorage.Compression),
+			IsContinuous:   types.BoolValue(clickPipe.Source.ObjectStorage.IsContinuous),
+			QueueURL:       types.StringPointerValue(clickPipe.Source.ObjectStorage.QueueURL),
+			StartAfter:     types.StringPointerValue(clickPipe.Source.ObjectStorage.StartAfter),
+			IAMRole:        types.StringPointerValue(clickPipe.Source.ObjectStorage.IAMRole),
 		}
 		if clickPipe.Source.ObjectStorage.SkipInitialLoad != nil {
 			objectStorageModel.SkipInitialLoad = types.BoolPointerValue(clickPipe.Source.ObjectStorage.SkipInitialLoad)
@@ -4924,11 +4959,21 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 		// Set storage-type-specific fields
 		switch clickPipe.Source.ObjectStorage.Type {
 		case api.ClickPipeObjectStorageAzureBlobType:
-			// For Azure Blob Storage, preserve all fields from state as API doesn't return them
+			// For Azure Blob Storage, preserve from state the fields the API doesn't return
 			objectStorageModel.Authentication = stateObjectStorageModel.Authentication
 			objectStorageModel.ConnectionString = stateObjectStorageModel.ConnectionString
-			objectStorageModel.Path = stateObjectStorageModel.Path
-			objectStorageModel.AzureContainerName = stateObjectStorageModel.AzureContainerName
+
+			if clickPipe.Source.ObjectStorage.Path != nil && *clickPipe.Source.ObjectStorage.Path != "" {
+				objectStorageModel.Path = types.StringValue(*clickPipe.Source.ObjectStorage.Path)
+			} else {
+				objectStorageModel.Path = stateObjectStorageModel.Path
+			}
+
+			if clickPipe.Source.ObjectStorage.AzureContainerName != nil && *clickPipe.Source.ObjectStorage.AzureContainerName != "" {
+				objectStorageModel.AzureContainerName = types.StringValue(*clickPipe.Source.ObjectStorage.AzureContainerName)
+			} else {
+				objectStorageModel.AzureContainerName = stateObjectStorageModel.AzureContainerName
+			}
 		case api.ClickPipeObjectStorageGCSType:
 			objectStorageModel.Authentication = types.StringPointerValue(clickPipe.Source.ObjectStorage.Authentication)
 			objectStorageModel.URL = types.StringValue(clickPipe.Source.ObjectStorage.URL)
