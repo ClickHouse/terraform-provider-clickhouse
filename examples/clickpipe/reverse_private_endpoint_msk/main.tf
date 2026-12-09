@@ -14,6 +14,7 @@ variable "msk_authentication" {
 
 resource "clickhouse_clickpipes_reverse_private_endpoint" "endpoint" {
   service_id         = var.service_id
+  description        = "Reverse private endpoint for ClickPipes"
   type               = "MSK_MULTI_VPC"
   msk_cluster_arn    = var.msk_cluster_arn
   msk_authentication = var.msk_authentication

@@ -181,8 +181,10 @@ type ClickPipeKinesisSource struct {
 	StreamName string `json:"streamName"`
 	Region     string `json:"region"`
 
-	IteratorType string  `json:"iteratorType"`
-	Timestamp    *string `json:"timestamp,omitempty"`
+	IteratorType string `json:"iteratorType"`
+	// Timestamp is the Unix time in seconds to start reading from. It is a JSON number,
+	// unlike the Kafka offset timestamp, which is a formatted string.
+	Timestamp *int64 `json:"timestamp,omitempty"`
 
 	UseEnhancedFanOut bool `json:"useEnhancedFanOut,omitempty"`
 
@@ -238,6 +240,7 @@ type ClickPipePostgresSettings struct {
 	ReplicationMode                string  `json:"replicationMode,omitempty"`
 	ReplicationSlotName            *string `json:"replicationSlotName,omitempty"`
 	AllowNullableColumns           *bool   `json:"allowNullableColumns,omitempty"`
+	UseJsonNativeFormat            *bool   `json:"useJsonNativeFormat,omitempty"`
 	InitialLoadParallelism         *int    `json:"initialLoadParallelism,omitempty"`
 	SnapshotNumRowsPerPartition    *int    `json:"snapshotNumRowsPerPartition,omitempty"`
 	SnapshotNumberOfParallelTables *int    `json:"snapshotNumberOfParallelTables,omitempty"`
@@ -284,6 +287,7 @@ type ClickPipeMySQLSettings struct {
 	ReplicationMechanism           *string `json:"replicationMechanism,omitempty"`
 	UseCompression                 *bool   `json:"useCompression,omitempty"`
 	AllowNullableColumns           *bool   `json:"allowNullableColumns,omitempty"`
+	UseJsonNativeFormat            *bool   `json:"useJsonNativeFormat,omitempty"`
 	InitialLoadParallelism         *int    `json:"initialLoadParallelism,omitempty"`
 	SnapshotNumRowsPerPartition    *int    `json:"snapshotNumRowsPerPartition,omitempty"`
 	SnapshotNumberOfParallelTables *int    `json:"snapshotNumberOfParallelTables,omitempty"`

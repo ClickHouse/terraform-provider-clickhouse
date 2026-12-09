@@ -26,6 +26,7 @@ type Client interface {
 	GetByocInfrastructureCustomerAuthorizedAccess(ctx context.Context, byocId string) (*ByocInfrastructureCustomerAuthorizedAccess, error)
 	UpdateByocInfrastructureCustomerAuthorizedAccess(ctx context.Context, byocId string, r ByocInfrastructureCustomerAuthorizedAccessUpdateRequest) (*ByocInfrastructureCustomerAuthorizedAccess, error)
 	WaitForByocInfrastructureState(ctx context.Context, byocId string, stateChecker func(string) bool, maxWaitSeconds int) error
+	CreateByocInfrastructureEnrollmentToken(ctx context.Context, byocId string, r ByocEnrollmentTokenRequest) (*ByocEnrollmentToken, error)
 	GetOrgPrivateEndpointConfig(ctx context.Context, cloudProvider string, region string) (*OrgPrivateEndpointConfig, error)
 	CreateService(ctx context.Context, s Service) (*Service, string, error)
 	WaitForServiceState(ctx context.Context, serviceId string, stateChecker func(string) bool, maxWaitSeconds int) error
@@ -38,8 +39,9 @@ type Client interface {
 	UpdateUpgradeWindow(ctx context.Context, serviceId string, u UpgradeWindowUpdate) (*UpgradeWindow, error)
 	DeleteUpgradeWindow(ctx context.Context, serviceId string) error
 	ListServiceClickhouseSettings(ctx context.Context, serviceId string) (map[string]string, error)
-	UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any) (*ServiceClickhouseSettingsUpdateResult, error)
+	UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string) (*ServiceClickhouseSettingsUpdateResult, error)
 	DeleteServiceClickhouseSetting(ctx context.Context, serviceId string, settingName string) error
+	GetServiceClickhouseSettingsSchema(ctx context.Context, serviceId string) ([]ServiceClickhouseSettingSchemaEntry, error)
 	GetJWTProvider(ctx context.Context, serviceID, name string) (*JWTProvider, error)
 	CreateJWTProvider(ctx context.Context, serviceID string, provider JWTProvider) (*JWTProvider, error)
 	UpdateJWTProvider(ctx context.Context, serviceID, name string, update JWTProviderUpdate) (*JWTProvider, error)
@@ -136,4 +138,9 @@ type Client interface {
 	GetPostgresConfig(ctx context.Context, postgresId string) (*PostgresConfig, error)
 	ReplacePostgresConfig(ctx context.Context, postgresId string, body PostgresConfig) (*PostgresConfigUpdateResponse, error)
 	GetPostgresCaCertificates(ctx context.Context, postgresId string) ([]byte, error)
+	GetPostgresPrivateEndpoint(ctx context.Context, postgresId string) (*PostgresPrivateEndpoint, error)
+	CreatePostgresPrivateEndpoint(ctx context.Context, postgresId string) (*PostgresPrivateEndpoint, error)
+	UpdatePostgresPrivateEndpoint(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) (*PostgresPrivateEndpoint, error)
+	DeletePostgresPrivateEndpoint(ctx context.Context, postgresId string) error
+	WaitForPostgresPrivateEndpoint(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int) error
 }

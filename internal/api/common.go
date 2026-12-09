@@ -38,6 +38,8 @@ var sensitiveBodyKeys = map[string]struct{}{
 	"presignedURL":      {},
 	"protobufSchema":    {},
 	"keySecret":         {},
+	// BYOC enrollment tokens enroll a connector into the organization.
+	"token": {},
 	// Postgres connection strings embed the generated password in the URI.
 	"connectionString":  {},
 	"connection_string": {},
@@ -46,11 +48,13 @@ var sensitiveBodyKeys = map[string]struct{}{
 var sensitiveBodyContainers = map[string]struct{}{
 	"secrets":     {},
 	"credentials": {},
+	// Carries the KMS key reference and wrapped DEK for a bring-your-own-bucket restore.
+	"backupEncryptionConfig": {},
 }
 
 // redactSensitiveBody returns body with values of known sensitive keys replaced
 // by a placeholder string. Walks JSON recursively; arrays and nested objects
-// are traversed. Containers named "secrets" or "credentials" have their entire
+// are traversed. Containers listed in sensitiveBodyContainers have their entire
 // subtree replaced by a scalar placeholder.
 //
 // Empty input is returned unchanged. Malformed JSON returns a generic placeholder
@@ -234,12 +238,17 @@ func (c *ClientImpl) doRequestWithStatus(
 			var resetSeconds float64
 			if res.StatusCode == http.StatusTooManyRequests { // 429
 				// Try to read rate limiting headers from the response.
-				resetSecondsStr := res.Header.Get(ResponseHeaderRateLimitReset)
+				resetHeader := ResponseHeaderRateLimitReset
+				resetSecondsStr := res.Header.Get(resetHeader)
+				if resetSecondsStr == "" {
+					resetHeader = ResponseHeaderRetryAfter
+					resetSecondsStr = res.Header.Get(resetHeader)
+				}
 				if resetSecondsStr != "" {
 					// Try parsing the string as an integer
 					i, err := strconv.ParseFloat(resetSecondsStr, 64)
 					if err != nil {
-						tflog.Warn(ctx, fmt.Sprintf("Error parsing X-RateLimit-Reset header %q as a float64: %s", resetSecondsStr, err))
+						tflog.Warn(ctx, fmt.Sprintf("Error parsing %s header %q as a float64: %s", resetHeader, resetSecondsStr, err))
 					} else {
 						// Give 1 more second after the server returned reset.
 						resetSeconds = i + 1
@@ -257,8 +266,14 @@ func (c *ClientImpl) doRequestWithStatus(
 				return nil, backoff.Permanent(fmt.Errorf("status: %d, body: %s", res.StatusCode, body))
 			}
 
-			// Wait for the calculated exponential backoff number of seconds.
-			time.Sleep(time.Second * time.Duration(resetSeconds))
+			// Wait for the calculated exponential backoff number of seconds, or stop early when ctx ends.
+			wait := time.NewTimer(time.Second * time.Duration(resetSeconds))
+			select {
+			case <-ctx.Done():
+				wait.Stop()
+				return nil, backoff.Permanent(ctx.Err())
+			case <-wait.C:
+			}
 
 			// Double wait time for next loop
 			currentExponentialBackoff = currentExponentialBackoff * 2

@@ -48,5 +48,5 @@ resource "clickhouse_clickpipe" "kinesis_iam_role" {
 }
 
 output "clickpipe_id" {
-  value = clickhouse_clickpipe.kinesis_iam_user.id
+  value = clickhouse_clickpipe.kinesis_iam_role.id
 }

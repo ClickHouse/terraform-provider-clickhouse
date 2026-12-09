@@ -28,9 +28,10 @@ The following are intentionally absent from the schema:
 
 - Operational commands (restart / promote / switchover). See
   "Operational commands" below for the rationale.
-- Private endpoints, backup configuration, maintenance
-  windows, customer-managed encryption keys, BYOC. These depend on
-  server-side endpoint additions.
+- Backup configuration, maintenance windows, customer-managed
+  encryption keys, BYOC. These depend on server-side endpoint additions.
+- Private endpoints. Use `clickhouse_postgres_private_endpoint`
+  and `clickhouse_postgres_private_endpoint_attachment`.
 - Configurable lifecycle timeouts — there is no `timeouts {}` block; the
   provider uses fixed internal poll/retry budgets.
 
@@ -175,6 +176,23 @@ restore_to_point_in_time = {
   restore_target = "2026-06-01T12:00:00Z"
 }
 ```
+
+## Deletion protection
+
+Set `deletion_protection = true` to stop the service from being deleted. While
+it is on, `terraform destroy` and any change that replaces the service fail
+with a "protected from deletion" error. To delete the service, set
+`deletion_protection = false` in its own apply first.
+
+- The API does not accept the setting on create, so the provider creates the
+  service, waits for it to be running, and then turns protection on with an
+  update.
+- Removing the attribute from configuration leaves the current setting
+  unchanged.
+- Only available for organizations with deletion protection enabled. If
+  ClickHouse Cloud does not confirm the setting, the apply fails.
+- Cannot be set on a live read replica: the server rejects direct
+  modifications to replicas.
 
 ## Out-of-band changes
 
