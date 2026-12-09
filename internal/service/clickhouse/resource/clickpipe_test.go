@@ -2,6 +2,7 @@ package resource
 
 import (
 	"context"
+	"maps"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/api"
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/service/clickhouse/resource/models"
@@ -633,6 +635,7 @@ func buildObjectStoragePlan(skipInitialLoad types.Bool, startAfter types.String)
 		"format":               types.StringValue("JSONEachRow"),
 		"url":                  types.StringValue("https://test-bucket.s3.us-east-1.amazonaws.com/data/*.json"),
 		"delimiter":            types.StringNull(),
+		"skip_first_lines":     types.Int64Null(),
 		"compression":          types.StringNull(),
 		"is_continuous":        types.BoolValue(true),
 		"queue_url":            types.StringValue("https://sqs.us-east-1.amazonaws.com/123456789012/MyQueue"),
@@ -671,6 +674,23 @@ func buildObjectStoragePlan(skipInitialLoad types.Bool, startAfter types.String)
 		Settings:      types.DynamicNull(),
 		TriggerResync: types.BoolNull(),
 	}
+}
+
+// withObjectStorageAttrs returns a copy of model with the given source.object_storage attributes replaced.
+func withObjectStorageAttrs(t *testing.T, model models.ClickPipeResourceModel, overrides map[string]attr.Value) models.ClickPipeResourceModel {
+	t.Helper()
+	ctx := context.Background()
+
+	var sourceModel models.ClickPipeSourceModel
+	require.False(t, model.Source.As(ctx, &sourceModel, basetypes.ObjectAsOptions{}).HasError())
+
+	objectStorageAttrs := sourceModel.ObjectStorage.Attributes()
+	for name, value := range overrides {
+		objectStorageAttrs[name] = value
+	}
+	sourceModel.ObjectStorage = types.ObjectValueMust(models.ClickPipeObjectStorageSourceModel{}.ObjectType().AttrTypes, objectStorageAttrs)
+	model.Source = sourceModel.ObjectValue()
+	return model
 }
 
 func buildObjectStorageDestination() models.ClickPipeDestinationModel {
@@ -739,7 +759,259 @@ func TestExtractSourceFromPlan_ObjectStorageInitialLoadOptions(t *testing.T) {
 	})
 }
 
-func TestClickPipeResource_ModifyPlan_ObjectStorageInitialLoadValidation(t *testing.T) {
+func TestExtractSourceFromPlan_ObjectStorageSkipFirstLines(t *testing.T) {
+	ctx := context.Background()
+	resource := &ClickPipeResource{}
+
+	tests := []struct {
+		name     string
+		value    types.Int64
+		isUpdate bool
+		expected *int64
+	}{
+		{name: "create forwards the value", value: types.Int64Value(3), expected: int64Ptr(3)},
+		{name: "create forwards zero", value: types.Int64Value(0), expected: int64Ptr(0)},
+		{name: "create omits it when unset", value: types.Int64Null(), expected: nil},
+		{name: "update resends the stored value", value: types.Int64Value(3), isUpdate: true, expected: int64Ptr(3)},
+		{name: "update omits it when unset", value: types.Int64Null(), isUpdate: true, expected: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan := withObjectStorageAttrs(t, buildObjectStoragePlan(types.BoolNull(), types.StringNull()), map[string]attr.Value{
+				"format":           types.StringValue(api.ClickPipeTabSeparatedFormat),
+				"skip_first_lines": tt.value,
+			})
+			diagnostics := diag.Diagnostics{}
+			source := resource.extractSourceFromPlan(ctx, &diagnostics, plan, nil, tt.isUpdate)
+
+			require.False(t, diagnostics.HasError(), "expected no errors, got: %v", diagnostics.Errors())
+			require.NotNil(t, source.ObjectStorage)
+			assert.Equal(t, tt.expected, source.ObjectStorage.SkipFirstLines)
+		})
+	}
+}
+
+// DigitalOcean Spaces, Cloudflare R2 and OVH Object Storage are S3-compatible: like S3 they
+// are addressed by url and authenticate with an access key.
+func TestExtractSourceFromPlan_ObjectStorageS3CompatibleTypes(t *testing.T) {
+	ctx := context.Background()
+	resource := &ClickPipeResource{}
+
+	tests := []struct {
+		storageType string
+		url         string
+	}{
+		{storageType: api.ClickPipeObjectStorageDOSpacesType, url: "https://test-bucket.nyc3.digitaloceanspaces.com/data/*.json"},
+		{storageType: api.ClickPipeObjectStorageCloudflareR2Type, url: "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/test-bucket/data/*.json"},
+		{storageType: api.ClickPipeObjectStorageOVHType, url: "https://s3.gra.io.cloud.ovh.net/test-bucket/data/*.json"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.storageType, func(t *testing.T) {
+			plan := withObjectStorageAttrs(t, buildObjectStoragePlan(types.BoolNull(), types.StringNull()), map[string]attr.Value{
+				"type":          types.StringValue(tt.storageType),
+				"url":           types.StringValue(tt.url),
+				"is_continuous": types.BoolValue(false),
+				"queue_url":     types.StringNull(),
+				"access_key": models.ClickPipeSourceAccessKeyModel{
+					AccessKeyID: types.StringValue("access-key-id"),
+					SecretKey:   types.StringValue("secret-key"),
+				}.ObjectValue(),
+			})
+			diagnostics := diag.Diagnostics{}
+			source := resource.extractSourceFromPlan(ctx, &diagnostics, plan, nil, false)
+
+			require.False(t, diagnostics.HasError(), "expected no errors, got: %v", diagnostics.Errors())
+			assert.Equal(t, &api.ClickPipeObjectStorageSource{
+				Type:           tt.storageType,
+				Format:         "JSONEachRow",
+				URL:            tt.url,
+				Authentication: strPtr(api.ClickPipeAuthenticationIAMUser),
+				AccessKey:      &api.ClickPipeSourceAccessKey{AccessKeyID: "access-key-id", SecretKey: "secret-key"},
+			}, source.ObjectStorage)
+		})
+
+		t.Run(tt.storageType+" requires url", func(t *testing.T) {
+			plan := withObjectStorageAttrs(t, buildObjectStoragePlan(types.BoolNull(), types.StringNull()), map[string]attr.Value{
+				"type": types.StringValue(tt.storageType),
+				"url":  types.StringNull(),
+			})
+			diagnostics := diag.Diagnostics{}
+			source := resource.extractSourceFromPlan(ctx, &diagnostics, plan, nil, false)
+
+			assert.True(t, diagnostics.HasError(), "expected an error when url is missing")
+			assert.Nil(t, source)
+		})
+	}
+}
+
+func TestClickPipeResource_syncClickPipeState_ObjectStorage(t *testing.T) {
+	ctx := context.Background()
+
+	azureState := map[string]attr.Value{
+		"type":                 types.StringValue(api.ClickPipeObjectStorageAzureBlobType),
+		"url":                  types.StringNull(),
+		"is_continuous":        types.BoolValue(false),
+		"queue_url":            types.StringNull(),
+		"authentication":       types.StringValue(api.ClickPipeAuthenticationConnectionString),
+		"connection_string":    types.StringValue("DefaultEndpointsProtocol=https;AccountName=test;AccountKey=key"),
+		"path":                 types.StringValue("data/*.json"),
+		"azure_container_name": types.StringValue("container"),
+	}
+
+	tests := []struct {
+		name string
+		// stateSource replaces attributes of the prior source.object_storage; nil is a freshly
+		// imported pipe, for which nothing is known about the source yet.
+		stateSource                map[string]attr.Value
+		apiSource                  api.ClickPipeObjectStorageSource
+		expectedSkipFirstLines     types.Int64
+		expectedPath               types.String
+		expectedAzureContainerName types.String
+	}{
+		{
+			name: "azureblobstorage import takes path and container from the API",
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:               api.ClickPipeObjectStorageAzureBlobType,
+				Format:             "JSONEachRow",
+				Path:               strPtr("data/*.json"),
+				AzureContainerName: strPtr("container"),
+			},
+			expectedSkipFirstLines:     types.Int64Null(),
+			expectedPath:               types.StringValue("data/*.json"),
+			expectedAzureContainerName: types.StringValue("container"),
+		},
+		{
+			name:        "azureblobstorage path and container changed outside Terraform are read from the API",
+			stateSource: azureState,
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:               api.ClickPipeObjectStorageAzureBlobType,
+				Format:             "JSONEachRow",
+				Authentication:     strPtr(api.ClickPipeAuthenticationConnectionString),
+				Path:               strPtr("other/*.json"),
+				AzureContainerName: strPtr("other-container"),
+			},
+			expectedSkipFirstLines:     types.Int64Null(),
+			expectedPath:               types.StringValue("other/*.json"),
+			expectedAzureContainerName: types.StringValue("other-container"),
+		},
+		{
+			name:        "azureblobstorage path and container omitted by the API are kept from state",
+			stateSource: azureState,
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:           api.ClickPipeObjectStorageAzureBlobType,
+				Format:         "JSONEachRow",
+				Authentication: strPtr(api.ClickPipeAuthenticationConnectionString),
+			},
+			expectedSkipFirstLines:     types.Int64Null(),
+			expectedPath:               types.StringValue("data/*.json"),
+			expectedAzureContainerName: types.StringValue("container"),
+		},
+		{
+			name: "skip_first_lines returned by the API is read back",
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:           api.ClickPipeObjectStorageS3Type,
+				Format:         api.ClickPipeTabSeparatedFormat,
+				URL:            "https://test-bucket.s3.us-east-1.amazonaws.com/data/*.tsv",
+				SkipFirstLines: int64Ptr(2),
+			},
+			expectedSkipFirstLines: types.Int64Value(2),
+		},
+		{
+			name: "skip_first_lines omitted by the API stays null",
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:   api.ClickPipeObjectStorageS3Type,
+				Format: api.ClickPipeTabSeparatedFormat,
+				URL:    "https://test-bucket.s3.us-east-1.amazonaws.com/data/*.tsv",
+			},
+			expectedSkipFirstLines: types.Int64Null(),
+		},
+		{
+			name: "dospaces takes url and authentication from the API",
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:           api.ClickPipeObjectStorageDOSpacesType,
+				Format:         "JSONEachRow",
+				URL:            "https://test-bucket.nyc3.digitaloceanspaces.com/data/*.json",
+				Authentication: strPtr(api.ClickPipeAuthenticationIAMUser),
+			},
+			expectedSkipFirstLines: types.Int64Null(),
+		},
+		{
+			name: "cloudflarer2 takes url and authentication from the API",
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:           api.ClickPipeObjectStorageCloudflareR2Type,
+				Format:         "JSONEachRow",
+				URL:            "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/test-bucket/data/*.json",
+				Authentication: strPtr(api.ClickPipeAuthenticationIAMUser),
+			},
+			expectedSkipFirstLines: types.Int64Null(),
+		},
+		{
+			name: "public cloudflarer2 is read back without authentication",
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:   api.ClickPipeObjectStorageCloudflareR2Type,
+				Format: "JSONEachRow",
+				URL:    "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/test-bucket/data/*.json",
+			},
+			expectedSkipFirstLines: types.Int64Null(),
+		},
+		{
+			name: "ovhobjectstorage takes url and authentication from the API",
+			apiSource: api.ClickPipeObjectStorageSource{
+				Type:           api.ClickPipeObjectStorageOVHType,
+				Format:         "JSONEachRow",
+				URL:            "https://s3.gra.io.cloud.ovh.net/test-bucket/data/*.json",
+				Authentication: strPtr(api.ClickPipeAuthenticationIAMUser),
+			},
+			expectedSkipFirstLines: types.Int64Null(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := buildObjectStoragePlan(types.BoolNull(), types.StringNull())
+			if tt.stateSource == nil {
+				state.Source = types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes)
+			} else {
+				state = withObjectStorageAttrs(t, state, tt.stateSource)
+			}
+
+			apiSource := tt.apiSource
+			client := api.NewClientMock(minimock.NewController(t)).
+				GetClickPipeMock.
+				Expect(ctx, "service-123", "test-pipe-id").
+				Return(&api.ClickPipe{
+					ID:     "test-pipe-id",
+					Name:   "test-object-storage-pipe",
+					State:  api.ClickPipeRunningState,
+					Source: api.ClickPipeSource{ObjectStorage: &apiSource},
+					Destination: api.ClickPipeDestination{
+						Database:     "default",
+						Table:        strPtr("data"),
+						ManagedTable: boolPtr(true),
+						Columns:      []api.ClickPipeDestinationColumn{{Name: "id", Type: "Int32"}},
+					},
+				}, nil)
+
+			require.NoError(t, (&ClickPipeResource{client: client}).syncClickPipeState(ctx, &state))
+
+			var sourceModel models.ClickPipeSourceModel
+			require.False(t, state.Source.As(ctx, &sourceModel, basetypes.ObjectAsOptions{}).HasError())
+			var objectStorageModel models.ClickPipeObjectStorageSourceModel
+			require.False(t, sourceModel.ObjectStorage.As(ctx, &objectStorageModel, basetypes.ObjectAsOptions{}).HasError())
+
+			assert.Equal(t, types.StringValue(tt.apiSource.Type), objectStorageModel.Type)
+			assert.Equal(t, tt.apiSource.URL, objectStorageModel.URL.ValueString())
+			assert.Equal(t, types.StringPointerValue(tt.apiSource.Authentication), objectStorageModel.Authentication)
+			assert.Equal(t, tt.expectedSkipFirstLines, objectStorageModel.SkipFirstLines)
+			assert.Equal(t, tt.expectedPath, objectStorageModel.Path)
+			assert.Equal(t, tt.expectedAzureContainerName, objectStorageModel.AzureContainerName)
+		})
+	}
+}
+
+func TestClickPipeResource_ModifyPlan_ObjectStorageValidation(t *testing.T) {
 	ctx := context.Background()
 	resourceUnderTest := &ClickPipeResource{}
 
@@ -801,6 +1073,157 @@ func TestClickPipeResource_ModifyPlan_ObjectStorageInitialLoadValidation(t *test
 
 		assert.True(t, detailContains(diags, "start_after cannot be provided when skip_initial_load is true"), "expected start_after validation diagnostic, got: %v", diags.Errors())
 	})
+
+	withoutQueue := map[string]attr.Value{
+		"is_continuous": types.BoolValue(false),
+		"queue_url":     types.StringNull(),
+	}
+	withAttrs := func(overrides map[string]attr.Value) map[string]attr.Value {
+		attrs := maps.Clone(withoutQueue)
+		maps.Copy(attrs, overrides)
+		return attrs
+	}
+
+	tests := []struct {
+		name string
+		// attrs replaces attributes of an S3 pipe with IAM_USER authentication and no queue.
+		attrs map[string]attr.Value
+		// expectedError is the detail of the expected error; a valid plan has none.
+		expectedError string
+	}{
+		{
+			name: "skip_first_lines is accepted with TabSeparated",
+			attrs: withAttrs(map[string]attr.Value{
+				"format":           types.StringValue("TabSeparated"),
+				"skip_first_lines": types.Int64Value(1),
+			}),
+		},
+		{
+			name: "skip_first_lines is accepted with TabSeparatedWithNames",
+			attrs: withAttrs(map[string]attr.Value{
+				"format":           types.StringValue("TabSeparatedWithNames"),
+				"skip_first_lines": types.Int64Value(1),
+			}),
+		},
+		{
+			name: "skip_first_lines is rejected with CSV",
+			attrs: withAttrs(map[string]attr.Value{
+				"format":           types.StringValue("CSV"),
+				"skip_first_lines": types.Int64Value(1),
+			}),
+			expectedError: `skip_first_lines is only supported for the TabSeparated and TabSeparatedWithNames formats, got format "CSV"`,
+		},
+		{
+			name: "skip_first_lines zero is rejected with JSONEachRow",
+			attrs: withAttrs(map[string]attr.Value{
+				"format":           types.StringValue("JSONEachRow"),
+				"skip_first_lines": types.Int64Value(0),
+			}),
+			expectedError: `skip_first_lines is only supported for the TabSeparated and TabSeparatedWithNames formats, got format "JSONEachRow"`,
+		},
+		{
+			name: "delimiter is accepted with a format that ignores it",
+			attrs: withAttrs(map[string]attr.Value{
+				"format":    types.StringValue("JSONEachRow"),
+				"delimiter": types.StringValue(";"),
+			}),
+		},
+		{
+			name:  "dospaces accepts IAM_USER",
+			attrs: withAttrs(map[string]attr.Value{"type": types.StringValue("dospaces")}),
+		},
+		{
+			name:  "cloudflarer2 accepts IAM_USER",
+			attrs: withAttrs(map[string]attr.Value{"type": types.StringValue("cloudflarer2")}),
+		},
+		{
+			name:  "ovhobjectstorage accepts IAM_USER",
+			attrs: withAttrs(map[string]attr.Value{"type": types.StringValue("ovhobjectstorage")}),
+		},
+		{
+			name: "cloudflarer2 accepts no authentication",
+			attrs: withAttrs(map[string]attr.Value{
+				"type":           types.StringValue("cloudflarer2"),
+				"authentication": types.StringNull(),
+			}),
+		},
+		{
+			name: "s3 accepts IAM_ROLE",
+			attrs: withAttrs(map[string]attr.Value{
+				"authentication": types.StringValue("IAM_ROLE"),
+			}),
+		},
+		{
+			name: "gcs rejects IAM_ROLE",
+			attrs: withAttrs(map[string]attr.Value{
+				"type":           types.StringValue("gcs"),
+				"authentication": types.StringValue("IAM_ROLE"),
+			}),
+			expectedError: "IAM_ROLE authentication is not supported for gcs object storage",
+		},
+		{
+			name: "dospaces rejects IAM_ROLE",
+			attrs: withAttrs(map[string]attr.Value{
+				"type":           types.StringValue("dospaces"),
+				"authentication": types.StringValue("IAM_ROLE"),
+			}),
+			expectedError: "IAM_ROLE authentication is not supported for dospaces object storage",
+		},
+		{
+			name: "cloudflarer2 rejects IAM_ROLE",
+			attrs: withAttrs(map[string]attr.Value{
+				"type":           types.StringValue("cloudflarer2"),
+				"authentication": types.StringValue("IAM_ROLE"),
+			}),
+			expectedError: "IAM_ROLE authentication is not supported for cloudflarer2 object storage",
+		},
+		{
+			name: "ovhobjectstorage rejects IAM_ROLE",
+			attrs: withAttrs(map[string]attr.Value{
+				"type":           types.StringValue("ovhobjectstorage"),
+				"authentication": types.StringValue("IAM_ROLE"),
+			}),
+			expectedError: "IAM_ROLE authentication is not supported for ovhobjectstorage object storage",
+		},
+		{
+			name: "cloudflarer2 rejects SERVICE_ACCOUNT",
+			attrs: withAttrs(map[string]attr.Value{
+				"type":                types.StringValue("cloudflarer2"),
+				"authentication":      types.StringValue("SERVICE_ACCOUNT"),
+				"service_account_key": types.StringValue("a2V5"),
+			}),
+			expectedError: "SERVICE_ACCOUNT authentication is only supported for GCS object storage",
+		},
+		{
+			name:          "dospaces rejects queue_url",
+			attrs:         map[string]attr.Value{"type": types.StringValue("dospaces")},
+			expectedError: "queue_url is only supported for S3 and GCS object storage",
+		},
+		{
+			name:          "cloudflarer2 rejects queue_url",
+			attrs:         map[string]attr.Value{"type": types.StringValue("cloudflarer2")},
+			expectedError: "queue_url is only supported for S3 and GCS object storage",
+		},
+		{
+			name:          "ovhobjectstorage rejects queue_url",
+			attrs:         map[string]attr.Value{"type": types.StringValue("ovhobjectstorage")},
+			expectedError: "queue_url is only supported for S3 and GCS object storage",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan := withObjectStorageAttrs(t, buildObjectStoragePlan(types.BoolNull(), types.StringNull()), tt.attrs)
+
+			diags := run(t, plan)
+
+			if tt.expectedError == "" {
+				assert.False(t, diags.HasError(), "expected a valid plan, got: %v", diags.Errors())
+				return
+			}
+			assert.True(t, detailContains(diags, tt.expectedError), "expected %q, got: %v", tt.expectedError, diags.Errors())
+		})
+	}
 }
 
 // buildPostgresCredentialsPlan returns plan/config models for Postgres; password_wo is stripped from plan, password_wo_version is preserved (it's not write-only).

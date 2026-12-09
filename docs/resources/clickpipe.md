@@ -554,20 +554,21 @@ Required:
 Optional:
 
 - `access_key` (Attributes) Access key (see [below for nested schema](#nestedatt--source--object_storage--access_key))
-- `authentication` (String) CONNECTION_STRING is for Azure Blob Storage. IAM_ROLE and IAM_USER are for AWS S3. IAM_USER, SERVICE_ACCOUNT, and the Private Preview SERVICE_ACCOUNT_WORKLOAD_IDENTITY are for GCS. If not provided, no authentication is used.
+- `authentication` (String) CONNECTION_STRING is for Azure Blob Storage. IAM_ROLE is for AWS S3 only. IAM_USER is for AWS S3, GCS, DigitalOcean Spaces, Cloudflare R2 and OVH Object Storage. SERVICE_ACCOUNT and the Private Preview SERVICE_ACCOUNT_WORKLOAD_IDENTITY are for GCS only. If not provided, no authentication is used.
 - `azure_container_name` (String) Container name for Azure Blob Storage. Required when type is azureblobstorage. Example: `mycontainer`
-- `compression` (String) Compression algorithm used for the files.. (`none`, `auto`, `gzip`, `brotli`, `br`, `xz`, `LZMA`, `zstd`)
+- `compression` (String) Compression algorithm used for the files.. (`none`, `auto`, `gzip`, `gz`, `brotli`, `br`, `xz`, `LZMA`, `zstd`)
 - `connection_string` (String, Sensitive) Connection string for Azure Blob Storage authentication. Required when authentication is CONNECTION_STRING. Example: `DefaultEndpointsProtocol=https;AccountName=myaccount;AccountKey=mykey;EndpointSuffix=core.windows.net`
-- `delimiter` (String) The delimiter for the S3 source. Default is `,`.
+- `delimiter` (String) The field delimiter. Applies to the `CSV` and `CSVWithNames` formats only and is ignored for other formats. Default is `,`.
 - `iam_role` (String) The IAM role for the S3 source. Use with `IAM_ROLE` authentication. It can be used with AWS ClickHouse service only. Read more at https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#authentication
 - `is_continuous` (Boolean) If set to true, the pipe will continuously read new files from the source. If set to false, the pipe will read the files only once. New files have to be uploaded lexically order.
 - `path` (String) Path to the file(s) within the Azure container. Used for Azure Blob Storage sources. You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations. Example: `data/logs/*.json`
 - `queue_url` (String) Queue URL for event-based continuous ingestion. When provided, files are ingested based on event notifications rather than lexicographical order. Only applicable when `is_continuous` is `true` and authentication is provided. For S3: SQS URL in the format `https://sqs.{region}.amazonaws.com/{account-id}/{queue-name}`. For GCS: Pub/Sub subscription in the format `projects/{project}/subscriptions/{subscription}`.
 - `service_account_key` (String, Sensitive) Base64-encoded GCP service account JSON key for GCS authentication. Required when authentication is `SERVICE_ACCOUNT`.
+- `skip_first_lines` (Number) The number of lines to skip at the start of each file, from 0 to 100. Only supported with the `TabSeparated` and `TabSeparatedWithNames` formats. Changing it forces replacement.
 - `skip_initial_load` (Boolean) If set to true, skips the initial load and only ingests files delivered by queue notifications. Only applicable when `queue_url` is provided.
 - `start_after` (String) Skip all files up to and including this object key during the initial load (e.g. `events/2026-06-01/`). Cannot be provided when `skip_initial_load` is true.
-- `type` (String) The type of the S3-compatible source (`s3`, `gcs`, `azureblobstorage`). Default is `s3`.
-- `url` (String) The URL of the S3/GCS bucket. Required for S3 and GCS types. Not used for Azure Blob Storage (use path and azure_container_name instead). You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations
+- `type` (String) The type of the S3-compatible source (`s3`, `gcs`, `dospaces`, `azureblobstorage`, `cloudflarer2`, `ovhobjectstorage`). Default is `s3`.
+- `url` (String) The URL of the bucket. Required for every type except Azure Blob Storage, which uses `path` and `azure_container_name` instead. You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations
 
 <a id="nestedatt--source--object_storage--access_key"></a>
 ### Nested Schema for `source.object_storage.access_key`
