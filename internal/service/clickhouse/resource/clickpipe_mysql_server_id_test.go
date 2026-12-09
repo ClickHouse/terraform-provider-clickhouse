@@ -220,6 +220,12 @@ func TestClickPipeResource_syncClickPipeState_MySQLServerID(t *testing.T) {
 			apiServerID:   nil,
 			expected:      types.Int64Null(),
 		},
+		{
+			name:          "null after create when omitted and the API does not return it",
+			stateServerID: types.Int64Unknown(),
+			apiServerID:   nil,
+			expected:      types.Int64Null(),
+		},
 	}
 
 	for _, tt := range tests {
