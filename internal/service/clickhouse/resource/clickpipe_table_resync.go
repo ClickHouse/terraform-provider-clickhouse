@@ -140,7 +140,9 @@ func sameStructuredIngestion(a, b types.Object) bool {
 // mapping: an error unless its resync_version changed too, and a warning
 // naming the table when it is resynced. A resynced table replaces its
 // destination table under the same name, so target_table can never change.
-func validateTableMappingChange(diagnostics *diag.Diagnostics, table, changed string, prior, planned types.Int64) {
+// A resync is rejected when the plan keeps the pipe stopped: the API resumes
+// the pipe to resync the table and cannot stop it until the resync completes.
+func validateTableMappingChange(diagnostics *diag.Diagnostics, table, changed string, prior, planned types.Int64, stopped bool) {
 	resync := resyncVersionChanged(prior, planned)
 	switch {
 	case changed == clickPipeTargetTable:
@@ -157,6 +159,11 @@ func validateTableMappingChange(diagnostics *diag.Diagnostics, table, changed st
 		diagnostics.AddError(
 			"Invalid table_mappings configuration",
 			fmt.Sprintf("Cannot modify %s for existing table mapping '%s'. Change its %s in the same apply to resync the table with its new settings, which rebuilds its destination table from a fresh snapshot.", changed, table, clickPipeResyncVersion),
+		)
+	case resync && stopped:
+		diagnostics.AddError(
+			"Invalid table_mappings configuration",
+			fmt.Sprintf("Cannot resync table mapping '%s' while the pipe is stopped. A resync resumes the pipe, which cannot be stopped again until the resync completes: set stopped to false in the same apply, or change %s after resuming the pipe.", table, clickPipeResyncVersion),
 		)
 	case resync:
 		diagnostics.AddWarning(

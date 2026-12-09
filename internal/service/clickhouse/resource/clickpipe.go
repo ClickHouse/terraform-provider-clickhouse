@@ -2807,7 +2807,7 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 									if planMapping, exists := planMap[key]; exists {
 										table := key.sourceSchemaName + "." + key.sourceTable
 										changed := sqlTableMappingChange(stateMapping, planMapping)
-										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion)
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion, plan.Stopped.ValueBool())
 									}
 								}
 							}
@@ -2868,7 +2868,7 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 									if planMapping, exists := planMap[key]; exists {
 										table := key.sourceSchemaName + "." + key.sourceTable
 										changed := sqlTableMappingChange(models.ClickPipePostgresTableMappingModel(stateMapping), models.ClickPipePostgresTableMappingModel(planMapping))
-										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion)
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion, plan.Stopped.ValueBool())
 									}
 								}
 							}
@@ -2929,7 +2929,7 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 									if planMapping, exists := planMap[key]; exists {
 										table := key.sourceDatabaseName + "." + key.sourceCollection
 										changed := mongoDBTableMappingChange(stateMapping, planMapping)
-										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion)
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion, plan.Stopped.ValueBool())
 										if resyncVersionChanged(stateMapping.ResyncVersion, planMapping.ResyncVersion) && changed != clickPipeTargetTable {
 											validateMongoDBResyncColumns(ctx, &response.Diagnostics, table, planMapping)
 										}

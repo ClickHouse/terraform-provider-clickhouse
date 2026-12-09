@@ -72,6 +72,29 @@ func TestClickPipeResource_ModifyPlan_TableResync(t *testing.T) {
 			wantWarning: "resync_version changed for table mapping 'public.users'",
 		},
 		{
+			// The API resumes the pipe to resync, and cannot stop it until the resync completes.
+			name: "postgres resync of a stopped pipe is rejected",
+			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
+				state = postgresMapping(t, []string{"status"}, types.Int64Value(1))
+				plan = postgresMapping(t, []string{"status"}, types.Int64Value(2))
+				state.Stopped = types.BoolValue(true)
+				plan.Stopped = types.BoolValue(true)
+				return state, plan
+			},
+			wantError: "Cannot resync table mapping 'public.users' while the pipe is stopped",
+		},
+		{
+			name: "postgres resync while resuming a stopped pipe warns",
+			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
+				state = postgresMapping(t, []string{"status"}, types.Int64Value(1))
+				plan = postgresMapping(t, []string{"status"}, types.Int64Value(2))
+				state.Stopped = types.BoolValue(true)
+				plan.Stopped = types.BoolValue(false)
+				return state, plan
+			},
+			wantWarning: "resync_version changed for table mapping 'public.users'",
+		},
+		{
 			name: "postgres resync_version change alone resyncs the unchanged table",
 			build: func(t *testing.T) (state, plan models.ClickPipeResourceModel) {
 				return postgresMapping(t, []string{"status"}, types.Int64Value(1)),
