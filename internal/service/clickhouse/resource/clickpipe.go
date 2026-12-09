@@ -823,10 +823,13 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 							},
 							"timestamp": schema.StringAttribute{
 								MarkdownDescription: fmt.Sprintf(
-									"The timestamp for the Kinesis source. Use with `%s` iterator type. (format `2021-01-01T00:00`)",
+									"The UTC date and time to start reading the Kinesis stream from. Use with `%s` iterator type. (format `2021-01-01T00:00`, or `2021-01-01T00:00:30` to include seconds)",
 									api.ClickPipeKinesisAtTimestampIteratorType,
 								),
 								Optional: true,
+								Validators: []validator.String{
+									kinesisTimestampValidator{},
+								},
 								PlanModifiers: []planmodifier.String{
 									stringplanmodifier.RequiresReplace(),
 								},
@@ -3896,7 +3899,17 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 		}
 
 		if !kinesisModel.Timestamp.IsNull() {
-			source.Kinesis.Timestamp = kinesisModel.Timestamp.ValueStringPointer()
+			// The source is still returned on failure: callers stop on the diagnostic, and the
+			// update paths read the source before they check for one.
+			if unixSeconds, err := parseKinesisTimestamp(kinesisModel.Timestamp.ValueString()); err != nil {
+				diagnostics.AddAttributeError(
+					path.Root("source").AtName("kinesis").AtName("timestamp"),
+					"Invalid Kinesis timestamp",
+					err.Error(),
+				)
+			} else {
+				source.Kinesis.Timestamp = &unixSeconds
+			}
 		}
 
 		if kinesisModel.Authentication.ValueString() == api.ClickPipeAuthenticationIAMUser {
@@ -5069,7 +5082,7 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			UseEnhancedFanOut: types.BoolValue(clickPipe.Source.Kinesis.UseEnhancedFanOut),
 			Authentication:    types.StringValue(clickPipe.Source.Kinesis.Authentication),
 			IAMRole:           types.StringPointerValue(clickPipe.Source.Kinesis.IAMRole),
-			Timestamp:         types.StringPointerValue(clickPipe.Source.Kinesis.Timestamp),
+			Timestamp:         kinesisTimestampFromAPI(clickPipe.Source.Kinesis.Timestamp),
 		}
 
 		if clickPipe.Source.Kinesis.SchemaRegistry != nil {

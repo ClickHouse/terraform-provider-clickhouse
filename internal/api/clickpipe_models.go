@@ -182,8 +182,10 @@ type ClickPipeKinesisSource struct {
 	StreamName string `json:"streamName"`
 	Region     string `json:"region"`
 
-	IteratorType string  `json:"iteratorType"`
-	Timestamp    *string `json:"timestamp,omitempty"`
+	IteratorType string `json:"iteratorType"`
+	// Timestamp is the Unix time in seconds to start reading from. It is a JSON number,
+	// unlike the Kafka offset timestamp, which is a formatted string.
+	Timestamp *int64 `json:"timestamp,omitempty"`
 
 	UseEnhancedFanOut bool `json:"useEnhancedFanOut,omitempty"`
 
