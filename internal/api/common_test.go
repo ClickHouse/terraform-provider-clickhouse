@@ -74,6 +74,11 @@ func TestRedactSensitiveBody(t *testing.T) {
 			want:  `{"newDoubleSha1Hash":"REDACTED"}`,
 		},
 		{
+			name:  "nested BYOC enrollment token redacted",
+			input: `{"result":{"token":"enroll-secret","expiresAt":"2026-01-01T00:00:00Z"}}`,
+			want:  `{"result":{"expiresAt":"2026-01-01T00:00:00Z","token":"REDACTED"}}`,
+		},
+		{
 			name:  "top-level password_wo redacted",
 			input: `{"password_wo":"plaintext-secret"}`,
 			want:  `{"password_wo":"REDACTED"}`,
@@ -122,6 +127,11 @@ func TestRedactSensitiveBody(t *testing.T) {
 			name:  "credentials container redacted to scalar",
 			input: `{"credentials":{"accessKeyId":"AKIA","accessKeySecret":"shh"}}`,
 			want:  `{"credentials":"REDACTED"}`,
+		},
+		{
+			name:  "backupEncryptionConfig container redacted to scalar",
+			input: `{"backupId":"b","backupEncryptionConfig":{"schema_version":1,"restore_key_pairs":[{"wrapped_dek":"x"}]}}`,
+			want:  `{"backupEncryptionConfig":"REDACTED","backupId":"b"}`,
 		},
 		{
 			name:  "sensitive key nested under result envelope",

@@ -30,6 +30,13 @@ class ExtractTest(unittest.TestCase):
         body = "## Changelog\n<!--\nhint\n-->\nAdd foo <!-- inline -->\n"
         self.assertEqual(changelog.extract(body), "Add foo")
 
+    def test_appended_text_dropped(self):
+        footer = ("\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n"
+                  "<!-- CURSOR_SUMMARY -->\n---\n\n> [!NOTE]\n> **Low Risk**\n<!-- /CURSOR_SUMMARY -->\n")
+        for entry in ("None", "Add foo.", "- a\n- b", "- a\n\n- b", "Add foo\nwrapped."):
+            with self.subTest(entry=entry):
+                self.assertEqual(changelog.extract("## Changelog\n\n" + entry + footer), entry)
+
     def test_comment_only_is_empty(self):
         self.assertEqual(changelog.extract("## Changelog\n<!-- fill me -->\n"), "")
 

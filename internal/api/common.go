@@ -38,6 +38,8 @@ var sensitiveBodyKeys = map[string]struct{}{
 	"presignedURL":      {},
 	"protobufSchema":    {},
 	"keySecret":         {},
+	// BYOC enrollment tokens enroll a connector into the organization.
+	"token": {},
 	// Postgres connection strings embed the generated password in the URI.
 	"connectionString":  {},
 	"connection_string": {},
@@ -46,11 +48,13 @@ var sensitiveBodyKeys = map[string]struct{}{
 var sensitiveBodyContainers = map[string]struct{}{
 	"secrets":     {},
 	"credentials": {},
+	// Carries the KMS key reference and wrapped DEK for a bring-your-own-bucket restore.
+	"backupEncryptionConfig": {},
 }
 
 // redactSensitiveBody returns body with values of known sensitive keys replaced
 // by a placeholder string. Walks JSON recursively; arrays and nested objects
-// are traversed. Containers named "secrets" or "credentials" have their entire
+// are traversed. Containers listed in sensitiveBodyContainers have their entire
 // subtree replaced by a scalar placeholder.
 //
 // Empty input is returned unchanged. Malformed JSON returns a generic placeholder

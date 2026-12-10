@@ -32,6 +32,10 @@ HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 NONE = re.compile(r"^(none|n/a)\.?$", re.IGNORECASE)
 BULLET = re.compile(r"^\s*[-*+]\s+")
+# A blank line followed by anything but a bullet ends the entry. Tools append
+# text to the end of PR descriptions (Cursor Bugbot's summary, the Claude Code
+# footer), and Changelog is the last section of the template.
+ENTRY_END = re.compile(r"\n\s*\n(?!\s*[-*+]\s)")
 STABLE_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
 PR_NUMBER = re.compile(r"\(#(\d+)\)\s*$")
 # Conventional Commit PR title, e.g. "feat(postgres)!: add thing".
@@ -57,7 +61,7 @@ def extract(body):
                 if HEADING.match(rest.strip()):
                     break
                 section.append(rest.rstrip())
-            return "\n".join(section).strip()
+            return ENTRY_END.split("\n".join(section).strip())[0]
     return None
 
 

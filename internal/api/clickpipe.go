@@ -42,6 +42,10 @@ const (
 	ClickPipeCSVFormat           = "CSV"
 	ClickPipeCSVWithNamesFormat  = "CSVWithNames"
 	ClickPipeParquetFormat       = "Parquet"
+
+	ClickPipeJSONAsObjectFormat          = "JSONAsObject"
+	ClickPipeTabSeparatedFormat          = "TabSeparated"
+	ClickPipeTabSeparatedWithNamesFormat = "TabSeparatedWithNames"
 )
 
 var ClickPipeStreamingFormats = []string{
@@ -215,28 +219,52 @@ var ClickPipePubSubAuthenticationMethods = []string{
 
 var ClickPipeObjectStorageFormats = []string{
 	ClickPipeJSONEachRowFormat,
+	ClickPipeJSONAsObjectFormat,
 	ClickPipeCSVFormat,
 	ClickPipeCSVWithNamesFormat,
+	ClickPipeTabSeparatedFormat,
+	ClickPipeTabSeparatedWithNamesFormat,
 	ClickPipeParquetFormat,
 	ClickPipeAvroFormat,
 }
 
+var ClickPipeObjectStorageSkipFirstLinesFormats = []string{
+	ClickPipeTabSeparatedFormat,
+	ClickPipeTabSeparatedWithNamesFormat,
+}
+
+const ClickPipeObjectStorageSkipFirstLinesMax = 100
+
 const (
-	ClickPipeObjectStorageS3Type        = "s3"
-	ClickPipeObjectStorageGCSType       = "gcs"
-	ClickPipeObjectStorageAzureBlobType = "azureblobstorage"
+	ClickPipeObjectStorageS3Type           = "s3"
+	ClickPipeObjectStorageGCSType          = "gcs"
+	ClickPipeObjectStorageDOSpacesType     = "dospaces"
+	ClickPipeObjectStorageAzureBlobType    = "azureblobstorage"
+	ClickPipeObjectStorageCloudflareR2Type = "cloudflarer2"
+	ClickPipeObjectStorageOVHType          = "ovhobjectstorage"
 )
 
 var ClickPipeObjectStorageTypes = []string{
 	ClickPipeObjectStorageS3Type,
 	ClickPipeObjectStorageGCSType,
+	ClickPipeObjectStorageDOSpacesType,
 	ClickPipeObjectStorageAzureBlobType,
+	ClickPipeObjectStorageCloudflareR2Type,
+	ClickPipeObjectStorageOVHType,
+}
+
+var ClickPipeObjectStorageTypesWithoutIAMRole = []string{
+	ClickPipeObjectStorageGCSType,
+	ClickPipeObjectStorageDOSpacesType,
+	ClickPipeObjectStorageCloudflareR2Type,
+	ClickPipeObjectStorageOVHType,
 }
 
 const (
 	ClickPipeObjectStorageCompressionNone   = "none"
 	ClickPipeObjectStorageCompressionAuto   = "auto"
 	ClickPipeObjectStorageCompressionGZIP   = "gzip"
+	ClickPipeObjectStorageCompressionGZ     = "gz"
 	ClickPipeObjectStorageCompressionBrotli = "brotli"
 	ClickPipeObjectStorageCompressionBr     = "br"
 	ClickPipeObjectStorageCompressionXZ     = "xz"
@@ -248,6 +276,7 @@ var ClickPipeObjectStorageCompressions = []string{
 	ClickPipeObjectStorageCompressionNone,
 	ClickPipeObjectStorageCompressionAuto,
 	ClickPipeObjectStorageCompressionGZIP,
+	ClickPipeObjectStorageCompressionGZ,
 	ClickPipeObjectStorageCompressionBrotli,
 	ClickPipeObjectStorageCompressionBr,
 	ClickPipeObjectStorageCompressionXZ,

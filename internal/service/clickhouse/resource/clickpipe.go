@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/boolvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
@@ -583,17 +585,34 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 								},
 							},
 							"url": schema.StringAttribute{
-								MarkdownDescription: "The URL of the S3/GCS bucket. Required for S3 and GCS types. Not used for Azure Blob Storage (use path and azure_container_name instead). You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations",
+								MarkdownDescription: "The URL of the bucket. Required for every type except Azure Blob Storage, which uses `path` and `azure_container_name` instead. You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations",
 								Optional:            true,
 								PlanModifiers: []planmodifier.String{
 									stringplanmodifier.RequiresReplace(),
 								},
 							},
 							"delimiter": schema.StringAttribute{
-								MarkdownDescription: "The delimiter for the S3 source. Default is `,`.",
-								Optional:            true,
+								MarkdownDescription: fmt.Sprintf(
+									"The field delimiter. Applies to the `%s` and `%s` formats only and is ignored for other formats. Default is `,`.",
+									api.ClickPipeCSVFormat, api.ClickPipeCSVWithNamesFormat,
+								),
+								Optional: true,
 								PlanModifiers: []planmodifier.String{
 									stringplanmodifier.RequiresReplace(),
+								},
+							},
+							"skip_first_lines": schema.Int64Attribute{
+								MarkdownDescription: fmt.Sprintf(
+									"The number of lines to skip at the start of each file, from 0 to %d. Only supported with the `%s` and `%s` formats. Changing it forces replacement.",
+									api.ClickPipeObjectStorageSkipFirstLinesMax,
+									api.ClickPipeTabSeparatedFormat, api.ClickPipeTabSeparatedWithNamesFormat,
+								),
+								Optional: true,
+								Validators: []validator.Int64{
+									int64validator.Between(0, api.ClickPipeObjectStorageSkipFirstLinesMax),
+								},
+								PlanModifiers: []planmodifier.Int64{
+									int64planmodifier.RequiresReplace(),
 								},
 							},
 							"compression": schema.StringAttribute{
@@ -652,7 +671,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 								},
 							},
 							"authentication": schema.StringAttribute{
-								MarkdownDescription: "CONNECTION_STRING is for Azure Blob Storage. IAM_ROLE and IAM_USER are for AWS S3. IAM_USER, SERVICE_ACCOUNT, and the Private Preview SERVICE_ACCOUNT_WORKLOAD_IDENTITY are for GCS. If not provided, no authentication is used.",
+								MarkdownDescription: "CONNECTION_STRING is for Azure Blob Storage. IAM_ROLE is for AWS S3 only. IAM_USER is for AWS S3, GCS, DigitalOcean Spaces, Cloudflare R2 and OVH Object Storage. SERVICE_ACCOUNT and the Private Preview SERVICE_ACCOUNT_WORKLOAD_IDENTITY are for GCS only. If not provided, no authentication is used.",
 								Optional:            true,
 								Validators: []validator.String{
 									stringvalidator.OneOf(api.ClickPipeObjectStorageAuthenticationMethods...),
@@ -805,10 +824,13 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 							},
 							"timestamp": schema.StringAttribute{
 								MarkdownDescription: fmt.Sprintf(
-									"The timestamp for the Kinesis source. Use with `%s` iterator type. (format `2021-01-01T00:00`)",
+									"The UTC date and time to start reading the Kinesis stream from. Use with `%s` iterator type. (format `2021-01-01T00:00`, or `2021-01-01T00:00:30` to include seconds)",
 									api.ClickPipeKinesisAtTimestampIteratorType,
 								),
 								Optional: true,
+								Validators: []validator.String{
+									kinesisTimestampValidator{},
+								},
 								PlanModifiers: []planmodifier.String{
 									stringplanmodifier.RequiresReplace(),
 								},
@@ -1171,7 +1193,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"use_json_native_format": schema.BoolAttribute{
-										MarkdownDescription: "Store `json` and `jsonb` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`; `json[]` and `jsonb[]` become `Array(JSON)`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.",
+										MarkdownDescription: "Store `json` and `jsonb` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`; `json[]` and `jsonb[]` become `Array(JSON)`. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`.",
 										Optional:            true,
 										Computed:            true,
 										Default:             booldefault.StaticBool(false),
@@ -1283,7 +1305,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 											Optional:    true,
 										},
 										"partition_by_expr": schema.StringAttribute{
-											Description: "ClickHouse PARTITION BY expression applied to the destination table when ClickPipes creates it. Cannot be changed on an existing table mapping: remove the mapping in one apply, then re-add it with the new value in a subsequent apply (re-adding re-snapshots the table).",
+											Description: "ClickHouse PARTITION BY expression applied to the destination table when ClickPipes creates it.",
 											Optional:    true,
 											Validators: []validator.String{
 												// The API stores a blank expression as unset, which reads
@@ -1295,6 +1317,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 												),
 											},
 										},
+										clickPipeResyncVersion: clickPipeResyncVersionAttribute("table"),
 									},
 								},
 							},
@@ -1508,7 +1531,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"use_json_native_format": schema.BoolAttribute{
-										MarkdownDescription: "Store `JSON` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`. Requires ClickHouse 25.3 or later. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`. Setting it to `true` must be enabled for your organization; contact ClickHouse support to enable this feature.",
+										MarkdownDescription: "Store `JSON` columns as native ClickHouse `JSON` instead of `String`. Non-object values (scalars, arrays, JSON `null`) are wrapped as `{\"_value\": ...}`. Can only be set at creation time. Changing it on an existing pipe forces replacement: the pipe is deleted and recreated with a full initial load, and existing destination tables are not dropped. Defaults to `false`.",
 										Optional:            true,
 										Computed:            true,
 										Default:             booldefault.StaticBool(false),
@@ -1611,7 +1634,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 											Optional:    true,
 										},
 										"partition_by_expr": schema.StringAttribute{
-											Description: "ClickHouse PARTITION BY expression applied to the destination table when ClickPipes creates it. Cannot be changed on an existing table mapping.",
+											Description: "ClickHouse PARTITION BY expression applied to the destination table when ClickPipes creates it.",
 											Optional:    true,
 											Validators: []validator.String{
 												// The API stores a blank expression as unset, which reads
@@ -1623,6 +1646,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 												),
 											},
 										},
+										clickPipeResyncVersion: clickPipeResyncVersionAttribute("table"),
 									},
 								},
 							},
@@ -2085,7 +2109,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										"structured_ingestion": schema.SingleNestedAttribute{
 											MarkdownDescription: "Replicate the collection into typed ClickHouse columns instead of a single JSON document column. Setting this block enables structured ingestion. " +
 												"When `columns` is omitted, they are inferred from a sample of the collection documents, however inference is not available for pipes using `ssh_key_resource_id`. " +
-												"Cannot be changed on an existing table mapping: remove the mapping and add it again instead.",
+												"A resync, of the collection with `resync_version` or of the whole pipe, keeps the current columns, unless `reinfer_columns_on_resync` is `true` when `resync_version` changes.",
 											Optional: true,
 											Attributes: map[string]schema.Attribute{
 												"drop_unexpected_values": schema.BoolAttribute{
@@ -2093,7 +2117,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 													Optional:            true,
 												},
 												"columns": schema.ListNestedAttribute{
-													MarkdownDescription: "Typed columns of the collection to replicate, taken as provided. When omitted, the columns are inferred from a sample of the collection documents when the mapping is created (not available with `ssh_key_resource_id`), and the state holds the inferred columns that are not excluded. " +
+													MarkdownDescription: "Typed columns of the collection to replicate, taken as provided. When omitted, the columns are inferred from a sample of the collection documents when the mapping is created, and again when its `resync_version` changes with `reinfer_columns_on_resync` set (not available with `ssh_key_resource_id`), and the state holds the inferred columns that are not excluded. " +
 														"Must not include any of `excluded_columns`. " +
 														"The `_id` document key is always replicated as `String` and must not be listed.",
 													Optional: true,
@@ -2112,6 +2136,14 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 																Required:    true,
 															},
 														},
+													},
+												},
+												"reinfer_columns_on_resync": schema.BoolAttribute{
+													MarkdownDescription: "When `true`, changing `resync_version` infers the columns of the collection again from a sample of the collection documents, instead of keeping the current ones. " +
+														"It has no effect otherwise: the columns of an added collection are inferred whenever `columns` is omitted, and a resync of the whole pipe always keeps them. Cannot be set together with `columns`.",
+													Optional: true,
+													Validators: []validator.Bool{
+														boolvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("columns")),
 													},
 												},
 												"excluded_columns": schema.SetAttribute{
@@ -2134,6 +2166,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 												},
 											},
 										},
+										clickPipeResyncVersion: clickPipeResyncVersionAttribute("collection"),
 									},
 								},
 							},
@@ -2269,7 +2302,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				},
 			},
 			"settings": schema.DynamicAttribute{
-				Description: "Advanced configuration options for the ClickPipe. These settings are specific to each pipe. For the complete list of available options, see the OpenAPI documentation at https://clickhouse.com/docs/cloud/manage/api/swagger (search for the ClickPipes settings endpoint).",
+				Description: "Advanced configuration options for the ClickPipe. These settings are specific to each pipe. For the complete list of available options, see the OpenAPI documentation at https://clickhouse.com/docs/cloud/manage/api/swagger (search for the ClickPipes settings endpoint). Terraform manages only the settings set here: any other setting the ClickPipe has, such as a default the service picks, is not tracked and never shows up as a change. Settings cannot be unset, so removing one from the configuration leaves it at its current value on the ClickPipe and only stops Terraform from tracking it.",
 				Optional:    true,
 			},
 			"trigger_resync": schema.BoolAttribute{
@@ -2487,11 +2520,26 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 				}
 			}
 
-			// Validate IAM_ROLE is not used with GCS
-			if storageType == api.ClickPipeObjectStorageGCSType && authType == api.ClickPipeAuthenticationIAMRole {
+			// Validate IAM_ROLE is not used with a storage type that does not support it
+			if authType == api.ClickPipeAuthenticationIAMRole && slices.Contains(api.ClickPipeObjectStorageTypesWithoutIAMRole, storageType) {
 				response.Diagnostics.AddError(
 					"Invalid Configuration",
-					"IAM_ROLE authentication is not supported for GCS object storage",
+					fmt.Sprintf("IAM_ROLE authentication is not supported for %s object storage", storageType),
+				)
+			}
+
+			// Validate skip_first_lines is only used with the formats the API accepts it for
+			if !objectStorageModel.SkipFirstLines.IsNull() && !objectStorageModel.SkipFirstLines.IsUnknown() &&
+				!objectStorageModel.Format.IsUnknown() &&
+				!slices.Contains(api.ClickPipeObjectStorageSkipFirstLinesFormats, objectStorageModel.Format.ValueString()) {
+				response.Diagnostics.AddAttributeError(
+					path.Root("source").AtName("object_storage").AtName("skip_first_lines"),
+					"Invalid Configuration",
+					fmt.Sprintf(
+						"skip_first_lines is only supported for the %s formats, got format %q",
+						strings.Join(api.ClickPipeObjectStorageSkipFirstLinesFormats, " and "),
+						objectStorageModel.Format.ValueString(),
+					),
 				)
 			}
 
@@ -2737,7 +2785,7 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 		}
 	}
 
-	// Validate Postgres table mappings changes
+	// Validate table mappings changes of CDC sources
 	if !request.State.Raw.IsNull() {
 		var planSourceModel, stateSourceModel models.ClickPipeSourceModel
 		if diags := plan.Source.As(ctx, &planSourceModel, basetypes.ObjectAsOptions{}); !diags.HasError() {
@@ -2767,9 +2815,9 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 								)
 							}
 
-							// Validation 2: Table mappings cannot be modified - only added or removed
-							// Terraform Sets handle modifications as remove+add, so any source table that appears
-							// in both state and plan must have identical configuration
+							// Validation 2: an existing table mapping can only change when the pipe
+							// opted into table resync. Terraform Sets show a modification as
+							// remove+add, so mappings are matched by source table.
 							if len(stateMappings) > 0 && len(planMappings) > 0 {
 								type sourceTableKey struct {
 									sourceSchemaName string
@@ -2795,42 +2843,11 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 									planMap[key] = mapping
 								}
 
-								// For each source table in state, check if it's in plan
 								for key, stateMapping := range stateMap {
 									if planMapping, exists := planMap[key]; exists {
-										// Source table exists in both - check if anything changed
-										changed := false
-										changeDetail := ""
-
-										if stateMapping.TargetTable.ValueString() != planMapping.TargetTable.ValueString() {
-											changed = true
-											changeDetail = clickPipeTargetTable
-										} else if !stateMapping.ExcludedColumns.Equal(planMapping.ExcludedColumns) {
-											changed = true
-											changeDetail = "excluded_columns"
-										} else if !stateMapping.SortingKeys.Equal(planMapping.SortingKeys) {
-											changed = true
-											changeDetail = "sorting_keys"
-										} else if !stateMapping.UseCustomSortingKey.Equal(planMapping.UseCustomSortingKey) {
-											changed = true
-											changeDetail = "use_custom_sorting_key"
-										} else if !stateMapping.TableEngine.Equal(planMapping.TableEngine) {
-											changed = true
-											changeDetail = "table_engine"
-										} else if !stateMapping.PartitionKey.Equal(planMapping.PartitionKey) {
-											changed = true
-											changeDetail = "partition_key"
-										} else if !stateMapping.PartitionByExpr.Equal(planMapping.PartitionByExpr) {
-											changed = true
-											changeDetail = "partition_by_expr"
-										}
-
-										if changed {
-											response.Diagnostics.AddError(
-												"Invalid table_mappings configuration",
-												fmt.Sprintf("Cannot modify %s for existing table mapping '%s.%s'. Table mappings cannot be updated - you must remove the old mapping and add a new one.", changeDetail, key.sourceSchemaName, key.sourceTable),
-											)
-										}
+										table := key.sourceSchemaName + "." + key.sourceTable
+										changed := sqlTableMappingChange(stateMapping, planMapping)
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion, plan.Stopped.ValueBool())
 									}
 								}
 							}
@@ -2862,7 +2879,7 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 								)
 							}
 
-							// Validation 2: Table mappings cannot be modified - only added or removed
+							// Validation 2: an existing table mapping can only change with table resync
 							if len(stateMappings) > 0 && len(planMappings) > 0 {
 								type sourceTableKey struct {
 									sourceSchemaName string
@@ -2889,38 +2906,9 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 
 								for key, stateMapping := range stateMap {
 									if planMapping, exists := planMap[key]; exists {
-										changed := false
-										changeDetail := ""
-
-										if stateMapping.TargetTable.ValueString() != planMapping.TargetTable.ValueString() {
-											changed = true
-											changeDetail = clickPipeTargetTable
-										} else if !stateMapping.ExcludedColumns.Equal(planMapping.ExcludedColumns) {
-											changed = true
-											changeDetail = "excluded_columns"
-										} else if !stateMapping.SortingKeys.Equal(planMapping.SortingKeys) {
-											changed = true
-											changeDetail = "sorting_keys"
-										} else if !stateMapping.UseCustomSortingKey.Equal(planMapping.UseCustomSortingKey) {
-											changed = true
-											changeDetail = "use_custom_sorting_key"
-										} else if !stateMapping.TableEngine.Equal(planMapping.TableEngine) {
-											changed = true
-											changeDetail = "table_engine"
-										} else if !stateMapping.PartitionKey.Equal(planMapping.PartitionKey) {
-											changed = true
-											changeDetail = "partition_key"
-										} else if !stateMapping.PartitionByExpr.Equal(planMapping.PartitionByExpr) {
-											changed = true
-											changeDetail = "partition_by_expr"
-										}
-
-										if changed {
-											response.Diagnostics.AddError(
-												"Invalid table_mappings configuration",
-												fmt.Sprintf("Cannot modify %s for existing table mapping '%s.%s'. Table mappings cannot be updated - you must remove the old mapping and add a new one.", changeDetail, key.sourceSchemaName, key.sourceTable),
-											)
-										}
+										table := key.sourceSchemaName + "." + key.sourceTable
+										changed := sqlTableMappingChange(models.ClickPipePostgresTableMappingModel(stateMapping), models.ClickPipePostgresTableMappingModel(planMapping))
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion, plan.Stopped.ValueBool())
 									}
 								}
 							}
@@ -2952,7 +2940,7 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 								)
 							}
 
-							// Validation 2: Table mappings cannot be modified - only added or removed
+							// Validation 2: an existing table mapping can only change with table resync
 							if len(stateMappings) > 0 && len(planMappings) > 0 {
 								type sourceTableKey struct {
 									sourceDatabaseName string
@@ -2979,28 +2967,11 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 
 								for key, stateMapping := range stateMap {
 									if planMapping, exists := planMap[key]; exists {
-										changed := false
-										changeDetail := ""
-
-										if stateMapping.TargetTable.ValueString() != planMapping.TargetTable.ValueString() {
-											changed = true
-											changeDetail = clickPipeTargetTable
-										} else if !stateMapping.TableEngine.Equal(planMapping.TableEngine) {
-											changed = true
-											changeDetail = "table_engine"
-										} else if stateMapping.PersistDeletedDocuments.ValueBool() != planMapping.PersistDeletedDocuments.ValueBool() {
-											changed = true
-											changeDetail = "persist_deleted_documents"
-										} else if !stateMapping.StructuredIngestion.Equal(planMapping.StructuredIngestion) {
-											changed = true
-											changeDetail = "structured_ingestion"
-										}
-
-										if changed {
-											response.Diagnostics.AddError(
-												"Invalid table_mappings configuration",
-												fmt.Sprintf("Cannot modify %s for existing table mapping '%s.%s'. Table mappings cannot be updated - you must remove the old mapping and add a new one.", changeDetail, key.sourceDatabaseName, key.sourceCollection),
-											)
+										table := key.sourceDatabaseName + "." + key.sourceCollection
+										changed := mongoDBTableMappingChange(stateMapping, planMapping)
+										validateTableMappingChange(&response.Diagnostics, table, changed, stateMapping.ResyncVersion, planMapping.ResyncVersion, plan.Stopped.ValueBool())
+										if resyncVersionChanged(stateMapping.ResyncVersion, planMapping.ResyncVersion) && changed != clickPipeTargetTable {
+											validateMongoDBResyncColumns(ctx, &response.Diagnostics, table, planMapping)
 										}
 									}
 								}
@@ -3018,6 +2989,8 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 	c.planStateAttribute(ctx, request, response)
 
 	c.warnAboutCDCTableCleanup(ctx, request, response, plan, state)
+
+	warnAboutSettingsLeavingState(response, plan, state)
 }
 
 // warnAboutCDCTableCleanup tells the practitioner that a replacement leaves the
@@ -3564,6 +3537,38 @@ func sourceFieldsChangedIgnoringMappings(planObj, stateObj types.Object) bool {
 	return false
 }
 
+// dbConnectionAttributes are the database source attributes that change where or how a pipe connects.
+// The API rejects a change to any of them unless the PATCH resends the credentials, so the stored
+// password is never sent to a new address.
+var dbConnectionAttributes = []string{
+	"host",
+	"port",
+	"uri",
+	"tls_host",
+	"ca_certificate",
+	"disable_tls",
+	"skip_cert_verification",
+	"authentication",
+}
+
+// dbConnectionChanged reports whether plan and state differ in any of dbConnectionAttributes.
+// Attributes the source type doesn't have are skipped.
+func dbConnectionChanged(planObj, stateObj types.Object) bool {
+	planAttrs := planObj.Attributes()
+	stateAttrs := stateObj.Attributes()
+	for _, name := range dbConnectionAttributes {
+		planVal, ok := planAttrs[name]
+		if !ok {
+			continue
+		}
+		stateVal, ok := stateAttrs[name]
+		if !ok || !planVal.Equal(stateVal) {
+			return true
+		}
+	}
+	return false
+}
+
 // extractSourceFromPlan builds the API source from plan. config supplies write-only credentials stripped from plan; pass nil in unit tests not exercising write-only behavior.
 func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnostics *diag.Diagnostics, plan models.ClickPipeResourceModel, config *models.ClickPipeResourceModel, isUpdate bool) *api.ClickPipeSource {
 	source := &api.ClickPipeSource{}
@@ -3779,6 +3784,7 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 			Type:            objectStorageModel.Type.ValueString(),
 			Format:          objectStorageModel.Format.ValueString(),
 			Delimiter:       objectStorageModel.Delimiter.ValueStringPointer(),
+			SkipFirstLines:  objectStorageModel.SkipFirstLines.ValueInt64Pointer(),
 			Compression:     objectStorageModel.Compression.ValueStringPointer(),
 			IsContinuous:    objectStorageModel.IsContinuous.ValueBool(),
 			QueueURL:        objectStorageModel.QueueURL.ValueStringPointer(),
@@ -3835,7 +3841,17 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 		}
 
 		if !kinesisModel.Timestamp.IsNull() {
-			source.Kinesis.Timestamp = kinesisModel.Timestamp.ValueStringPointer()
+			// The source is still returned on failure: callers stop on the diagnostic, and the
+			// update paths read the source before they check for one.
+			if unixSeconds, err := parseKinesisTimestamp(kinesisModel.Timestamp.ValueString()); err != nil {
+				diagnostics.AddAttributeError(
+					path.Root("source").AtName("kinesis").AtName("timestamp"),
+					"Invalid Kinesis timestamp",
+					err.Error(),
+				)
+			} else {
+				source.Kinesis.Timestamp = &unixSeconds
+			}
 		}
 
 		if kinesisModel.Authentication.ValueString() == api.ClickPipeAuthenticationIAMUser {
@@ -4932,14 +4948,15 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 		}
 
 		objectStorageModel := models.ClickPipeObjectStorageSourceModel{
-			Type:         types.StringValue(clickPipe.Source.ObjectStorage.Type),
-			Format:       types.StringValue(clickPipe.Source.ObjectStorage.Format),
-			Delimiter:    types.StringPointerValue(clickPipe.Source.ObjectStorage.Delimiter),
-			Compression:  types.StringPointerValue(clickPipe.Source.ObjectStorage.Compression),
-			IsContinuous: types.BoolValue(clickPipe.Source.ObjectStorage.IsContinuous),
-			QueueURL:     types.StringPointerValue(clickPipe.Source.ObjectStorage.QueueURL),
-			StartAfter:   types.StringPointerValue(clickPipe.Source.ObjectStorage.StartAfter),
-			IAMRole:      types.StringPointerValue(clickPipe.Source.ObjectStorage.IAMRole),
+			Type:           types.StringValue(clickPipe.Source.ObjectStorage.Type),
+			Format:         types.StringValue(clickPipe.Source.ObjectStorage.Format),
+			Delimiter:      types.StringPointerValue(clickPipe.Source.ObjectStorage.Delimiter),
+			SkipFirstLines: types.Int64PointerValue(clickPipe.Source.ObjectStorage.SkipFirstLines),
+			Compression:    types.StringPointerValue(clickPipe.Source.ObjectStorage.Compression),
+			IsContinuous:   types.BoolValue(clickPipe.Source.ObjectStorage.IsContinuous),
+			QueueURL:       types.StringPointerValue(clickPipe.Source.ObjectStorage.QueueURL),
+			StartAfter:     types.StringPointerValue(clickPipe.Source.ObjectStorage.StartAfter),
+			IAMRole:        types.StringPointerValue(clickPipe.Source.ObjectStorage.IAMRole),
 		}
 		if clickPipe.Source.ObjectStorage.SkipInitialLoad != nil {
 			objectStorageModel.SkipInitialLoad = types.BoolPointerValue(clickPipe.Source.ObjectStorage.SkipInitialLoad)
@@ -4950,11 +4967,21 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 		// Set storage-type-specific fields
 		switch clickPipe.Source.ObjectStorage.Type {
 		case api.ClickPipeObjectStorageAzureBlobType:
-			// For Azure Blob Storage, preserve all fields from state as API doesn't return them
+			// For Azure Blob Storage, preserve from state the fields the API doesn't return
 			objectStorageModel.Authentication = stateObjectStorageModel.Authentication
 			objectStorageModel.ConnectionString = stateObjectStorageModel.ConnectionString
-			objectStorageModel.Path = stateObjectStorageModel.Path
-			objectStorageModel.AzureContainerName = stateObjectStorageModel.AzureContainerName
+
+			if clickPipe.Source.ObjectStorage.Path != nil && *clickPipe.Source.ObjectStorage.Path != "" {
+				objectStorageModel.Path = types.StringValue(*clickPipe.Source.ObjectStorage.Path)
+			} else {
+				objectStorageModel.Path = stateObjectStorageModel.Path
+			}
+
+			if clickPipe.Source.ObjectStorage.AzureContainerName != nil && *clickPipe.Source.ObjectStorage.AzureContainerName != "" {
+				objectStorageModel.AzureContainerName = types.StringValue(*clickPipe.Source.ObjectStorage.AzureContainerName)
+			} else {
+				objectStorageModel.AzureContainerName = stateObjectStorageModel.AzureContainerName
+			}
 		case api.ClickPipeObjectStorageGCSType:
 			objectStorageModel.Authentication = types.StringPointerValue(clickPipe.Source.ObjectStorage.Authentication)
 			objectStorageModel.URL = types.StringValue(clickPipe.Source.ObjectStorage.URL)
@@ -4998,7 +5025,7 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			UseEnhancedFanOut: types.BoolValue(clickPipe.Source.Kinesis.UseEnhancedFanOut),
 			Authentication:    types.StringValue(clickPipe.Source.Kinesis.Authentication),
 			IAMRole:           types.StringPointerValue(clickPipe.Source.Kinesis.IAMRole),
-			Timestamp:         types.StringPointerValue(clickPipe.Source.Kinesis.Timestamp),
+			Timestamp:         kinesisTimestampFromAPI(clickPipe.Source.Kinesis.Timestamp),
 		}
 
 		if clickPipe.Source.Kinesis.SchemaRegistry != nil {
@@ -5208,6 +5235,11 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 				SourceSchemaName: types.StringValue(mapping.SourceSchemaName),
 				SourceTable:      types.StringValue(mapping.SourceTable),
 				TargetTable:      types.StringValue(mapping.TargetTable),
+			}
+			// resync_version is not stored by the API: keep the configured value.
+			tableMappingModel.ResyncVersion = types.Int64Null()
+			if hasStateMapping {
+				tableMappingModel.ResyncVersion = stateMapping.ResyncVersion
 			}
 
 			if len(mapping.ExcludedColumns) > 0 {
@@ -5468,6 +5500,11 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 				SourceTable:      types.StringValue(mapping.SourceTable),
 				TargetTable:      types.StringValue(mapping.TargetTable),
 			}
+			// resync_version is not stored by the API: keep the configured value.
+			tableMappingModel.ResyncVersion = types.Int64Null()
+			if hasStateMapping {
+				tableMappingModel.ResyncVersion = stateMapping.ResyncVersion
+			}
 
 			if len(mapping.ExcludedColumns) > 0 {
 				excludedCols := make([]attr.Value, len(mapping.ExcludedColumns))
@@ -5706,6 +5743,11 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 				SourceDatabaseName: types.StringValue(mapping.SourceDatabaseName),
 				SourceCollection:   types.StringValue(mapping.SourceCollection),
 				TargetTable:        types.StringValue(mapping.TargetTable),
+			}
+			// resync_version is not stored by the API: keep the configured value.
+			tableMappingModel.ResyncVersion = types.Int64Null()
+			if hasStateMapping {
+				tableMappingModel.ResyncVersion = stateMapping.ResyncVersion
 			}
 
 			if hasStateMapping && stateMapping.TableEngine.IsNull() {
@@ -6085,23 +6127,7 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 		state.FieldMappings, _ = types.ListValue(models.ClickPipeFieldMappingModel{}.ObjectType(), fieldMappingList)
 	}
 
-	// Handle settings
-	if len(clickPipe.Settings) > 0 {
-		settingsElements := make(map[string]attr.Value)
-		for key, value := range clickPipe.Settings {
-			settingsElements[key] = utils.ConvertJSONValueToTerraform(value)
-		}
-		// Create object type dynamically based on actual values
-		attrTypes := make(map[string]attr.Type)
-		for key := range settingsElements {
-			attrTypes[key] = settingsElements[key].Type(ctx)
-		}
-
-		settingsObj, _ := types.ObjectValue(attrTypes, settingsElements)
-		state.Settings = types.DynamicValue(settingsObj)
-	} else {
-		state.Settings = types.DynamicNull()
-	}
+	state.Settings = managedClickPipeSettings(ctx, state.Settings, clickPipe.Settings)
 
 	// trigger_resync is a trigger attribute that auto-resets to false
 	// It's not persisted by the API, so always set it to false in state
@@ -6149,26 +6175,44 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
-	// Check if pipe is in Completed state - only allow resync operations
-	if state.State.ValueString() == api.ClickPipeCompletedState {
-		// Allow trigger_resync operation on Completed pipes (e.g., snapshot-only Postgres pipes)
-		// Check config (not plan) because ModifyPlan already set plan.TriggerResync to false
-		isOnlyResync := !config.TriggerResync.IsNull() && config.TriggerResync.ValueBool() &&
-			plan.Name.Equal(state.Name) &&
-			plan.Source.Equal(state.Source) &&
-			plan.Destination.Equal(state.Destination) &&
-			plan.FieldMappings.Equal(state.FieldMappings) &&
-			plan.Settings.Equal(state.Settings) &&
-			plan.Stopped.Equal(state.Stopped) &&
-			plan.Scaling.Equal(state.Scaling)
+	newSettingsMap, err := c.clickPipeSettingsUpdate(ctx, plan, state)
+	if err != nil {
+		response.Diagnostics.AddError(
+			"Error Updating ClickPipe Settings",
+			"Could not update ClickPipe settings, unexpected error: "+err.Error(),
+		)
+		return
+	}
+	settingsChanged := len(newSettingsMap) > 0
 
-		if !isOnlyResync {
-			response.Diagnostics.AddError(
-				"Error Modifying ClickPipe",
-				fmt.Sprintf("ClickPipe is in the %s state and cannot be modified. Only resync operations are allowed via trigger_resync attribute.", api.ClickPipeCompletedState),
-			)
-			return
-		}
+	// Check config (not plan) because ModifyPlan already set plan.TriggerResync to false
+	resyncRequested := !config.TriggerResync.IsNull() && config.TriggerResync.ValueBool()
+	pipeUnchanged := plan.Name.Equal(state.Name) &&
+		plan.Source.Equal(state.Source) &&
+		plan.Destination.Equal(state.Destination) &&
+		plan.FieldMappings.Equal(state.FieldMappings) &&
+		!settingsChanged &&
+		plan.Stopped.Equal(state.Stopped) &&
+		plan.Scaling.Equal(state.Scaling)
+
+	// The plan only changes which settings state tracks: some left the
+	// configuration, or the ClickPipe already has the ones it now sets. There
+	// is nothing to send, so record the plan without touching the ClickPipe,
+	// which also keeps this possible for a Completed pipe.
+	if pipeUnchanged && !resyncRequested {
+		plan.State = state.State
+		response.Diagnostics.Append(response.State.Set(ctx, plan)...)
+		return
+	}
+
+	// A Completed pipe only allows a resync (e.g., snapshot-only Postgres
+	// pipes), which is all that is left here when nothing else changes.
+	if state.State.ValueString() == api.ClickPipeCompletedState && !pipeUnchanged {
+		response.Diagnostics.AddError(
+			"Error Modifying ClickPipe",
+			fmt.Sprintf("ClickPipe is in the %s state and cannot be modified. Only resync operations are allowed via trigger_resync attribute.", api.ClickPipeCompletedState),
+		)
+		return
 	}
 
 	var pipeChanged bool
@@ -6199,8 +6243,11 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 			statePostgresModel := models.ClickPipePostgresSourceModel{}
 			response.Diagnostics.Append(stateSourceModel.Postgres.As(ctx, &statePostgresModel, basetypes.ObjectAsOptions{})...)
 
-			// Check if table_mappings or other Postgres fields changed
-			tableMappingsChanged := !planPostgresModel.TableMappings.Equal(statePostgresModel.TableMappings)
+			// Check if table_mappings or other Postgres fields changed.
+			// table_mappings are compared through the deltas rather than set equality: switching an
+			// optional list between null and empty changes nothing in the API.
+			tableMappingsToAdd, tableMappingsToRemove, tableMappingsToResync := c.postgresTableMappingDeltas(ctx, &response.Diagnostics, planPostgresModel.TableMappings, statePostgresModel.TableMappings)
+			tableMappingsChanged := len(tableMappingsToAdd)+len(tableMappingsToRemove)+len(tableMappingsToResync) > 0
 			credentialsChanged := credentialsObjectChanged(planPostgresModel.Credentials, statePostgresModel.Credentials)
 			// Any non-mapping source change (host/port/database/settings and
 			// less-common fields like authentication/tls_host/ca_certificate)
@@ -6214,76 +6261,26 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
 
-				// Omit unchanged credentials from PATCH to avoid server-side re-encryption.
-				if !credentialsChanged && source.Postgres != nil {
+				// Omit unchanged credentials from PATCH to avoid server-side re-encryption, unless the connection changed.
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.Postgres, stateSourceModel.Postgres) && source.Postgres != nil {
 					source.Postgres.Credentials = nil
 				}
 
-				// If table_mappings changed, set TableMappingsToAdd/Remove on Postgres source
 				if tableMappingsChanged && source.Postgres != nil {
 					requiresPauseForEdit = true
-					// Extract plan table mappings
-					planTableMappingModels := make([]models.ClickPipePostgresTableMappingModel, len(planPostgresModel.TableMappings.Elements()))
-					response.Diagnostics.Append(planPostgresModel.TableMappings.ElementsAs(ctx, &planTableMappingModels, false)...)
-
-					// Extract state table mappings
-					stateTableMappingModels := make([]models.ClickPipePostgresTableMappingModel, len(statePostgresModel.TableMappings.Elements()))
-					response.Diagnostics.Append(statePostgresModel.TableMappings.ElementsAs(ctx, &stateTableMappingModels, false)...)
-
-					// Build maps for comparison using a composite key
-					planMappingsMap := make(map[string]api.ClickPipePostgresTableMapping)
-					stateMappingsMap := make(map[string]api.ClickPipePostgresTableMapping)
-
-					// Convert plan mappings to API format and store in map
-					for _, mappingModel := range planTableMappingModels {
-						mapping := c.convertTableMappingModelToAPI(ctx, response.Diagnostics, mappingModel)
-						key := fmt.Sprintf("%s.%s->%s", mapping.SourceSchemaName, mapping.SourceTable, mapping.TargetTable)
-						planMappingsMap[key] = mapping
-					}
-
-					// Convert state mappings to API format and store in map
-					for _, mappingModel := range stateTableMappingModels {
-						mapping := c.convertTableMappingModelToAPI(ctx, response.Diagnostics, mappingModel)
-						key := fmt.Sprintf("%s.%s->%s", mapping.SourceSchemaName, mapping.SourceTable, mapping.TargetTable)
-						stateMappingsMap[key] = mapping
-					}
-
-					// Key-existence checks are sufficient here: in-place edits to an
-					// existing mapping (target_table, table_engine, partition_key,
-					// partition_by_expr, ...) are rejected at plan time by ModifyPlan's
-					// mapping-immutability guard, and the API refuses add+remove of the
-					// same source table in one PATCH anyway.
-					// Find mappings to add (in plan but not in state)
-					var tableMappingsToAdd []api.ClickPipePostgresTableMapping
-					for key, mapping := range planMappingsMap {
-						if _, exists := stateMappingsMap[key]; !exists {
-							tableMappingsToAdd = append(tableMappingsToAdd, mapping)
-						}
-					}
-
-					// Find mappings to remove (in state but not in plan)
-					var tableMappingsToRemove []api.ClickPipePostgresTableMapping
-					for key, mapping := range stateMappingsMap {
-						if _, exists := planMappingsMap[key]; !exists {
-							tableMappingsToRemove = append(tableMappingsToRemove, mapping)
-						}
-					}
-
 					if otherFieldsChanged {
-						if len(tableMappingsToAdd) > 0 {
-							source.Postgres.TableMappingsToAdd = tableMappingsToAdd
-						}
-						if len(tableMappingsToRemove) > 0 {
-							source.Postgres.TableMappingsToRemove = tableMappingsToRemove
-						}
+						source.Postgres.TableMappingsToAdd = tableMappingsToAdd
+						source.Postgres.TableMappingsToRemove = tableMappingsToRemove
+						source.Postgres.TableMappingsToResync = tableMappingsToResync
 					} else {
 						// Only table_mappings changed: PATCH just the mapping deltas.
-						// Re-sending the connection (host/port/settings) makes the
-						// control plane re-validate the source connection, which fails
-						// because the unchanged credentials are omitted (#617).
+						// Re-sending the connection (host/port/settings) makes the control
+						// plane re-validate the source connection, which fails because
+						// the unchanged credentials are omitted from the payload (#617).
 						source.Postgres = &api.ClickPipePostgresSource{
 							TableMappingsToAdd:    tableMappingsToAdd,
 							TableMappingsToRemove: tableMappingsToRemove,
+							TableMappingsToResync: tableMappingsToResync,
 						}
 					}
 				}
@@ -6298,7 +6295,10 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 			stateMySQLModel := models.ClickPipeMySQLSourceModel{}
 			response.Diagnostics.Append(stateSourceModel.MySQL.As(ctx, &stateMySQLModel, basetypes.ObjectAsOptions{})...)
 
-			tableMappingsChanged := !planMySQLModel.TableMappings.Equal(stateMySQLModel.TableMappings)
+			// table_mappings are compared through the deltas rather than set equality: switching an
+			// optional list between null and empty changes nothing in the API.
+			tableMappingsToAdd, tableMappingsToRemove, tableMappingsToResync := mySQLTableMappingDeltas(ctx, &response.Diagnostics, planMySQLModel.TableMappings, stateMySQLModel.TableMappings)
+			tableMappingsChanged := len(tableMappingsToAdd)+len(tableMappingsToRemove)+len(tableMappingsToResync) > 0
 			credentialsChanged := credentialsObjectChanged(planMySQLModel.Credentials, stateMySQLModel.Credentials)
 			otherFieldsChanged := sourceFieldsChangedIgnoringMappings(planSourceModel.MySQL, stateSourceModel.MySQL) || credentialsChanged
 
@@ -6306,62 +6306,25 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
 
-				if !credentialsChanged && source.MySQL != nil {
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.MySQL, stateSourceModel.MySQL) && source.MySQL != nil {
 					source.MySQL.Credentials = nil
 				}
 
 				if tableMappingsChanged && source.MySQL != nil {
 					requiresPauseForEdit = true
-					planTableMappingModels := make([]models.ClickPipeMySQLTableMappingModel, len(planMySQLModel.TableMappings.Elements()))
-					response.Diagnostics.Append(planMySQLModel.TableMappings.ElementsAs(ctx, &planTableMappingModels, false)...)
-
-					stateTableMappingModels := make([]models.ClickPipeMySQLTableMappingModel, len(stateMySQLModel.TableMappings.Elements()))
-					response.Diagnostics.Append(stateMySQLModel.TableMappings.ElementsAs(ctx, &stateTableMappingModels, false)...)
-
-					planMappingsMap := make(map[string]api.ClickPipeMySQLTableMapping)
-					stateMappingsMap := make(map[string]api.ClickPipeMySQLTableMapping)
-
-					for _, mappingModel := range planTableMappingModels {
-						mapping := convertMySQLTableMappingModelToAPI(ctx, &response.Diagnostics, mappingModel)
-						key := fmt.Sprintf("%s.%s->%s", mapping.SourceSchemaName, mapping.SourceTable, mapping.TargetTable)
-						planMappingsMap[key] = mapping
-					}
-
-					for _, mappingModel := range stateTableMappingModels {
-						mapping := convertMySQLTableMappingModelToAPI(ctx, &response.Diagnostics, mappingModel)
-						key := fmt.Sprintf("%s.%s->%s", mapping.SourceSchemaName, mapping.SourceTable, mapping.TargetTable)
-						stateMappingsMap[key] = mapping
-					}
-
-					var tableMappingsToAdd []api.ClickPipeMySQLTableMapping
-					for key, mapping := range planMappingsMap {
-						if _, exists := stateMappingsMap[key]; !exists {
-							tableMappingsToAdd = append(tableMappingsToAdd, mapping)
-						}
-					}
-
-					var tableMappingsToRemove []api.ClickPipeMySQLTableMapping
-					for key, mapping := range stateMappingsMap {
-						if _, exists := planMappingsMap[key]; !exists {
-							tableMappingsToRemove = append(tableMappingsToRemove, mapping)
-						}
-					}
-
 					if otherFieldsChanged {
-						if len(tableMappingsToAdd) > 0 {
-							source.MySQL.TableMappingsToAdd = tableMappingsToAdd
-						}
-						if len(tableMappingsToRemove) > 0 {
-							source.MySQL.TableMappingsToRemove = tableMappingsToRemove
-						}
+						source.MySQL.TableMappingsToAdd = tableMappingsToAdd
+						source.MySQL.TableMappingsToRemove = tableMappingsToRemove
+						source.MySQL.TableMappingsToResync = tableMappingsToResync
 					} else {
 						// Only table_mappings changed: PATCH just the mapping deltas.
-						// Re-sending the connection (host/port/settings) makes the
-						// control plane re-validate the source connection, which fails
-						// because the unchanged credentials are omitted (#617).
+						// Re-sending the connection (host/port/settings) makes the control
+						// plane re-validate the source connection, which fails because
+						// the unchanged credentials are omitted from the payload (#617).
 						source.MySQL = &api.ClickPipeMySQLSource{
 							TableMappingsToAdd:    tableMappingsToAdd,
 							TableMappingsToRemove: tableMappingsToRemove,
+							TableMappingsToResync: tableMappingsToResync,
 						}
 					}
 				}
@@ -6375,63 +6338,26 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 			stateMongoDBModel := models.ClickPipeMongoDBSourceModel{}
 			response.Diagnostics.Append(stateSourceModel.MongoDB.As(ctx, &stateMongoDBModel, basetypes.ObjectAsOptions{})...)
 
-			tableMappingsChanged := !planMongoDBModel.TableMappings.Equal(stateMongoDBModel.TableMappings)
+			// table_mappings are compared through the deltas rather than set equality: switching an
+			// optional list between null and empty changes nothing in the API.
+			tableMappingsToAdd, tableMappingsToRemove, tableMappingsToResync := mongoDBTableMappingDeltas(ctx, &response.Diagnostics, planMongoDBModel.TableMappings, stateMongoDBModel.TableMappings)
+			tableMappingsChanged := len(tableMappingsToAdd)+len(tableMappingsToRemove)+len(tableMappingsToResync) > 0
 			credentialsChanged := credentialsObjectChanged(planMongoDBModel.Credentials, stateMongoDBModel.Credentials)
 			otherFieldsChanged := sourceFieldsChangedIgnoringMappings(planSourceModel.MongoDB, stateSourceModel.MongoDB) || credentialsChanged
 
 			if tableMappingsChanged || otherFieldsChanged {
 				pipeChanged = true
 				source := c.extractSourceFromPlan(ctx, &response.Diagnostics, plan, &config, true)
-				if !credentialsChanged && source.MongoDB != nil {
+				if !credentialsChanged && !dbConnectionChanged(planSourceModel.MongoDB, stateSourceModel.MongoDB) && source.MongoDB != nil {
 					source.MongoDB.Credentials = nil
 				}
 				clickPipeUpdate.Source = source
 				if tableMappingsChanged && source.MongoDB != nil {
 					requiresPauseForEdit = true
-					planTableMappingModels := make([]models.ClickPipeMongoDBTableMappingModel, len(planMongoDBModel.TableMappings.Elements()))
-					response.Diagnostics.Append(planMongoDBModel.TableMappings.ElementsAs(ctx, &planTableMappingModels, false)...)
-
-					stateTableMappingModels := make([]models.ClickPipeMongoDBTableMappingModel, len(stateMongoDBModel.TableMappings.Elements()))
-					response.Diagnostics.Append(stateMongoDBModel.TableMappings.ElementsAs(ctx, &stateTableMappingModels, false)...)
-
-					planMappingsMap := make(map[string]api.ClickPipeMongoDBTableMapping)
-					stateMappingsMap := make(map[string]api.ClickPipeMongoDBTableMapping)
-
-					for _, mappingModel := range planTableMappingModels {
-						mapping := convertMongoDBTableMappingModelToAPI(ctx, &response.Diagnostics, mappingModel)
-						key := fmt.Sprintf("%s.%s", mapping.SourceDatabaseName, mapping.SourceCollection)
-						planMappingsMap[key] = mapping
-					}
-					for _, mappingModel := range stateTableMappingModels {
-						mapping := convertMongoDBTableMappingModelToAPI(ctx, &response.Diagnostics, mappingModel)
-						key := fmt.Sprintf("%s.%s", mapping.SourceDatabaseName, mapping.SourceCollection)
-						stateMappingsMap[key] = mapping
-					}
-
-					var tableMappingsToAdd []api.ClickPipeMongoDBTableMapping
-					for key, mapping := range planMappingsMap {
-						if _, exists := stateMappingsMap[key]; !exists {
-							tableMappingsToAdd = append(tableMappingsToAdd, mapping)
-						}
-					}
-
-					var tableMappingsToRemove []api.ClickPipeMongoDBTableMapping
-					for key, mapping := range stateMappingsMap {
-						if _, exists := planMappingsMap[key]; !exists {
-							// A removal only identifies the collection: the API rejects mongoConfig and structuredIngestion here.
-							mapping.MongoConfig = nil
-							mapping.StructuredIngestion = nil
-							tableMappingsToRemove = append(tableMappingsToRemove, mapping)
-						}
-					}
-
 					if otherFieldsChanged {
-						if len(tableMappingsToAdd) > 0 {
-							source.MongoDB.TableMappingsToAdd = tableMappingsToAdd
-						}
-						if len(tableMappingsToRemove) > 0 {
-							source.MongoDB.TableMappingsToRemove = tableMappingsToRemove
-						}
+						source.MongoDB.TableMappingsToAdd = tableMappingsToAdd
+						source.MongoDB.TableMappingsToRemove = tableMappingsToRemove
+						source.MongoDB.TableMappingsToResync = tableMappingsToResync
 					} else {
 						// Only table_mappings changed: PATCH just the mapping deltas.
 						// Re-sending the connection (uri/settings) makes the control
@@ -6440,6 +6366,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 						source.MongoDB = &api.ClickPipeMongoDBSource{
 							TableMappingsToAdd:    tableMappingsToAdd,
 							TableMappingsToRemove: tableMappingsToRemove,
+							TableMappingsToResync: tableMappingsToResync,
 						}
 					}
 				}
@@ -6566,25 +6493,6 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		}
 	}
 
-	// Handle settings separately using dedicated endpoint
-	var settingsChanged bool
-	var newSettingsMap map[string]any
-
-	if !plan.Settings.Equal(state.Settings) {
-		settingsChanged = true
-		newSettingsMap = make(map[string]any)
-		if !plan.Settings.IsNull() && !plan.Settings.IsUnknown() {
-			underlyingValue := plan.Settings.UnderlyingValue()
-
-			// Settings should be an object/map at the top level
-			if objValue, ok := underlyingValue.(types.Object); ok {
-				for key, value := range objValue.Attributes() {
-					newSettingsMap[key] = utils.ConvertTerraformValueToJSON(value)
-				}
-			}
-		}
-	}
-
 	// Track the live pipe state across this Update. We start from the prior state
 	// loaded at the top of the function, but the API may auto-resume a paused pipe
 	// when certain fields change — in which case we must trust the UpdateClickPipe
@@ -6670,6 +6578,14 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		if updatedPipe != nil {
 			liveState = updatedPipe.State
 		}
+		// The PATCH issued the planned table resyncs: save their resync_version
+		// now, so a later step failing does not resync them again next apply.
+		resynced, diags := withPlannedResyncVersions(ctx, state, plan)
+		response.Diagnostics.Append(diags...)
+		if response.Diagnostics.HasError() {
+			return
+		}
+		response.Diagnostics.Append(response.State.Set(ctx, resynced)...)
 	}
 
 	// Update settings separately if they changed

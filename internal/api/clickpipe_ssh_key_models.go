@@ -16,15 +16,32 @@ var SSHKeyStatuses = []string{
 	SSHKeyStatusFailed,
 }
 
+const (
+	// SSHKeyTypeEd25519 is an Ed25519 keypair, the server default.
+	SSHKeyTypeEd25519 = "ed25519"
+	// SSHKeyTypeECDSA is an ECDSA keypair on the NIST P-256 curve.
+	SSHKeyTypeECDSA = "ecdsa"
+	// SSHKeyTypeECDSAP384 is an ECDSA keypair on the NIST P-384 curve.
+	SSHKeyTypeECDSAP384 = "ecdsa-p384"
+)
+
+var SSHKeyTypes = []string{
+	SSHKeyTypeEd25519,
+	SSHKeyTypeECDSA,
+	SSHKeyTypeECDSAP384,
+}
+
 // CreateSSHKey is the request payload for creating an SSH key resource. The
-// server generates the Ed25519 keypair and returns the public key to install
-// on the bastion; the private key never crosses the API boundary.
+// server generates the keypair (Ed25519 unless KeyType says otherwise) and
+// returns the public key to install on the bastion; the private key never
+// crosses the API boundary.
 type CreateSSHKey struct {
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
 	Host        string `json:"host"`
 	Port        int    `json:"port"`
 	Username    string `json:"username"`
+	KeyType     string `json:"keyType,omitempty"`
 }
 
 // SSHKey represents a standalone, service-scoped SSH key resource.
