@@ -13,6 +13,7 @@ type ClickPipeSSHKeyResourceModel struct {
 	Host            types.String `tfsdk:"host"`
 	Port            types.Int64  `tfsdk:"port"`
 	Username        types.String `tfsdk:"username"`
+	KeyType         types.String `tfsdk:"key_type"`
 	PublicKey       types.String `tfsdk:"public_key"`
 	Status          types.String `tfsdk:"status"`
 	StatusMessage   types.String `tfsdk:"status_message"`
