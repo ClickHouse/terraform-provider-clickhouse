@@ -171,7 +171,7 @@ provider "clickhouse" { # self-hosted ClickStack
 terraform {
   required_providers {
     clickhouse = {
-      version = "3.50.0"
+      version = "3.50.1"
       source  = "ClickHouse/clickhouse"
     }
   }
