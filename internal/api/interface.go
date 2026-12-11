@@ -82,6 +82,11 @@ type Client interface {
 	CreateSavedQuery(ctx context.Context, serviceID string, query SavedQueryRequest) (*SavedQuery, error)
 	UpdateSavedQuery(ctx context.Context, serviceID, queryID string, query SavedQueryRequest) (*SavedQuery, error)
 	DeleteSavedQuery(ctx context.Context, serviceID, queryID string) error
+	ListDashboards(ctx context.Context, serviceID string) ([]DashboardListItem, error)
+	GetDashboard(ctx context.Context, serviceID, dashboardID string) (*Dashboard, error)
+	CreateDashboard(ctx context.Context, serviceID string, dashboard DashboardRequest) (*Dashboard, error)
+	UpdateDashboard(ctx context.Context, serviceID, dashboardID string, dashboard DashboardRequest) (*Dashboard, error)
+	DeleteDashboard(ctx context.Context, serviceID, dashboardID string) error
 
 	GetClickPipe(ctx context.Context, serviceId string, clickPipeId string) (*ClickPipe, error)
 	GetClickPipesServiceContext(ctx context.Context, serviceId string) (*ClickPipesServiceContext, error)
