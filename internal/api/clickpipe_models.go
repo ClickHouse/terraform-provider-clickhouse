@@ -196,8 +196,8 @@ type ClickPipeKinesisSource struct {
 
 type ClickPipePubSubSource struct {
 	// format, projectId, topic and seekType are required on POST. They are immutable,
-	// like seekTimestamp, filter and enableOrdering, so PATCH must omit them: the API
-	// rejects them even when unchanged.
+	// like seekTimestamp, filter, enableOrdering and exactlyOnce, so PATCH must omit
+	// them: the API rejects them even when unchanged.
 	Format         string `json:"format,omitempty"`
 	ProjectID      string `json:"projectId,omitempty"`
 	Topic          string `json:"topic,omitempty"`
@@ -209,6 +209,7 @@ type ClickPipePubSubSource struct {
 	Filter         *string `json:"filter,omitempty"`
 	EnableOrdering *bool   `json:"enableOrdering,omitempty"`
 	AckDeadline    *int64  `json:"ackDeadline,omitempty"`
+	ExactlyOnce    *bool   `json:"exactlyOnce,omitempty"`
 
 	// Write-only; never returned by GET. Required on POST, optional on PATCH.
 	ServiceAccountKey *ClickPipeServiceAccount `json:"serviceAccountKey,omitempty"`

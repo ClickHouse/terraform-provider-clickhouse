@@ -475,6 +475,46 @@ func (v pubsubSeekValidator) ValidateResource(ctx context.Context, req resource.
 	}
 }
 
+// pubsubExactlyOnceValidator rejects exactly_once together with enable_ordering at plan time, as the API does.
+type pubsubExactlyOnceValidator struct{}
+
+func (v pubsubExactlyOnceValidator) Description(_ context.Context) string {
+	return "Validates that source.pubsub.exactly_once is not combined with enable_ordering."
+}
+
+func (v pubsubExactlyOnceValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v pubsubExactlyOnceValidator) ValidateResource(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var data models.ClickPipeResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() || data.Source.IsNull() || data.Source.IsUnknown() {
+		return
+	}
+
+	var sourceModel models.ClickPipeSourceModel
+	resp.Diagnostics.Append(data.Source.As(ctx, &sourceModel, basetypes.ObjectAsOptions{})...)
+	if resp.Diagnostics.HasError() || sourceModel.PubSub.IsNull() || sourceModel.PubSub.IsUnknown() {
+		return
+	}
+
+	var pubsubModel models.ClickPipePubSubSourceModel
+	resp.Diagnostics.Append(sourceModel.PubSub.As(ctx, &pubsubModel, basetypes.ObjectAsOptions{})...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// A null or unknown value reads as false; an unknown one is validated again once it is known.
+	if pubsubModel.ExactlyOnce.ValueBool() && pubsubModel.EnableOrdering.ValueBool() {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("source").AtName("pubsub").AtName("exactly_once"),
+			"Invalid Pub/Sub exactly-once configuration",
+			"exactly_once = true cannot be combined with enable_ordering = true.",
+		)
+	}
+}
+
 // cdcClickPipeScalingValidator prevents a partial create where the ClickPipe
 // POST succeeds but the follow-up scaling PATCH is rejected by the API.
 type cdcClickPipeScalingValidator struct{}
@@ -785,6 +825,7 @@ func (c *ClickPipeResource) ConfigValidators(_ context.Context) []resource.Confi
 		kafkaSchemaRegistryValidator{},
 		kinesisProtobufSchemaValidator{},
 		pubsubSeekValidator{},
+		pubsubExactlyOnceValidator{},
 		cdcClickPipeScalingValidator{},
 		bigQueryCDCValidator{},
 		mongoDBStructuredIngestionValidator{},
