@@ -93,9 +93,9 @@ func (r *roleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			teamAttr: schema.StringAttribute{
 				Optional: true,
 				Description: "Team ID to manage this role under, sent as the `x-hdx-team` header. " +
-					"Defaults to the API key's team. Changing this forces the role to be replaced.",
+					"Defaults to the API key's team. Changing this forces the role to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.",
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					teamRequiresReplace(),
 				},
 			},
 			nameAttr: schema.StringAttribute{

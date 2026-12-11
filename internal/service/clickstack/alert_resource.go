@@ -242,8 +242,8 @@ func (r *alertResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			teamAttr: schema.StringAttribute{
 				Optional: true,
 				Description: "Team ID to manage this alert under (`x-hdx-team`). " +
-					"Changing this forces the alert to be replaced.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+					"Changing this forces the alert to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.",
+				PlanModifiers: []planmodifier.String{teamRequiresReplace()},
 			},
 			sourceAttr: schema.StringAttribute{
 				Optional: true,

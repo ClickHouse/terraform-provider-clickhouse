@@ -88,8 +88,8 @@ func (r *dashboardResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			teamAttr: schema.StringAttribute{
 				Optional:      true,
-				Description:   "Team ID to manage this dashboard under (`x-hdx-team`). Changing this forces replacement.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Team ID to manage this dashboard under (`x-hdx-team`). Changing this forces replacement. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.",
+				PlanModifiers: []planmodifier.String{teamRequiresReplace()},
 			},
 			dashboardJSONAttr: schema.StringAttribute{
 				Required:    true,
