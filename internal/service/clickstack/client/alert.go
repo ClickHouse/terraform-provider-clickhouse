@@ -55,8 +55,9 @@ type AlertChannel struct {
 //
 // The PUT is a partial $set (not a full replace), so omitting a write-schema key
 // does NOT uniformly clear it — behavior is per-field:
-//   - name, message, note, numConsecutiveWindows: the server coerces an omitted
-//     value to null, so `omitempty` here correctly clears the field on removal.
+//   - name, message, note, numConsecutiveWindows, renotifyIntervalMinutes: the
+//     server coerces an omitted value to null, so `omitempty` here correctly
+//     clears the field on removal.
 //   - scheduleStartAt: always sent (no omitempty) — nil -> null clears it, and
 //     the server then forces scheduleOffsetMinutes to 0. Because it is always
 //     sent, omitting scheduleOffsetMinutes clears it (server sets 0) rather than
@@ -98,14 +99,15 @@ type Alert struct {
 	// sources, hence omitempty. A single-alert response returns it, except
 	// when the stored config uses fields the external dialect cannot express;
 	// the list endpoint never returns it.
-	ChartConfig           json.RawMessage `json:"chartConfig,omitempty"`
-	GroupBy               *string         `json:"groupBy,omitempty"`
-	Name                  *string         `json:"name,omitempty"`
-	Message               *string         `json:"message,omitempty"`
-	Note                  *string         `json:"note,omitempty"`
-	Tags                  *[]string       `json:"tags,omitempty"`
-	NumConsecutiveWindows *int            `json:"numConsecutiveWindows,omitempty"`
-	ScheduleOffsetMinutes *int            `json:"scheduleOffsetMinutes,omitempty"`
+	ChartConfig             json.RawMessage `json:"chartConfig,omitempty"`
+	GroupBy                 *string         `json:"groupBy,omitempty"`
+	Name                    *string         `json:"name,omitempty"`
+	Message                 *string         `json:"message,omitempty"`
+	Note                    *string         `json:"note,omitempty"`
+	Tags                    *[]string       `json:"tags,omitempty"`
+	NumConsecutiveWindows   *int            `json:"numConsecutiveWindows,omitempty"`
+	RenotifyIntervalMinutes *int            `json:"renotifyIntervalMinutes,omitempty"`
+	ScheduleOffsetMinutes   *int            `json:"scheduleOffsetMinutes,omitempty"`
 	// ScheduleStartAt is always serialized (no omitempty): a nil pointer sends
 	// JSON null, which the API treats as "clear" (and then forces the offset to
 	// 0). Omitting it would instead preserve the previous value. The provider
