@@ -168,7 +168,7 @@ Required:
 Optional:
 
 - `column_ids` (List of String) Column IDs to sum for SummingMergeTree engine. Required when engine type is `SummingMergeTree`.
-- `version_column_id` (String) Column ID to use as version for ReplacingMergeTree engine. Required when engine type is `ReplacingMergeTree` and the pipe is being created.
+- `version_column_id` (String) Optional column ID to use as version for ReplacingMergeTree engine. When omitted, the most recently inserted row is retained during merges. Required when the Kafka source uses `tombstone_mode = "soft_delete"`.
 
 
 
