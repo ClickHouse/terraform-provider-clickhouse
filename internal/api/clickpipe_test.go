@@ -422,3 +422,57 @@ func TestUpdateClickPipeSettings_PreservesKafkaReadCommittedBoolean(t *testing.T
 		})
 	}
 }
+
+// ----- no 5xx retries for non-idempotent ClickPipe requests ----------------
+
+// A 5xx does not mean the request was not applied, so create and update must
+// not replay it: a replayed create can create a second pipe, and a replayed
+// edit can add, remove or resync table mappings again.
+func TestClickPipeCreateAndUpdate_DoNotRetryServerErrors(t *testing.T) {
+	tests := []struct {
+		name   string
+		method string
+		call   func(*ClientImpl) error
+	}{
+		{
+			name:   "create",
+			method: http.MethodPost,
+			call: func(c *ClientImpl) error {
+				_, err := c.CreateClickPipe(context.Background(), testServiceID, ClickPipe{Name: "my-pipe"})
+				return err
+			},
+		},
+		{
+			name:   "update",
+			method: http.MethodPatch,
+			call: func(c *ClientImpl) error {
+				_, err := c.UpdateClickPipe(context.Background(), testServiceID, "pipe-1", ClickPipeUpdate{})
+				return err
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var calls int
+			client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != tt.method || !strings.HasPrefix(r.URL.Path, testClickPipesPath) {
+					t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+					w.WriteHeader(http.StatusNotFound)
+					return
+				}
+				calls++
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte(`{"error":"Internal error","status":500}`))
+			})
+
+			err := tt.call(client)
+			if err == nil || !strings.HasPrefix(err.Error(), "status: 500") {
+				t.Fatalf("err = %v; want the 500 error", err)
+			}
+			if calls != 1 {
+				t.Errorf("calls = %d; want 1 (no retry on 5xx)", calls)
+			}
+		})
+	}
+}

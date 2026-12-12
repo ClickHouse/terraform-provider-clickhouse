@@ -476,7 +476,17 @@ const serviceWakeMaxWaitSeconds = 10 * 60
 // losing that race is not an error.
 // https://github.com/ClickHouse/terraform-provider-clickhouse/issues/376
 func (c *ClientImpl) doClickPipeRequest(ctx context.Context, serviceId string, req *http.Request) ([]byte, error) {
-	body, err := c.doRequest(ctx, req)
+	return c.doClickPipeRequestWithStatus(ctx, serviceId, req, true)
+}
+
+// doClickPipeRequestWithStatus is doClickPipeRequest with control over 5xx
+// and transport failure retries. Pass false for requests that are not
+// idempotent: the API has no idempotency key, and a 5xx does not mean the
+// request was not applied, so a replayed create can create a second pipe and
+// a replayed edit can add, remove or resync table mappings twice. A 424 for
+// an idle service is still retried once, as the API rejected the request.
+func (c *ClientImpl) doClickPipeRequestWithStatus(ctx context.Context, serviceId string, req *http.Request, retryOnFailure bool) ([]byte, error) {
+	body, err := c.doRequestWithStatus(ctx, req, retryOnFailure)
 	serviceIdle := IsServiceIdle(err)
 	if !serviceIdle && !IsServiceAwaking(err) {
 		return body, err
@@ -500,7 +510,7 @@ func (c *ClientImpl) doClickPipeRequest(ctx context.Context, serviceId string, r
 		return nil, fmt.Errorf("service %s is idle and did not reach the running state after waking it up: %w", serviceId, waitErr)
 	}
 
-	return c.doRequest(ctx, req)
+	return c.doRequestWithStatus(ctx, req, retryOnFailure)
 }
 
 func (c *ClientImpl) GetClickPipe(ctx context.Context, serviceId string, clickPipeId string) (*ClickPipe, error) {
@@ -582,7 +592,7 @@ func (c *ClientImpl) CreateClickPipe(ctx context.Context, serviceId string, clic
 		return nil, err
 	}
 
-	body, err := c.doClickPipeRequest(ctx, serviceId, req)
+	body, err := c.doClickPipeRequestWithStatus(ctx, serviceId, req, false)
 	if err != nil {
 		return nil, err
 	}
@@ -606,7 +616,7 @@ func (c *ClientImpl) UpdateClickPipe(ctx context.Context, serviceId string, clic
 		return nil, err
 	}
 
-	body, err := c.doClickPipeRequest(ctx, serviceId, req)
+	body, err := c.doClickPipeRequestWithStatus(ctx, serviceId, req, false)
 	if err != nil {
 		return nil, err
 	}
