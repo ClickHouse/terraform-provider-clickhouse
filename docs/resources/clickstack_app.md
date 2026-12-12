@@ -47,7 +47,7 @@ resource "clickhouse_clickstack_app" "checkout_errors" {
 
 - `is_shared` (Boolean) Whether the whole team can see and edit the app. Defaults to `true`. When `false`, only the app's creator — the user the API key belongs to — can see it. Only the creator can change this, so a plan that flips it with a different API key fails. On ClickHouse Cloud an API key is not a user anyone signs in as, so a private app is visible to no one in the UI.
 - `purpose` (String) What the app is for, who it helps, and how to use it, up to 2000 characters. Shown on the app's About page and used as context when the app is edited in the app builder. Defaults to empty.
-- `team` (String) Team ID to manage this app under (`x-hdx-team`). Self-hosted only. Changing this forces the app to be replaced.
+- `team` (String) Team ID to manage this app under (`x-hdx-team`). Self-hosted only. Changing this forces the app to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.
 
 ### Read-Only
 

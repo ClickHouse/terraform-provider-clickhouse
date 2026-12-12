@@ -193,8 +193,8 @@ func (r *sourceResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Optional: true,
 				Description: "Team ID to manage this source under, sent as the `x-hdx-team` header. " +
 					"Defaults to the API key's team. Only honored by multi-team (EE) deployments. " +
-					"Changing this forces the source to be replaced.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+					"Changing this forces the source to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.",
+				PlanModifiers: []planmodifier.String{teamRequiresReplace()},
 			},
 			nameAttr: schema.StringAttribute{
 				Required:    true,

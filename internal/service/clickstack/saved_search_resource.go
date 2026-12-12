@@ -79,8 +79,8 @@ func (r *savedSearchResource) Schema(_ context.Context, _ resource.SchemaRequest
 			teamAttr: schema.StringAttribute{
 				Optional: true,
 				Description: "Team ID to manage this saved search under (`x-hdx-team`). " +
-					"Changing this forces the saved search to be replaced.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+					"Changing this forces the saved search to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.",
+				PlanModifiers: []planmodifier.String{teamRequiresReplace()},
 			},
 			nameAttr: schema.StringAttribute{
 				Required:    true,
