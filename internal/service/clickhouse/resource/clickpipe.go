@@ -74,6 +74,8 @@ const (
 )
 
 const (
+	deleteOnMergeDeprecationMessage = "delete_on_merge is ignored: ClickPipes always enables it for Postgres, MySQL and MongoDB pipes. Remove it from your configuration."
+
 	clickPipeStateChangeMaxWait               = time.Second * 60 * 2
 	clickPipesGCPWorkloadIdentityReadyTimeout = 30 * time.Second
 
@@ -1247,13 +1249,11 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"delete_on_merge": schema.BoolAttribute{
-										Description: "Enable hard delete behavior in ReplacingMergeTree for PostgreSQL DELETE operations.",
-										Optional:    true,
-										Computed:    true,
-										Default:     booldefault.StaticBool(false),
-										PlanModifiers: []planmodifier.Bool{
-											boolplanmodifier.RequiresReplace(),
-										},
+										Description:        "Deprecated and ignored. ClickPipes always uses `_peerdb_is_deleted` as the ReplacingMergeTree `is_deleted` column, so `FINAL` queries skip rows deleted in the source.",
+										DeprecationMessage: deleteOnMergeDeprecationMessage,
+										Optional:           true,
+										Computed:           true,
+										Default:            booldefault.StaticBool(false),
 									},
 								},
 							},
@@ -1576,13 +1576,11 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"delete_on_merge": schema.BoolAttribute{
-										Description: "Enable hard delete behavior in ReplacingMergeTree for MySQL DELETE operations.",
-										Optional:    true,
-										Computed:    true,
-										Default:     booldefault.StaticBool(false),
-										PlanModifiers: []planmodifier.Bool{
-											boolplanmodifier.RequiresReplace(),
-										},
+										Description:        "Deprecated and ignored. ClickPipes always uses `_peerdb_is_deleted` as the ReplacingMergeTree `is_deleted` column, so `FINAL` queries skip rows deleted in the source.",
+										DeprecationMessage: deleteOnMergeDeprecationMessage,
+										Optional:           true,
+										Computed:           true,
+										Default:            booldefault.StaticBool(false),
 									},
 								},
 							},
@@ -2054,13 +2052,11 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"delete_on_merge": schema.BoolAttribute{
-										Description: "Enable hard delete behavior in ReplacingMergeTree for MongoDB DELETE operations.",
-										Optional:    true,
-										Computed:    true,
-										Default:     booldefault.StaticBool(false),
-										PlanModifiers: []planmodifier.Bool{
-											boolplanmodifier.RequiresReplace(),
-										},
+										Description:        "Deprecated and ignored. ClickPipes always uses `_peerdb_is_deleted` as the ReplacingMergeTree `is_deleted` column, so `FINAL` queries skip rows deleted in the source.",
+										DeprecationMessage: deleteOnMergeDeprecationMessage,
+										Optional:           true,
+										Computed:           true,
+										Default:            booldefault.StaticBool(false),
 									},
 									"use_json_native_format": schema.BoolAttribute{
 										Description: "Store JSON values in native ClickHouse JSON format. When disabled, JSON data is stored as String.",
@@ -4120,10 +4116,6 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 			val := settingsModel.EnableFailoverSlots.ValueBool()
 			settings.EnableFailoverSlots = &val
 		}
-		if !settingsModel.DeleteOnMerge.IsNull() {
-			val := settingsModel.DeleteOnMerge.ValueBool()
-			settings.DeleteOnMerge = &val
-		}
 
 		// Extract table mappings (skip for updates as they're handled separately via TableMappingsToAdd/Remove)
 		var tableMappings []api.ClickPipePostgresTableMapping
@@ -4335,10 +4327,6 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 			val := int(settingsModel.SnapshotNumberOfParallelTables.ValueInt64())
 			settings.SnapshotNumberOfParallelTables = &val
 		}
-		if !settingsModel.DeleteOnMerge.IsNull() {
-			val := settingsModel.DeleteOnMerge.ValueBool()
-			settings.DeleteOnMerge = &val
-		}
 
 		// Extract table mappings (skip for updates as they're handled separately via TableMappingsToAdd/Remove)
 		var tableMappings []api.ClickPipeMySQLTableMapping
@@ -4455,10 +4443,6 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 		if !settingsModel.SnapshotNumberOfParallelTables.IsNull() && !settingsModel.SnapshotNumberOfParallelTables.IsUnknown() {
 			v := int(settingsModel.SnapshotNumberOfParallelTables.ValueInt64())
 			settings.SnapshotNumberOfParallelTables = &v
-		}
-		if !settingsModel.DeleteOnMerge.IsNull() && !settingsModel.DeleteOnMerge.IsUnknown() {
-			v := settingsModel.DeleteOnMerge.ValueBool()
-			settings.DeleteOnMerge = &v
 		}
 		if !settingsModel.UseJsonNativeFormat.IsNull() && !settingsModel.UseJsonNativeFormat.IsUnknown() {
 			v := settingsModel.UseJsonNativeFormat.ValueBool()
@@ -5192,14 +5176,8 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			settingsModel.EnableFailoverSlots = types.BoolNull()
 		}
 
-		// DeleteOnMerge: preserve state/plan value when API doesn't return this field
-		if clickPipe.Source.Postgres.Settings.DeleteOnMerge != nil {
-			settingsModel.DeleteOnMerge = types.BoolValue(*clickPipe.Source.Postgres.Settings.DeleteOnMerge)
-		} else if !stateSettingsModel.DeleteOnMerge.IsNull() {
-			settingsModel.DeleteOnMerge = stateSettingsModel.DeleteOnMerge
-		} else {
-			settingsModel.DeleteOnMerge = types.BoolNull()
-		}
+		// The API no longer returns delete_on_merge, so keep the configured value.
+		settingsModel.DeleteOnMerge = stateSettingsModel.DeleteOnMerge
 
 		// Table mappings - convert API response to Set (order doesn't matter)
 		// Get state mappings for preserving null values on optional fields
@@ -5458,14 +5436,8 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			settingsModel.SnapshotNumberOfParallelTables = types.Int64Null()
 		}
 
-		// DeleteOnMerge: preserve state/plan value when API doesn't return this field
-		if clickPipe.Source.MySQL.Settings.DeleteOnMerge != nil {
-			settingsModel.DeleteOnMerge = types.BoolValue(*clickPipe.Source.MySQL.Settings.DeleteOnMerge)
-		} else if !stateSettingsModel.DeleteOnMerge.IsNull() {
-			settingsModel.DeleteOnMerge = stateSettingsModel.DeleteOnMerge
-		} else {
-			settingsModel.DeleteOnMerge = types.BoolNull()
-		}
+		// The API no longer returns delete_on_merge, so keep the configured value.
+		settingsModel.DeleteOnMerge = stateSettingsModel.DeleteOnMerge
 
 		// Table mappings - convert API response to Set (order doesn't matter)
 		type tableMappingKey struct {
@@ -5699,11 +5671,8 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			settingsModel.SnapshotNumberOfParallelTables = stateSettingsModel.SnapshotNumberOfParallelTables
 		}
 
-		if clickPipe.Source.MongoDB.Settings.DeleteOnMerge != nil {
-			settingsModel.DeleteOnMerge = types.BoolValue(*clickPipe.Source.MongoDB.Settings.DeleteOnMerge)
-		} else {
-			settingsModel.DeleteOnMerge = stateSettingsModel.DeleteOnMerge
-		}
+		// The API no longer returns delete_on_merge, so keep the configured value.
+		settingsModel.DeleteOnMerge = stateSettingsModel.DeleteOnMerge
 
 		if clickPipe.Source.MongoDB.Settings.UseJsonNativeFormat != nil {
 			settingsModel.UseJsonNativeFormat = types.BoolValue(*clickPipe.Source.MongoDB.Settings.UseJsonNativeFormat)

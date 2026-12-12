@@ -1933,7 +1933,6 @@ func TestClickPipeResource_syncClickPipeState_MongoDB(t *testing.T) {
 							InitialLoadParallelism:         intPtr(4),
 							SnapshotNumRowsPerPartition:    intPtr(100000),
 							SnapshotNumberOfParallelTables: intPtr(2),
-							DeleteOnMerge:                  boolPtr(true),
 							UseJsonNativeFormat:            boolPtr(true),
 						},
 						Mappings: []api.ClickPipeMongoDBTableMapping{
