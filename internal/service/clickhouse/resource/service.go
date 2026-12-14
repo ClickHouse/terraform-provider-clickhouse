@@ -764,9 +764,7 @@ func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 			(plan.Password != state.Password ||
 				plan.PasswordHash != state.PasswordHash ||
 				plan.DoubleSha1PasswordHash != state.DoubleSha1PasswordHash ||
-				plan.PasswordWOVersion != state.PasswordWOVersion ||
-				!plan.PasswordHash.IsNull() ||
-				!plan.DoubleSha1PasswordHash.IsNull()) {
+				plan.PasswordWOVersion != state.PasswordWOVersion) {
 			// Mutate the local model as well as the response: the blocks below
 			// write the whole struct back with resp.Plan.Set(ctx, plan), which
 			// would otherwise restore the value this just cleared.
@@ -2365,7 +2363,8 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 			return
 		}
 		passwordChanged = true
-	} else if !plan.PasswordHash.IsNull() || !plan.DoubleSha1PasswordHash.IsNull() {
+	} else if (!plan.PasswordHash.IsNull() || !plan.DoubleSha1PasswordHash.IsNull()) &&
+		(plan.PasswordHash != state.PasswordHash || plan.DoubleSha1PasswordHash != state.DoubleSha1PasswordHash) {
 		passwordUpdate := api.ServicePasswordUpdate{}
 
 		if !plan.PasswordHash.IsNull() { // change in password hash
