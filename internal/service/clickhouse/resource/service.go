@@ -816,7 +816,7 @@ func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 
 		// There is no API to rename a warehouse, and replacing the service would destroy a primary service's
 		// data, so a changed name is an error rather than RequiresReplace. A null config keeps the computed name.
-		if !config.WarehouseName.IsNull() && !config.WarehouseName.IsUnknown() && !config.WarehouseName.Equal(state.WarehouseName) {
+		if !config.DataWarehouseName.IsNull() && !config.DataWarehouseName.IsUnknown() && !config.DataWarehouseName.Equal(state.DataWarehouseName) {
 			resp.Diagnostics.AddAttributeError(
 				path.Root("warehouse_name"),
 				"Invalid Update",
@@ -1685,9 +1685,9 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	if !plan.DataWarehouseID.IsUnknown() && !plan.DataWarehouseID.IsNull() {
 		service.DataWarehouseId = plan.DataWarehouseID.ValueStringPointer()
 		service.ReadOnly = plan.ReadOnly.ValueBool()
-	} else if !plan.WarehouseName.IsUnknown() && !plan.WarehouseName.IsNull() {
+	} else if !plan.DataWarehouseName.IsUnknown() && !plan.DataWarehouseName.IsNull() {
 		// A primary service creates its warehouse; the API rejects a name sent alongside a warehouse ID.
-		service.DataWarehouseName = plan.WarehouseName.ValueStringPointer()
+		service.DataWarehouseName = plan.DataWarehouseName.ValueStringPointer()
 	}
 
 	if service.Tier == api.TierProduction || service.Tier == api.TierPPv2 {
@@ -2873,7 +2873,7 @@ func (r *ServiceResource) UpgradeState(ctx context.Context) map[int64]resource.S
 					BYOCID:                 priorStateData.BYOCID,
 					BackupID:               types.StringNull(),
 					DataWarehouseID:        priorStateData.DataWarehouseID,
-					WarehouseName:          types.StringNull(),
+					DataWarehouseName:      types.StringNull(),
 					IsPrimary:              priorStateData.IsPrimary,
 					ReadOnly:               priorStateData.ReadOnly,
 					Name:                   priorStateData.Name,
@@ -2952,17 +2952,17 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 		switch {
 		case api.IsNotFound(err):
 			// Keep the name already in state; after a create the prior value is unknown, which state can't hold.
-			if state.WarehouseName.IsUnknown() {
-				state.WarehouseName = types.StringNull()
+			if state.DataWarehouseName.IsUnknown() {
+				state.DataWarehouseName = types.StringNull()
 			}
 		case err != nil:
 			return fmt.Errorf("get warehouse %s: %w", *service.DataWarehouseId, err)
 		default:
-			state.WarehouseName = types.StringValue(warehouse.Name)
+			state.DataWarehouseName = types.StringValue(warehouse.Name)
 		}
 	} else {
 		state.DataWarehouseID = types.StringNull()
-		state.WarehouseName = types.StringNull()
+		state.DataWarehouseName = types.StringNull()
 	}
 	state.IsPrimary = types.BoolValue(*service.IsPrimary)
 	state.ReadOnly = types.BoolValue(service.ReadOnly)

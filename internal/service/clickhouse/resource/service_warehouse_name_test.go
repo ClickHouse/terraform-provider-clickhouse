@@ -54,7 +54,7 @@ func TestServiceResource_Create_warehouseName(t *testing.T) {
 				GetWarehouseMock.Expect(minimock.AnyContext, "wh-1").Return(&api.Warehouse{Id: "wh-1", Name: "analytics"}, nil)
 
 			plan := test.NewUpdater(encodableInitialState()).Update(func(s *models.ServiceResourceModel) {
-				s.WarehouseName = tt.planned
+				s.DataWarehouseName = tt.planned
 				s.DataWarehouseID = tt.warehouseID
 				s.BackupConfiguration = types.ObjectNull(models.BackupConfiguration{}.ObjectType().AttrTypes)
 				s.GeneratedPassword = types.StringUnknown()
@@ -78,8 +78,8 @@ func TestServiceResource_Create_warehouseName(t *testing.T) {
 			if d := resp.State.Get(ctx, &out); d.HasError() {
 				t.Fatalf("decoding post-apply state: %v", d.Errors())
 			}
-			if want := types.StringValue("analytics"); !out.WarehouseName.Equal(want) {
-				t.Errorf("warehouse_name in state = %v; want %v", out.WarehouseName, want)
+			if want := types.StringValue("analytics"); !out.DataWarehouseName.Equal(want) {
+				t.Errorf("warehouse_name in state = %v; want %v", out.DataWarehouseName, want)
 			}
 		})
 	}
@@ -97,7 +97,7 @@ func TestServiceResource_warehouseNameValidators(t *testing.T) {
 	run := func(t *testing.T, name, warehouseID types.String) diag.Diagnostics {
 		t.Helper()
 		cfg := test.NewUpdater(encodableInitialState()).Update(func(s *models.ServiceResourceModel) {
-			s.WarehouseName = name
+			s.DataWarehouseName = name
 			s.DataWarehouseID = warehouseID
 		}).Get()
 		cfgVal := tfsdk.Plan{Schema: sch}
@@ -172,7 +172,7 @@ func TestServiceResource_Read_warehouseName(t *testing.T) {
 			prior := test.NewUpdater(encodableInitialState()).Update(func(s *models.ServiceResourceModel) {
 				s.ID = types.StringValue("svc-1")
 				s.DataWarehouseID = types.StringValue("wh-1")
-				s.WarehouseName = tt.prior
+				s.DataWarehouseName = tt.prior
 			}).Get()
 			stateVal := tfsdk.State{Schema: sch}
 			if d := stateVal.Set(ctx, &prior); d.HasError() {
@@ -191,8 +191,8 @@ func TestServiceResource_Read_warehouseName(t *testing.T) {
 			if d := resp.State.Get(ctx, &out); d.HasError() {
 				t.Fatalf("decoding state: %v", d.Errors())
 			}
-			if !out.WarehouseName.Equal(tt.want) {
-				t.Errorf("warehouse_name = %v; want %v", out.WarehouseName, tt.want)
+			if !out.DataWarehouseName.Equal(tt.want) {
+				t.Errorf("warehouse_name = %v; want %v", out.DataWarehouseName, tt.want)
 			}
 		})
 	}
@@ -209,12 +209,12 @@ func TestServiceResource_syncServiceState_warehouseNotFoundSettlesUnknown(t *tes
 		GetWarehouseMock.Return(nil, errors.New("status: 404, body: not found"))}
 
 	current := getInitialState()
-	current.WarehouseName = types.StringUnknown()
+	current.DataWarehouseName = types.StringUnknown()
 	if err := r.syncServiceState(ctx, &current, false); err != nil {
 		t.Fatalf("syncServiceState: %v", err)
 	}
-	if !current.WarehouseName.IsNull() {
-		t.Errorf("warehouse_name = %v; want null", current.WarehouseName)
+	if !current.DataWarehouseName.IsNull() {
+		t.Errorf("warehouse_name = %v; want null", current.DataWarehouseName)
 	}
 }
 
@@ -227,16 +227,16 @@ func TestServiceResource_ModifyPlan_warehouseName(t *testing.T) {
 		t.Helper()
 		state := test.NewUpdater(encodableInitialState()).Update(func(s *models.ServiceResourceModel) {
 			s.DataWarehouseID = types.StringValue("wh-1")
-			s.WarehouseName = types.StringValue("analytics")
+			s.DataWarehouseName = types.StringValue("analytics")
 		}).Get()
 		config := test.NewUpdater(state).Update(func(s *models.ServiceResourceModel) {
 			s.DataWarehouseID = types.StringNull()
-			s.WarehouseName = configName
+			s.DataWarehouseName = configName
 		}).Get()
 		// UseStateForUnknown keeps the prior name in the plan when the config leaves it out.
 		plan := state
 		if !configName.IsNull() {
-			plan.WarehouseName = configName
+			plan.DataWarehouseName = configName
 		}
 
 		stateVal := tfsdk.State{Schema: sch}

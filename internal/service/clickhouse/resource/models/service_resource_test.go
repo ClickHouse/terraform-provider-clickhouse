@@ -56,7 +56,7 @@ func TestServiceResource_Equals(t *testing.T) {
 			name: "Warehouse name changed",
 			a:    base,
 			b: test.NewUpdater(base).Update(func(src *ServiceResourceModel) {
-				src.WarehouseName = types.StringValue("changed")
+				src.DataWarehouseName = types.StringValue("changed")
 			}).Get(),
 			want: false,
 		},
