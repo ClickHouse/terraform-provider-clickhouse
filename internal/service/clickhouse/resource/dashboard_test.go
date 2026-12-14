@@ -29,7 +29,7 @@ const (
 	dashboardID        = "44444444-4444-4444-4444-444444444444"
 
 	dashboardAuthoredConfig  = `{"settings":{"rowLimit":100}}`
-	dashboardCanonicalServer = `{"dashboardFilters":{"config":{}},"dashboardObjectPositions":{},"dashboardObjects":{},"settings":{"rowLimit":100}}`
+	dashboardCanonicalServer = `{"filters":{},"panels":[],"settings":{"rowLimit":100}}`
 )
 
 type fakeDashboardPrivate struct {
@@ -397,11 +397,11 @@ func TestApplyDashboardPrivateStateLifecycle(t *testing.T) {
 
 	// Out-of-band server edit updates config_json so Terraform detects drift.
 	drifted := dashboardResponse()
-	drifted.Config = json.RawMessage(`{"settings":{"rowLimit":250},"dashboardObjects":{},"dashboardObjectPositions":{},"dashboardFilters":{"config":{}}}`)
+	drifted.Config = json.RawMessage(`{"settings":{"rowLimit":250},"panels":[],"filters":{}}`)
 	if diags := applyDashboardReadResult(ctx, drifted, private, private, &model); diags.HasError() {
 		t.Fatalf("read drifted diagnostics: %v", diags)
 	}
-	wantDrifted := `{"dashboardFilters":{"config":{}},"dashboardObjectPositions":{},"dashboardObjects":{},"settings":{"rowLimit":250}}`
+	wantDrifted := `{"filters":{},"panels":[],"settings":{"rowLimit":250}}`
 	if model.ConfigJSON.ValueString() != wantDrifted {
 		t.Errorf("drifted read config_json = %q; want %q", model.ConfigJSON.ValueString(), wantDrifted)
 	}
@@ -544,10 +544,16 @@ func TestJSONEqualPlanModifier(t *testing.T) {
 		wantSuppressed bool
 	}{
 		{
-			name:           "reformatted and reordered keys are equal",
-			state:          types.StringValue(`{"a":1,"b":{"x":"a < b & c","y":2}}`),
-			config:         types.StringValue("{\n  \"b\": { \"y\": 2, \"x\": \"a < b & c\" },\n  \"a\": 1\n}"),
+			name:           "reformatted and reordered keys inside panels are equal",
+			state:          types.StringValue(`{"filters":{},"panels":[{"position":{"h":2,"w":12,"x":0,"y":0},"text":"a < b & c","type":"text"}],"settings":{"rowLimit":100}}`),
+			config:         types.StringValue("{\n  \"settings\": { \"rowLimit\": 100 },\n  \"panels\": [{ \"type\": \"text\", \"text\": \"a < b & c\", \"position\": { \"x\": 0, \"y\": 0, \"w\": 12, \"h\": 2 } }],\n  \"filters\": {}\n}"),
 			wantSuppressed: true,
+		},
+		{
+			name:           "reordered panels array elements are not suppressed",
+			state:          types.StringValue(`{"panels":[{"position":{"h":2,"w":6,"x":0,"y":0},"text":"first","type":"text"},{"position":{"h":2,"w":6,"x":6,"y":0},"text":"second","type":"text"}]}`),
+			config:         types.StringValue(`{"panels":[{"position":{"h":2,"w":6,"x":6,"y":0},"text":"second","type":"text"},{"position":{"h":2,"w":6,"x":0,"y":0},"text":"first","type":"text"}]}`),
+			wantSuppressed: false,
 		},
 		{
 			name:           "different values are not suppressed",

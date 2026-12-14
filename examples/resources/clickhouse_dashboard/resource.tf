@@ -16,25 +16,15 @@ resource "clickhouse_dashboard" "example" {
   name       = "Service overview"
 
   config_json = jsonencode({
-    dashboardObjects = {
-      total_rows = {
-        id = "total_rows"
-        config = {
-          type      = "bigStat"
-          elementId = "total_rows"
-          queryId   = clickhouse_saved_query.total_rows.id
-          title     = "Total tables"
-        }
-      }
-    }
-    dashboardObjectPositions = {
-      total_rows = {
-        x = 0
-        y = 0
-        w = 6
-        h = 4
-      }
-    }
+    panels = [
+      {
+        type     = "bigStat"
+        position = { x = 0, y = 0, w = 6, h = 4 }
+        queryId  = clickhouse_saved_query.total_rows.id
+        title    = "Total tables"
+      },
+    ]
+    filters = {}
     settings = {
       rowLimit = 100
     }

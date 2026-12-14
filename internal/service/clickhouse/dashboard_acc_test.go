@@ -102,19 +102,13 @@ resource "clickhouse_dashboard" "test" {
   name       = %q
 
   config_json = jsonencode({
-    dashboardObjects = {
-      notes = {
-        id = "notes"
-        config = {
-          type      = "text"
-          elementId = "notes"
-          text      = "Created by Terraform"
-        }
-      }
-    }
-    dashboardObjectPositions = {
-      notes = { x = 0, y = 0, w = 12, h = 2 }
-    }
+    panels = [
+      {
+        type     = "text"
+        position = { x = 0, y = 0, w = 12, h = 2 }
+        text     = "Created by Terraform"
+      },
+    ]
   })
 }
 `, serviceID, queryName, database, serviceID, dashboardName)
@@ -134,27 +128,19 @@ resource "clickhouse_dashboard" "test" {
   name       = %q
 
   config_json = jsonencode({
-    dashboardObjects = {
-      answer = {
-        id = "answer"
-        config = {
-          type                = "bigStat"
-          elementId           = "answer"
-          queryId             = clickhouse_saved_query.test.id
-          title               = "Answer"
-          subtitle            = ""
-          parameters          = {}
-          queryRequestTimeout = { type = "constant", value = 300 }
-          format              = { enabled = false, type = "number" }
-        }
-      }
-    }
-    dashboardObjectPositions = {
-      answer = { x = 0, y = 0, w = 6, h = 4 }
-    }
-    dashboardFilters = {
-      config = {}
-    }
+    panels = [
+      {
+        type                = "bigStat"
+        position            = { x = 0, y = 0, w = 6, h = 4 }
+        queryId             = clickhouse_saved_query.test.id
+        title               = "Answer"
+        subtitle            = ""
+        parameters          = {}
+        queryRequestTimeout = { type = "constant", value = 300 }
+        format              = { enabled = false, type = "number" }
+      },
+    ]
+    filters = {}
     settings = {
       rowLimit = 100
     }

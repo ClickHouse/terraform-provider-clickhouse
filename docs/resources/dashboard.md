@@ -3,18 +3,21 @@
 page_title: "clickhouse_dashboard Resource - clickhouse"
 subcategory: "ClickHouse Cloud"
 description: |-
-  Use this resource to manage a SQL Console dashboard for a ClickHouse Cloud service. Service-owned dashboards appear read-only in the SQL Console UI.
+  Use this resource to manage a SQL Console dashboard for a ClickHouse Cloud service.
   ~> Note: This resource is in beta. Its behavior may change in future provider versions.
-  Reference clickhouse_saved_query resources by id inside config_json panel definitions. You can import an existing service-owned dashboard using service_id:dashboard_id.
+  Users with control-plane:service:manage can edit, delete, or share Terraform-managed dashboards in the SQL Console UI, which displays an overwrite warning banner. The next terraform apply overwrites manual UI edits. Users with only control-plane:service:view have view-only access.
+  Define panels, filters, and settings in config_json, and reference clickhouse_saved_query resources by id inside panel definitions. You can import an existing service-owned dashboard using service_id:dashboard_id.
 ---
 
 # clickhouse_dashboard (Resource)
 
-Use this resource to manage a SQL Console dashboard for a ClickHouse Cloud service. Service-owned dashboards appear read-only in the SQL Console UI.
+Use this resource to manage a SQL Console dashboard for a ClickHouse Cloud service.
 
 ~> **Note:** This resource is in beta. Its behavior may change in future provider versions.
 
-Reference `clickhouse_saved_query` resources by `id` inside `config_json` panel definitions. You can import an existing service-owned dashboard using `service_id:dashboard_id`.
+Users with `control-plane:service:manage` can edit, delete, or share Terraform-managed dashboards in the SQL Console UI, which displays an overwrite warning banner. The next `terraform apply` overwrites manual UI edits. Users with only `control-plane:service:view` have view-only access.
+
+Define panels, filters, and settings in `config_json`, and reference `clickhouse_saved_query` resources by `id` inside panel definitions. You can import an existing service-owned dashboard using `service_id:dashboard_id`.
 
 ## Example Usage
 
@@ -37,25 +40,15 @@ resource "clickhouse_dashboard" "example" {
   name       = "Service overview"
 
   config_json = jsonencode({
-    dashboardObjects = {
-      total_rows = {
-        id = "total_rows"
-        config = {
-          type      = "bigStat"
-          elementId = "total_rows"
-          queryId   = clickhouse_saved_query.total_rows.id
-          title     = "Total tables"
-        }
-      }
-    }
-    dashboardObjectPositions = {
-      total_rows = {
-        x = 0
-        y = 0
-        w = 6
-        h = 4
-      }
-    }
+    panels = [
+      {
+        type     = "bigStat"
+        position = { x = 0, y = 0, w = 6, h = 4 }
+        queryId  = clickhouse_saved_query.total_rows.id
+        title    = "Total tables"
+      },
+    ]
+    filters = {}
     settings = {
       rowLimit = 100
     }
@@ -68,7 +61,7 @@ resource "clickhouse_dashboard" "example" {
 
 ### Required
 
-- `config_json` (String) Dashboard configuration as a JSON object string. Use jsonencode(...) or file(...).
+- `config_json` (String) Dashboard configuration as a JSON object string with panels, filters, and settings. Use jsonencode(...) or file(...).
 - `name` (String) Name of the dashboard. Unique within the service.
 - `service_id` (String) ID of the ClickHouse Cloud service for the dashboard.
 

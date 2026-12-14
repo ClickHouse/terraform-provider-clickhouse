@@ -94,7 +94,7 @@ func (r *DashboardResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				},
 			},
 			"config_json": schema.StringAttribute{
-				Description: "Dashboard configuration as a JSON object string. Use jsonencode(...) or file(...).",
+				Description: "Dashboard configuration as a JSON object string with panels, filters, and settings. Use jsonencode(...) or file(...).",
 				Required:    true,
 				PlanModifiers: []planmodifier.String{
 					jsonEqualPlanModifier{},
