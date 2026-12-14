@@ -36,6 +36,7 @@ func buildPubSubPlan(
 		"filter":              filter,
 		"enable_ordering":     enableOrdering,
 		"ack_deadline":        ackDeadline,
+		"exactly_once":        types.BoolNull(),
 		"service_account_key": types.ObjectValueMust(models.ClickPipeServiceAccountModel{}.ObjectType().AttrTypes, keyAttrs),
 	}
 	sourceModel := models.ClickPipeSourceModel{
