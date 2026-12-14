@@ -15,7 +15,7 @@ func TestDashboardCRUD(t *testing.T) {
 	ctx := context.Background()
 	request := DashboardRequest{
 		Name:   "Service health",
-		Config: json.RawMessage(`{"dashboardObjects":{},"dashboardObjectPositions":{},"dashboardFilters":{"config":{}},"settings":{"rowLimit":100}}`),
+		Config: json.RawMessage(`{"panels":[{"id":"summary","type":"text","text":"Overview","position":{"x":0,"y":0,"w":12,"h":4}}],"filters":{"env":{"defaultValue":"prod","filterType":"string"}},"settings":{"rowLimit":100}}`),
 	}
 	want := Dashboard{DashboardRequest: request, ID: "dash-1"}
 	const basePath = "/organizations/" + testOrgID + "/services/service-1/dashboards"
