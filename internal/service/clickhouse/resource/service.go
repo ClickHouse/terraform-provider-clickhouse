@@ -122,6 +122,18 @@ func (r *ServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 					}...),
 				},
 			},
+			"warehouse_name": schema.StringAttribute{
+				Description: "Name of the warehouse created with this service when it is created as a primary service (i.e. when `warehouse_id` is not set). It must be unique in the organization (case-insensitive) and 1 to 50 characters long, using letters, digits and spaces. If not set, the warehouse is named after the service. Can't be combined with `warehouse_id`. On a secondary service, this shows the name of the warehouse the service joined. It can't be changed on an existing service: rename the warehouse in the ClickHouse Cloud console and update the config to match.",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+				Validators: []validator.String{
+					stringvalidator.ConflictsWith(path.MatchRoot("warehouse_id")),
+					stringvalidator.LengthBetween(1, 50),
+				},
+			},
 			"readonly": schema.BoolAttribute{
 				Description: "Indicates if this service should be read only. Only allowed for secondary services, those which share data with another service (i.e. when `warehouse_id` field is set).",
 				Optional:    true,
@@ -799,6 +811,16 @@ func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 				path.Root("backup_id"),
 				"Invalid Update",
 				"ClickHouse does not support changing Backup ID for a service",
+			)
+		}
+
+		// There is no API to rename a warehouse, and replacing the service would destroy a primary service's
+		// data, so a changed name is an error rather than RequiresReplace. A null config keeps the computed name.
+		if !config.WarehouseName.IsNull() && !config.WarehouseName.IsUnknown() && !config.WarehouseName.Equal(state.WarehouseName) {
+			resp.Diagnostics.AddAttributeError(
+				path.Root("warehouse_name"),
+				"Invalid Update",
+				"warehouse_name can't be changed on an existing service; rename the warehouse in the ClickHouse Cloud console and update the config to match",
 			)
 		}
 
@@ -1663,6 +1685,9 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	if !plan.DataWarehouseID.IsUnknown() && !plan.DataWarehouseID.IsNull() {
 		service.DataWarehouseId = plan.DataWarehouseID.ValueStringPointer()
 		service.ReadOnly = plan.ReadOnly.ValueBool()
+	} else if !plan.WarehouseName.IsUnknown() && !plan.WarehouseName.IsNull() {
+		// A primary service creates its warehouse; the API rejects a name sent alongside a warehouse ID.
+		service.DataWarehouseName = plan.WarehouseName.ValueStringPointer()
 	}
 
 	if service.Tier == api.TierProduction || service.Tier == api.TierPPv2 {
@@ -2848,6 +2873,7 @@ func (r *ServiceResource) UpgradeState(ctx context.Context) map[int64]resource.S
 					BYOCID:                 priorStateData.BYOCID,
 					BackupID:               types.StringNull(),
 					DataWarehouseID:        priorStateData.DataWarehouseID,
+					WarehouseName:          types.StringNull(),
 					IsPrimary:              priorStateData.IsPrimary,
 					ReadOnly:               priorStateData.ReadOnly,
 					Name:                   priorStateData.Name,
@@ -2922,8 +2948,21 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 	}
 	if service.DataWarehouseId != nil {
 		state.DataWarehouseID = types.StringValue(*service.DataWarehouseId)
+		warehouse, err := r.client.GetWarehouse(ctx, *service.DataWarehouseId)
+		switch {
+		case api.IsNotFound(err):
+			// Keep the name already in state; after a create the prior value is unknown, which state can't hold.
+			if state.WarehouseName.IsUnknown() {
+				state.WarehouseName = types.StringNull()
+			}
+		case err != nil:
+			return fmt.Errorf("get warehouse %s: %w", *service.DataWarehouseId, err)
+		default:
+			state.WarehouseName = types.StringValue(warehouse.Name)
+		}
 	} else {
 		state.DataWarehouseID = types.StringNull()
+		state.WarehouseName = types.StringNull()
 	}
 	state.IsPrimary = types.BoolValue(*service.IsPrimary)
 	state.ReadOnly = types.BoolValue(service.ReadOnly)

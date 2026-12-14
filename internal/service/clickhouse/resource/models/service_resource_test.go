@@ -53,6 +53,14 @@ func TestServiceResource_Equals(t *testing.T) {
 			want: false,
 		},
 		{
+			name: "Warehouse name changed",
+			a:    base,
+			b: test.NewUpdater(base).Update(func(src *ServiceResourceModel) {
+				src.WarehouseName = types.StringValue("changed")
+			}).Get(),
+			want: false,
+		},
+		{
 			name: "Readonly changed",
 			a:    base,
 			b: test.NewUpdater(base).Update(func(src *ServiceResourceModel) {

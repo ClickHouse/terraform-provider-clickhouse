@@ -251,6 +251,7 @@ type ServiceResourceModel struct {
 	ID                              types.String `tfsdk:"id"`
 	BYOCID                          types.String `tfsdk:"byoc_id"`
 	DataWarehouseID                 types.String `tfsdk:"warehouse_id"`
+	WarehouseName                   types.String `tfsdk:"warehouse_name"`
 	IsPrimary                       types.Bool   `tfsdk:"is_primary"`
 	ReadOnly                        types.Bool   `tfsdk:"readonly"`
 	Name                            types.String `tfsdk:"name"`
@@ -299,6 +300,7 @@ func (m *ServiceResourceModel) Equals(b ServiceResourceModel) bool {
 		!m.BYOCID.Equal(b.BYOCID) ||
 		!m.BackupID.Equal(b.BackupID) ||
 		!m.DataWarehouseID.Equal(b.DataWarehouseID) ||
+		!m.WarehouseName.Equal(b.WarehouseName) ||
 		!m.ReadOnly.Equal(b.ReadOnly) ||
 		!m.IsPrimary.Equal(b.IsPrimary) ||
 		!m.Name.Equal(b.Name) ||
