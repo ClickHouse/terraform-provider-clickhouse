@@ -22,14 +22,8 @@ variable "region" {
   default = "us-east-2"
 }
 
-locals {
-  # Warehouse names must be unique in the organization, 1 to 50 characters, letters, digits and spaces only.
-  warehouse_name = trimspace(substr(replace(var.service_name, "/[^A-Za-z0-9 ]/", " "), 0, 50))
-}
-
 resource "clickhouse_service" "primary" {
   name                 = "${var.service_name}-pri"
-  warehouse_name       = local.warehouse_name
   cloud_provider       = "aws"
   region               = var.region
   idle_scaling         = false
