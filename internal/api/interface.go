@@ -143,4 +143,9 @@ type Client interface {
 	UpdatePostgresPrivateEndpoint(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) (*PostgresPrivateEndpoint, error)
 	DeletePostgresPrivateEndpoint(ctx context.Context, postgresId string) error
 	WaitForPostgresPrivateEndpoint(ctx context.Context, postgresId string, done func(*PostgresPrivateEndpoint) bool, maxWaitSeconds int) error
+	ListPostgresJWTProviders(ctx context.Context, postgresID string) ([]PostgresJWTProvider, error)
+	GetPostgresJWTProvider(ctx context.Context, postgresID, providerID string) (*PostgresJWTProvider, error)
+	CreatePostgresJWTProvider(ctx context.Context, postgresID string, body PostgresJWTProviderCreate) (*PostgresJWTProvider, error)
+	UpdatePostgresJWTProvider(ctx context.Context, postgresID, providerID string, body PostgresJWTProviderUpdate) (*PostgresJWTProvider, error)
+	DeletePostgresJWTProvider(ctx context.Context, postgresID, providerID string) error
 }
