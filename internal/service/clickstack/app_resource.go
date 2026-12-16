@@ -142,13 +142,11 @@ func (r *appResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 				ElementType: types.StringType,
 				Optional:    true,
 				Computed:    true,
-				Description: fmt.Sprintf("Tags for finding the app, as on dashboards: up to %d, each at most %d "+
-					"characters, without duplicates. Requires a ClickStack API that supports app tags. When unset, "+
-					"Terraform keeps the app's current tags, including any added in the UI; removing the attribute "+
-					"after setting it keeps the last applied tags, so set `[]` to clear them. After upgrading from a "+
-					"provider version without app tags, run the first apply with a refresh (not `-refresh=false`): "+
-					"until state records the app's tags, an update that leaves `tags` unset replaces them with the "+
-					"provider default tags. Provider default tags are not listed here; see `tags_all`.", maxTags, maxTagLength),
+				Description: fmt.Sprintf("The app's tags: up to %d, each at most %d characters, without duplicates. "+
+					"When unset, the app keeps its current tags, including any added in the UI; set `[]` to clear "+
+					"them. Provider default tags appear in `tags_all`, not here. After upgrading from a provider "+
+					"version without app tags, run the first apply with a refresh, or tags added in the UI may be "+
+					"lost.", maxTags, maxTagLength),
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
 				Validators: []validator.List{
 					listvalidator.SizeAtMost(maxTags),
