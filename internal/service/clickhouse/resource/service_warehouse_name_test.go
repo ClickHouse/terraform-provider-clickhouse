@@ -147,6 +147,63 @@ func TestServiceResource_Create_warehouseLookupFailureSavesState(t *testing.T) {
 	}
 }
 
+// A failed warehouse lookup after the PATCH must not drop the update: Update warns and saves the new state.
+func TestServiceResource_Update_warehouseLookupFailureSavesState(t *testing.T) {
+	ctx := context.Background()
+	r := &ServiceResource{}
+	sch := buildServiceSchema(t, ctx, r)
+
+	service := getBaseResponse(encodableInitialState().ID.ValueString())
+	service.State = api.StateRunning
+	service.DataWarehouseId = strPtr("wh-1")
+	service.DeletionProtection = boolPtr(true)
+
+	mc := minimock.NewController(t)
+	r.client = api.NewClientMock(mc).
+		UpdateServiceMock.Return(&service, nil).
+		UpdateReplicaScalingMock.Optional().Return(&service, nil).
+		GetServiceMock.Return(&service, nil).
+		GetWarehouseMock.Expect(minimock.AnyContext, "wh-1").Return(nil, errors.New("status: 500, body: boom"))
+
+	state := test.NewUpdater(encodableInitialState()).Update(func(s *models.ServiceResourceModel) {
+		s.BackupConfiguration = types.ObjectNull(models.BackupConfiguration{}.ObjectType().AttrTypes)
+		s.DataWarehouseID = types.StringValue("wh-1")
+		s.DataWarehouseName = types.StringValue("analytics")
+		s.DeletionProtection = types.BoolNull()
+	}).Get()
+	plan := test.NewUpdater(state).Update(func(s *models.ServiceResourceModel) {
+		s.DeletionProtection = types.BoolValue(true)
+	}).Get()
+
+	stateVal := tfsdk.State{Schema: sch}
+	if d := stateVal.Set(ctx, &state); d.HasError() {
+		t.Fatalf("encoding state: %v", d.Errors())
+	}
+	planVal := tfsdk.Plan{Schema: sch}
+	if d := planVal.Set(ctx, &plan); d.HasError() {
+		t.Fatalf("encoding plan: %v", d.Errors())
+	}
+	resp := &resource.UpdateResponse{State: tfsdk.State{Schema: sch}}
+	r.Update(ctx, resource.UpdateRequest{State: stateVal, Plan: planVal, Config: tfsdk.Config{Schema: sch, Raw: planVal.Raw}}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Update returned errors: %v", resp.Diagnostics.Errors())
+	}
+	if resp.Diagnostics.WarningsCount() != 1 {
+		t.Errorf("warnings = %v; want one warehouse lookup warning", resp.Diagnostics.Warnings())
+	}
+
+	var out models.ServiceResourceModel
+	if d := resp.State.Get(ctx, &out); d.HasError() {
+		t.Fatalf("decoding post-apply state: %v", d.Errors())
+	}
+	if want := types.BoolValue(true); !out.DeletionProtection.Equal(want) {
+		t.Errorf("deletion_protection in state = %v; want %v (the update must be saved)", out.DeletionProtection, want)
+	}
+	if want := types.StringValue("analytics"); !out.DataWarehouseName.Equal(want) {
+		t.Errorf("warehouse_name in state = %v; want %v", out.DataWarehouseName, want)
+	}
+}
+
 func TestServiceResource_warehouseNameValidators(t *testing.T) {
 	ctx := context.Background()
 	r := &ServiceResource{}
@@ -214,12 +271,12 @@ func TestServiceResource_Read_warehouseName(t *testing.T) {
 		warehouse    *api.Warehouse
 		warehouseErr error
 		want         types.String
-		wantErr      bool
+		wantWarn     bool
 	}{
 		{name: "fills the name from the warehouse", prior: types.StringNull(), warehouse: &api.Warehouse{Id: "wh-1", Name: "analytics"}, want: types.StringValue("analytics")},
 		{name: "a rename in the console shows up in state", prior: types.StringValue("old"), warehouse: &api.Warehouse{Id: "wh-1", Name: "new"}, want: types.StringValue("new")},
 		{name: "a 404 keeps the prior value", prior: types.StringValue("analytics"), warehouseErr: errors.New("status: 404, body: not found"), want: types.StringValue("analytics")},
-		{name: "other errors fail the read", prior: types.StringValue("analytics"), warehouseErr: errors.New("status: 500, body: boom"), wantErr: true},
+		{name: "other errors warn and keep the prior value", prior: types.StringValue("analytics"), warehouseErr: errors.New("status: 500, body: boom"), want: types.StringValue("analytics"), wantWarn: true},
 	}
 
 	for _, tt := range tests {
@@ -242,11 +299,11 @@ func TestServiceResource_Read_warehouseName(t *testing.T) {
 			}
 			resp := &resource.ReadResponse{State: stateVal}
 			r.Read(ctx, resource.ReadRequest{State: stateVal}, resp)
-			if resp.Diagnostics.HasError() != tt.wantErr {
-				t.Fatalf("Read errors = %v; wantErr %v", resp.Diagnostics.Errors(), tt.wantErr)
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("Read returned errors: %v", resp.Diagnostics.Errors())
 			}
-			if tt.wantErr {
-				return
+			if got := resp.Diagnostics.WarningsCount() == 1; got != tt.wantWarn {
+				t.Errorf("warnings = %v; wantWarn %v", resp.Diagnostics.Warnings(), tt.wantWarn)
 			}
 
 			var out models.ServiceResourceModel
@@ -272,7 +329,7 @@ func TestServiceResource_syncServiceState_warehouseNotFoundSettlesUnknown(t *tes
 
 	current := getInitialState()
 	current.DataWarehouseName = types.StringUnknown()
-	if err := r.syncServiceState(ctx, &current, false); err != nil {
+	if err := r.syncServiceState(ctx, &current, false, &diag.Diagnostics{}); err != nil {
 		t.Fatalf("syncServiceState: %v", err)
 	}
 	if !current.DataWarehouseName.IsNull() {

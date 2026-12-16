@@ -2016,15 +2016,8 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	// Map response body to schema and populate Computed attribute values
 	plan.ID = types.StringValue(s.Id)
 	plannedProtection := plan.DeletionProtection
-	err = r.syncServiceState(ctx, &plan, true)
-	var warehouseErr *warehouseLookupError
-	if errors.As(err, &warehouseErr) {
-		// The service exists, so save it rather than lose track of it; the next refresh reads the name.
-		resp.Diagnostics.AddWarning(
-			"Could Not Read ClickHouse Warehouse Name",
-			"The service was created, but its warehouse_name could not be read: "+err.Error()+". The next refresh reads it again.",
-		)
-	} else if err != nil {
+	err = r.syncServiceState(ctx, &plan, true, &resp.Diagnostics)
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading ClickHouse Service",
 			"Could not read ClickHouse service id "+plan.ID.ValueString()+": "+err.Error(),
@@ -2052,7 +2045,7 @@ func (r *ServiceResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	err := r.syncServiceState(ctx, &state, false)
+	err := r.syncServiceState(ctx, &state, false, &resp.Diagnostics)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading ClickHouse Service",
@@ -2544,7 +2537,7 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	plannedProtection := plan.DeletionProtection
-	err := r.syncServiceState(ctx, &plan, true)
+	err := r.syncServiceState(ctx, &plan, true, &resp.Diagnostics)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error syncing service state",
@@ -2930,8 +2923,9 @@ func (r *ServiceResource) UpgradeState(ctx context.Context) map[int64]resource.S
 	}
 }
 
-// syncServiceState fetches the latest state ClickHouse Cloud API and updates the Terraform state.
-func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.ServiceResourceModel, updateTimestamp bool) error {
+// syncServiceState fetches the latest state ClickHouse Cloud API and updates the Terraform state. Problems that
+// must not fail the operation, like a failed warehouse name lookup, are added to diags as warnings.
+func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.ServiceResourceModel, updateTimestamp bool, diags *diag.Diagnostics) error {
 	if state.ID.IsNull() {
 		return errors.New("service ID must be set to fetch the service")
 	}
@@ -2946,8 +2940,6 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 	} else if err != nil {
 		return err
 	}
-
-	var warehouseErr error
 
 	// Overwrite items with refreshed state
 	if service.BYOCId != nil {
@@ -2964,9 +2956,14 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 			if state.DataWarehouseName.IsUnknown() {
 				state.DataWarehouseName = types.StringNull()
 			}
+			// warehouse_name is informational, so a failed lookup must not fail a refresh or lose the state of a
+			// service that Create or Update has already changed. The next refresh tries again.
 			if !api.IsNotFound(err) {
-				// Finish syncing the rest of the state first, so Create can still save the new service.
-				warehouseErr = &warehouseLookupError{warehouseId: *service.DataWarehouseId, cause: err}
+				diags.AddAttributeWarning(
+					path.Root("warehouse_name"),
+					"Could Not Read ClickHouse Warehouse Name",
+					fmt.Sprintf("Could not read warehouse %s, so warehouse_name keeps its previous value. The next refresh tries again. Error: %v", *service.DataWarehouseId, err),
+				)
 			}
 		default:
 			state.DataWarehouseName = types.StringValue(warehouse.Name)
@@ -3217,22 +3214,7 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 
 	state.DeletionProtection = deletionProtectionFromAPI(state.DeletionProtection, service.DeletionProtection)
 
-	return warehouseErr
-}
-
-// warehouseLookupError is returned by syncServiceState when the warehouse name could not be read. The rest of
-// the state is synced, so Create can save the new service and only warn.
-type warehouseLookupError struct {
-	warehouseId string
-	cause       error
-}
-
-func (e *warehouseLookupError) Error() string {
-	return fmt.Sprintf("get warehouse %s: %v", e.warehouseId, e.cause)
-}
-
-func (e *warehouseLookupError) Unwrap() error {
-	return e.cause
+	return nil
 }
 
 // deletionProtectionFromAPI reads an omitted field as off (the API always reports a protected service) and never turns an unset value into false, so organizations without the feature see no drift.
