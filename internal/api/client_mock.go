@@ -61,6 +61,13 @@ type ClientMock struct {
 	beforeCreateClickPipeCounter uint64
 	CreateClickPipeMock          mClientMockCreateClickPipe
 
+	funcCreateDashboard          func(ctx context.Context, serviceID string, dashboard DashboardRequest) (dp1 *Dashboard, err error)
+	funcCreateDashboardOrigin    string
+	inspectFuncCreateDashboard   func(ctx context.Context, serviceID string, dashboard DashboardRequest)
+	afterCreateDashboardCounter  uint64
+	beforeCreateDashboardCounter uint64
+	CreateDashboardMock          mClientMockCreateDashboard
+
 	funcCreateJWTProvider          func(ctx context.Context, serviceID string, provider JWTProvider) (jp1 *JWTProvider, err error)
 	funcCreateJWTProviderOrigin    string
 	inspectFuncCreateJWTProvider   func(ctx context.Context, serviceID string, provider JWTProvider)
@@ -179,6 +186,13 @@ type ClientMock struct {
 	afterDeleteClickPipeCounter  uint64
 	beforeDeleteClickPipeCounter uint64
 	DeleteClickPipeMock          mClientMockDeleteClickPipe
+
+	funcDeleteDashboard          func(ctx context.Context, serviceID string, dashboardID string) (err error)
+	funcDeleteDashboardOrigin    string
+	inspectFuncDeleteDashboard   func(ctx context.Context, serviceID string, dashboardID string)
+	afterDeleteDashboardCounter  uint64
+	beforeDeleteDashboardCounter uint64
+	DeleteDashboardMock          mClientMockDeleteDashboard
 
 	funcDeleteJWTProvider          func(ctx context.Context, serviceID string, name string) (err error)
 	funcDeleteJWTProviderOrigin    string
@@ -362,6 +376,13 @@ type ClientMock struct {
 	beforeGetClickPipesServiceContextCounter uint64
 	GetClickPipesServiceContextMock          mClientMockGetClickPipesServiceContext
 
+	funcGetDashboard          func(ctx context.Context, serviceID string, dashboardID string) (dp1 *Dashboard, err error)
+	funcGetDashboardOrigin    string
+	inspectFuncGetDashboard   func(ctx context.Context, serviceID string, dashboardID string)
+	afterGetDashboardCounter  uint64
+	beforeGetDashboardCounter uint64
+	GetDashboardMock          mClientMockGetDashboard
+
 	funcGetJWTProvider          func(ctx context.Context, serviceID string, name string) (jp1 *JWTProvider, err error)
 	funcGetJWTProviderOrigin    string
 	inspectFuncGetJWTProvider   func(ctx context.Context, serviceID string, name string)
@@ -544,6 +565,13 @@ type ClientMock struct {
 	beforeGetUpgradeWindowCounter uint64
 	GetUpgradeWindowMock          mClientMockGetUpgradeWindow
 
+	funcListDashboards          func(ctx context.Context, serviceID string) (da1 []DashboardListItem, err error)
+	funcListDashboardsOrigin    string
+	inspectFuncListDashboards   func(ctx context.Context, serviceID string)
+	afterListDashboardsCounter  uint64
+	beforeListDashboardsCounter uint64
+	ListDashboardsMock          mClientMockListDashboards
+
 	funcListMemberNotificationSettings          func(ctx context.Context, userID string) (na1 []NotificationSetting, err error)
 	funcListMemberNotificationSettingsOrigin    string
 	inspectFuncListMemberNotificationSettings   func(ctx context.Context, userID string)
@@ -697,6 +725,13 @@ type ClientMock struct {
 	afterUpdateClickPipeSettingsCounter  uint64
 	beforeUpdateClickPipeSettingsCounter uint64
 	UpdateClickPipeSettingsMock          mClientMockUpdateClickPipeSettings
+
+	funcUpdateDashboard          func(ctx context.Context, serviceID string, dashboardID string, dashboard DashboardRequest) (dp1 *Dashboard, err error)
+	funcUpdateDashboardOrigin    string
+	inspectFuncUpdateDashboard   func(ctx context.Context, serviceID string, dashboardID string, dashboard DashboardRequest)
+	afterUpdateDashboardCounter  uint64
+	beforeUpdateDashboardCounter uint64
+	UpdateDashboardMock          mClientMockUpdateDashboard
 
 	funcUpdateJWTProvider          func(ctx context.Context, serviceID string, name string, update JWTProviderUpdate) (jp1 *JWTProvider, err error)
 	funcUpdateJWTProviderOrigin    string
@@ -935,6 +970,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.CreateClickPipeMock = mClientMockCreateClickPipe{mock: m}
 	m.CreateClickPipeMock.callArgs = []*ClientMockCreateClickPipeParams{}
 
+	m.CreateDashboardMock = mClientMockCreateDashboard{mock: m}
+	m.CreateDashboardMock.callArgs = []*ClientMockCreateDashboardParams{}
+
 	m.CreateJWTProviderMock = mClientMockCreateJWTProvider{mock: m}
 	m.CreateJWTProviderMock.callArgs = []*ClientMockCreateJWTProviderParams{}
 
@@ -985,6 +1023,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.DeleteClickPipeMock = mClientMockDeleteClickPipe{mock: m}
 	m.DeleteClickPipeMock.callArgs = []*ClientMockDeleteClickPipeParams{}
+
+	m.DeleteDashboardMock = mClientMockDeleteDashboard{mock: m}
+	m.DeleteDashboardMock.callArgs = []*ClientMockDeleteDashboardParams{}
 
 	m.DeleteJWTProviderMock = mClientMockDeleteJWTProvider{mock: m}
 	m.DeleteJWTProviderMock.callArgs = []*ClientMockDeleteJWTProviderParams{}
@@ -1064,6 +1105,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.GetClickPipesServiceContextMock = mClientMockGetClickPipesServiceContext{mock: m}
 	m.GetClickPipesServiceContextMock.callArgs = []*ClientMockGetClickPipesServiceContextParams{}
 
+	m.GetDashboardMock = mClientMockGetDashboard{mock: m}
+	m.GetDashboardMock.callArgs = []*ClientMockGetDashboardParams{}
+
 	m.GetJWTProviderMock = mClientMockGetJWTProvider{mock: m}
 	m.GetJWTProviderMock.callArgs = []*ClientMockGetJWTProviderParams{}
 
@@ -1142,6 +1186,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.GetUpgradeWindowMock = mClientMockGetUpgradeWindow{mock: m}
 	m.GetUpgradeWindowMock.callArgs = []*ClientMockGetUpgradeWindowParams{}
 
+	m.ListDashboardsMock = mClientMockListDashboards{mock: m}
+	m.ListDashboardsMock.callArgs = []*ClientMockListDashboardsParams{}
+
 	m.ListMemberNotificationSettingsMock = mClientMockListMemberNotificationSettings{mock: m}
 	m.ListMemberNotificationSettingsMock.callArgs = []*ClientMockListMemberNotificationSettingsParams{}
 
@@ -1207,6 +1254,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.UpdateClickPipeSettingsMock = mClientMockUpdateClickPipeSettings{mock: m}
 	m.UpdateClickPipeSettingsMock.callArgs = []*ClientMockUpdateClickPipeSettingsParams{}
+
+	m.UpdateDashboardMock = mClientMockUpdateDashboard{mock: m}
+	m.UpdateDashboardMock.callArgs = []*ClientMockUpdateDashboardParams{}
 
 	m.UpdateJWTProviderMock = mClientMockUpdateJWTProvider{mock: m}
 	m.UpdateJWTProviderMock.callArgs = []*ClientMockUpdateJWTProviderParams{}
@@ -3544,6 +3594,380 @@ func (m *ClientMock) MinimockCreateClickPipeInspect() {
 	if !m.CreateClickPipeMock.invocationsDone() && afterCreateClickPipeCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.CreateClickPipe at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.CreateClickPipeMock.expectedInvocations), m.CreateClickPipeMock.expectedInvocationsOrigin, afterCreateClickPipeCounter)
+	}
+}
+
+type mClientMockCreateDashboard struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockCreateDashboardExpectation
+	expectations       []*ClientMockCreateDashboardExpectation
+
+	callArgs []*ClientMockCreateDashboardParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockCreateDashboardExpectation specifies expectation struct of the Client.CreateDashboard
+type ClientMockCreateDashboardExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockCreateDashboardParams
+	paramPtrs          *ClientMockCreateDashboardParamPtrs
+	expectationOrigins ClientMockCreateDashboardExpectationOrigins
+	results            *ClientMockCreateDashboardResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockCreateDashboardParams contains parameters of the Client.CreateDashboard
+type ClientMockCreateDashboardParams struct {
+	ctx       context.Context
+	serviceID string
+	dashboard DashboardRequest
+}
+
+// ClientMockCreateDashboardParamPtrs contains pointers to parameters of the Client.CreateDashboard
+type ClientMockCreateDashboardParamPtrs struct {
+	ctx       *context.Context
+	serviceID *string
+	dashboard *DashboardRequest
+}
+
+// ClientMockCreateDashboardResults contains results of the Client.CreateDashboard
+type ClientMockCreateDashboardResults struct {
+	dp1 *Dashboard
+	err error
+}
+
+// ClientMockCreateDashboardOrigins contains origins of expectations of the Client.CreateDashboard
+type ClientMockCreateDashboardExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceID string
+	originDashboard string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmCreateDashboard *mClientMockCreateDashboard) Optional() *mClientMockCreateDashboard {
+	mmCreateDashboard.optional = true
+	return mmCreateDashboard
+}
+
+// Expect sets up expected params for Client.CreateDashboard
+func (mmCreateDashboard *mClientMockCreateDashboard) Expect(ctx context.Context, serviceID string, dashboard DashboardRequest) *mClientMockCreateDashboard {
+	if mmCreateDashboard.mock.funcCreateDashboard != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Set")
+	}
+
+	if mmCreateDashboard.defaultExpectation == nil {
+		mmCreateDashboard.defaultExpectation = &ClientMockCreateDashboardExpectation{}
+	}
+
+	if mmCreateDashboard.defaultExpectation.paramPtrs != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by ExpectParams functions")
+	}
+
+	mmCreateDashboard.defaultExpectation.params = &ClientMockCreateDashboardParams{ctx, serviceID, dashboard}
+	mmCreateDashboard.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmCreateDashboard.expectations {
+		if minimock.Equal(e.params, mmCreateDashboard.defaultExpectation.params) {
+			mmCreateDashboard.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmCreateDashboard.defaultExpectation.params)
+		}
+	}
+
+	return mmCreateDashboard
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.CreateDashboard
+func (mmCreateDashboard *mClientMockCreateDashboard) ExpectCtxParam1(ctx context.Context) *mClientMockCreateDashboard {
+	if mmCreateDashboard.mock.funcCreateDashboard != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Set")
+	}
+
+	if mmCreateDashboard.defaultExpectation == nil {
+		mmCreateDashboard.defaultExpectation = &ClientMockCreateDashboardExpectation{}
+	}
+
+	if mmCreateDashboard.defaultExpectation.params != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Expect")
+	}
+
+	if mmCreateDashboard.defaultExpectation.paramPtrs == nil {
+		mmCreateDashboard.defaultExpectation.paramPtrs = &ClientMockCreateDashboardParamPtrs{}
+	}
+	mmCreateDashboard.defaultExpectation.paramPtrs.ctx = &ctx
+	mmCreateDashboard.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmCreateDashboard
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.CreateDashboard
+func (mmCreateDashboard *mClientMockCreateDashboard) ExpectServiceIDParam2(serviceID string) *mClientMockCreateDashboard {
+	if mmCreateDashboard.mock.funcCreateDashboard != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Set")
+	}
+
+	if mmCreateDashboard.defaultExpectation == nil {
+		mmCreateDashboard.defaultExpectation = &ClientMockCreateDashboardExpectation{}
+	}
+
+	if mmCreateDashboard.defaultExpectation.params != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Expect")
+	}
+
+	if mmCreateDashboard.defaultExpectation.paramPtrs == nil {
+		mmCreateDashboard.defaultExpectation.paramPtrs = &ClientMockCreateDashboardParamPtrs{}
+	}
+	mmCreateDashboard.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmCreateDashboard.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmCreateDashboard
+}
+
+// ExpectDashboardParam3 sets up expected param dashboard for Client.CreateDashboard
+func (mmCreateDashboard *mClientMockCreateDashboard) ExpectDashboardParam3(dashboard DashboardRequest) *mClientMockCreateDashboard {
+	if mmCreateDashboard.mock.funcCreateDashboard != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Set")
+	}
+
+	if mmCreateDashboard.defaultExpectation == nil {
+		mmCreateDashboard.defaultExpectation = &ClientMockCreateDashboardExpectation{}
+	}
+
+	if mmCreateDashboard.defaultExpectation.params != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Expect")
+	}
+
+	if mmCreateDashboard.defaultExpectation.paramPtrs == nil {
+		mmCreateDashboard.defaultExpectation.paramPtrs = &ClientMockCreateDashboardParamPtrs{}
+	}
+	mmCreateDashboard.defaultExpectation.paramPtrs.dashboard = &dashboard
+	mmCreateDashboard.defaultExpectation.expectationOrigins.originDashboard = minimock.CallerInfo(1)
+
+	return mmCreateDashboard
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.CreateDashboard
+func (mmCreateDashboard *mClientMockCreateDashboard) Inspect(f func(ctx context.Context, serviceID string, dashboard DashboardRequest)) *mClientMockCreateDashboard {
+	if mmCreateDashboard.mock.inspectFuncCreateDashboard != nil {
+		mmCreateDashboard.mock.t.Fatalf("Inspect function is already set for ClientMock.CreateDashboard")
+	}
+
+	mmCreateDashboard.mock.inspectFuncCreateDashboard = f
+
+	return mmCreateDashboard
+}
+
+// Return sets up results that will be returned by Client.CreateDashboard
+func (mmCreateDashboard *mClientMockCreateDashboard) Return(dp1 *Dashboard, err error) *ClientMock {
+	if mmCreateDashboard.mock.funcCreateDashboard != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Set")
+	}
+
+	if mmCreateDashboard.defaultExpectation == nil {
+		mmCreateDashboard.defaultExpectation = &ClientMockCreateDashboardExpectation{mock: mmCreateDashboard.mock}
+	}
+	mmCreateDashboard.defaultExpectation.results = &ClientMockCreateDashboardResults{dp1, err}
+	mmCreateDashboard.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmCreateDashboard.mock
+}
+
+// Set uses given function f to mock the Client.CreateDashboard method
+func (mmCreateDashboard *mClientMockCreateDashboard) Set(f func(ctx context.Context, serviceID string, dashboard DashboardRequest) (dp1 *Dashboard, err error)) *ClientMock {
+	if mmCreateDashboard.defaultExpectation != nil {
+		mmCreateDashboard.mock.t.Fatalf("Default expectation is already set for the Client.CreateDashboard method")
+	}
+
+	if len(mmCreateDashboard.expectations) > 0 {
+		mmCreateDashboard.mock.t.Fatalf("Some expectations are already set for the Client.CreateDashboard method")
+	}
+
+	mmCreateDashboard.mock.funcCreateDashboard = f
+	mmCreateDashboard.mock.funcCreateDashboardOrigin = minimock.CallerInfo(1)
+	return mmCreateDashboard.mock
+}
+
+// When sets expectation for the Client.CreateDashboard which will trigger the result defined by the following
+// Then helper
+func (mmCreateDashboard *mClientMockCreateDashboard) When(ctx context.Context, serviceID string, dashboard DashboardRequest) *ClientMockCreateDashboardExpectation {
+	if mmCreateDashboard.mock.funcCreateDashboard != nil {
+		mmCreateDashboard.mock.t.Fatalf("ClientMock.CreateDashboard mock is already set by Set")
+	}
+
+	expectation := &ClientMockCreateDashboardExpectation{
+		mock:               mmCreateDashboard.mock,
+		params:             &ClientMockCreateDashboardParams{ctx, serviceID, dashboard},
+		expectationOrigins: ClientMockCreateDashboardExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmCreateDashboard.expectations = append(mmCreateDashboard.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.CreateDashboard return parameters for the expectation previously defined by the When method
+func (e *ClientMockCreateDashboardExpectation) Then(dp1 *Dashboard, err error) *ClientMock {
+	e.results = &ClientMockCreateDashboardResults{dp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.CreateDashboard should be invoked
+func (mmCreateDashboard *mClientMockCreateDashboard) Times(n uint64) *mClientMockCreateDashboard {
+	if n == 0 {
+		mmCreateDashboard.mock.t.Fatalf("Times of ClientMock.CreateDashboard mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmCreateDashboard.expectedInvocations, n)
+	mmCreateDashboard.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmCreateDashboard
+}
+
+func (mmCreateDashboard *mClientMockCreateDashboard) invocationsDone() bool {
+	if len(mmCreateDashboard.expectations) == 0 && mmCreateDashboard.defaultExpectation == nil && mmCreateDashboard.mock.funcCreateDashboard == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmCreateDashboard.mock.afterCreateDashboardCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmCreateDashboard.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// CreateDashboard implements Client
+func (mmCreateDashboard *ClientMock) CreateDashboard(ctx context.Context, serviceID string, dashboard DashboardRequest) (dp1 *Dashboard, err error) {
+	mm_atomic.AddUint64(&mmCreateDashboard.beforeCreateDashboardCounter, 1)
+	defer mm_atomic.AddUint64(&mmCreateDashboard.afterCreateDashboardCounter, 1)
+
+	mmCreateDashboard.t.Helper()
+
+	if mmCreateDashboard.inspectFuncCreateDashboard != nil {
+		mmCreateDashboard.inspectFuncCreateDashboard(ctx, serviceID, dashboard)
+	}
+
+	mm_params := ClientMockCreateDashboardParams{ctx, serviceID, dashboard}
+
+	// Record call args
+	mmCreateDashboard.CreateDashboardMock.mutex.Lock()
+	mmCreateDashboard.CreateDashboardMock.callArgs = append(mmCreateDashboard.CreateDashboardMock.callArgs, &mm_params)
+	mmCreateDashboard.CreateDashboardMock.mutex.Unlock()
+
+	for _, e := range mmCreateDashboard.CreateDashboardMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.dp1, e.results.err
+		}
+	}
+
+	if mmCreateDashboard.CreateDashboardMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmCreateDashboard.CreateDashboardMock.defaultExpectation.Counter, 1)
+		mm_want := mmCreateDashboard.CreateDashboardMock.defaultExpectation.params
+		mm_want_ptrs := mmCreateDashboard.CreateDashboardMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockCreateDashboardParams{ctx, serviceID, dashboard}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmCreateDashboard.t.Errorf("ClientMock.CreateDashboard got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateDashboard.CreateDashboardMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmCreateDashboard.t.Errorf("ClientMock.CreateDashboard got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateDashboard.CreateDashboardMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+			if mm_want_ptrs.dashboard != nil && !minimock.Equal(*mm_want_ptrs.dashboard, mm_got.dashboard) {
+				mmCreateDashboard.t.Errorf("ClientMock.CreateDashboard got unexpected parameter dashboard, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateDashboard.CreateDashboardMock.defaultExpectation.expectationOrigins.originDashboard, *mm_want_ptrs.dashboard, mm_got.dashboard, minimock.Diff(*mm_want_ptrs.dashboard, mm_got.dashboard))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmCreateDashboard.t.Errorf("ClientMock.CreateDashboard got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmCreateDashboard.CreateDashboardMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmCreateDashboard.CreateDashboardMock.defaultExpectation.results
+		if mm_results == nil {
+			mmCreateDashboard.t.Fatal("No results are set for the ClientMock.CreateDashboard")
+		}
+		return (*mm_results).dp1, (*mm_results).err
+	}
+	if mmCreateDashboard.funcCreateDashboard != nil {
+		return mmCreateDashboard.funcCreateDashboard(ctx, serviceID, dashboard)
+	}
+	mmCreateDashboard.t.Fatalf("Unexpected call to ClientMock.CreateDashboard. %v %v %v", ctx, serviceID, dashboard)
+	return
+}
+
+// CreateDashboardAfterCounter returns a count of finished ClientMock.CreateDashboard invocations
+func (mmCreateDashboard *ClientMock) CreateDashboardAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreateDashboard.afterCreateDashboardCounter)
+}
+
+// CreateDashboardBeforeCounter returns a count of ClientMock.CreateDashboard invocations
+func (mmCreateDashboard *ClientMock) CreateDashboardBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreateDashboard.beforeCreateDashboardCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.CreateDashboard.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmCreateDashboard *mClientMockCreateDashboard) Calls() []*ClientMockCreateDashboardParams {
+	mmCreateDashboard.mutex.RLock()
+
+	argCopy := make([]*ClientMockCreateDashboardParams, len(mmCreateDashboard.callArgs))
+	copy(argCopy, mmCreateDashboard.callArgs)
+
+	mmCreateDashboard.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockCreateDashboardDone returns true if the count of the CreateDashboard invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockCreateDashboardDone() bool {
+	if m.CreateDashboardMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.CreateDashboardMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.CreateDashboardMock.invocationsDone()
+}
+
+// MinimockCreateDashboardInspect logs each unmet expectation
+func (m *ClientMock) MinimockCreateDashboardInspect() {
+	for _, e := range m.CreateDashboardMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.CreateDashboard at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterCreateDashboardCounter := mm_atomic.LoadUint64(&m.afterCreateDashboardCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.CreateDashboardMock.defaultExpectation != nil && afterCreateDashboardCounter < 1 {
+		if m.CreateDashboardMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.CreateDashboard at\n%s", m.CreateDashboardMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.CreateDashboard at\n%s with params: %#v", m.CreateDashboardMock.defaultExpectation.expectationOrigins.origin, *m.CreateDashboardMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcCreateDashboard != nil && afterCreateDashboardCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.CreateDashboard at\n%s", m.funcCreateDashboardOrigin)
+	}
+
+	if !m.CreateDashboardMock.invocationsDone() && afterCreateDashboardCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.CreateDashboard at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.CreateDashboardMock.expectedInvocations), m.CreateDashboardMock.expectedInvocationsOrigin, afterCreateDashboardCounter)
 	}
 }
 
@@ -9622,6 +10046,379 @@ func (m *ClientMock) MinimockDeleteClickPipeInspect() {
 	if !m.DeleteClickPipeMock.invocationsDone() && afterDeleteClickPipeCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.DeleteClickPipe at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.DeleteClickPipeMock.expectedInvocations), m.DeleteClickPipeMock.expectedInvocationsOrigin, afterDeleteClickPipeCounter)
+	}
+}
+
+type mClientMockDeleteDashboard struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockDeleteDashboardExpectation
+	expectations       []*ClientMockDeleteDashboardExpectation
+
+	callArgs []*ClientMockDeleteDashboardParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockDeleteDashboardExpectation specifies expectation struct of the Client.DeleteDashboard
+type ClientMockDeleteDashboardExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockDeleteDashboardParams
+	paramPtrs          *ClientMockDeleteDashboardParamPtrs
+	expectationOrigins ClientMockDeleteDashboardExpectationOrigins
+	results            *ClientMockDeleteDashboardResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockDeleteDashboardParams contains parameters of the Client.DeleteDashboard
+type ClientMockDeleteDashboardParams struct {
+	ctx         context.Context
+	serviceID   string
+	dashboardID string
+}
+
+// ClientMockDeleteDashboardParamPtrs contains pointers to parameters of the Client.DeleteDashboard
+type ClientMockDeleteDashboardParamPtrs struct {
+	ctx         *context.Context
+	serviceID   *string
+	dashboardID *string
+}
+
+// ClientMockDeleteDashboardResults contains results of the Client.DeleteDashboard
+type ClientMockDeleteDashboardResults struct {
+	err error
+}
+
+// ClientMockDeleteDashboardOrigins contains origins of expectations of the Client.DeleteDashboard
+type ClientMockDeleteDashboardExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originServiceID   string
+	originDashboardID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteDashboard *mClientMockDeleteDashboard) Optional() *mClientMockDeleteDashboard {
+	mmDeleteDashboard.optional = true
+	return mmDeleteDashboard
+}
+
+// Expect sets up expected params for Client.DeleteDashboard
+func (mmDeleteDashboard *mClientMockDeleteDashboard) Expect(ctx context.Context, serviceID string, dashboardID string) *mClientMockDeleteDashboard {
+	if mmDeleteDashboard.mock.funcDeleteDashboard != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Set")
+	}
+
+	if mmDeleteDashboard.defaultExpectation == nil {
+		mmDeleteDashboard.defaultExpectation = &ClientMockDeleteDashboardExpectation{}
+	}
+
+	if mmDeleteDashboard.defaultExpectation.paramPtrs != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteDashboard.defaultExpectation.params = &ClientMockDeleteDashboardParams{ctx, serviceID, dashboardID}
+	mmDeleteDashboard.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteDashboard.expectations {
+		if minimock.Equal(e.params, mmDeleteDashboard.defaultExpectation.params) {
+			mmDeleteDashboard.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteDashboard.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteDashboard
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.DeleteDashboard
+func (mmDeleteDashboard *mClientMockDeleteDashboard) ExpectCtxParam1(ctx context.Context) *mClientMockDeleteDashboard {
+	if mmDeleteDashboard.mock.funcDeleteDashboard != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Set")
+	}
+
+	if mmDeleteDashboard.defaultExpectation == nil {
+		mmDeleteDashboard.defaultExpectation = &ClientMockDeleteDashboardExpectation{}
+	}
+
+	if mmDeleteDashboard.defaultExpectation.params != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Expect")
+	}
+
+	if mmDeleteDashboard.defaultExpectation.paramPtrs == nil {
+		mmDeleteDashboard.defaultExpectation.paramPtrs = &ClientMockDeleteDashboardParamPtrs{}
+	}
+	mmDeleteDashboard.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteDashboard.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteDashboard
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.DeleteDashboard
+func (mmDeleteDashboard *mClientMockDeleteDashboard) ExpectServiceIDParam2(serviceID string) *mClientMockDeleteDashboard {
+	if mmDeleteDashboard.mock.funcDeleteDashboard != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Set")
+	}
+
+	if mmDeleteDashboard.defaultExpectation == nil {
+		mmDeleteDashboard.defaultExpectation = &ClientMockDeleteDashboardExpectation{}
+	}
+
+	if mmDeleteDashboard.defaultExpectation.params != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Expect")
+	}
+
+	if mmDeleteDashboard.defaultExpectation.paramPtrs == nil {
+		mmDeleteDashboard.defaultExpectation.paramPtrs = &ClientMockDeleteDashboardParamPtrs{}
+	}
+	mmDeleteDashboard.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmDeleteDashboard.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmDeleteDashboard
+}
+
+// ExpectDashboardIDParam3 sets up expected param dashboardID for Client.DeleteDashboard
+func (mmDeleteDashboard *mClientMockDeleteDashboard) ExpectDashboardIDParam3(dashboardID string) *mClientMockDeleteDashboard {
+	if mmDeleteDashboard.mock.funcDeleteDashboard != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Set")
+	}
+
+	if mmDeleteDashboard.defaultExpectation == nil {
+		mmDeleteDashboard.defaultExpectation = &ClientMockDeleteDashboardExpectation{}
+	}
+
+	if mmDeleteDashboard.defaultExpectation.params != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Expect")
+	}
+
+	if mmDeleteDashboard.defaultExpectation.paramPtrs == nil {
+		mmDeleteDashboard.defaultExpectation.paramPtrs = &ClientMockDeleteDashboardParamPtrs{}
+	}
+	mmDeleteDashboard.defaultExpectation.paramPtrs.dashboardID = &dashboardID
+	mmDeleteDashboard.defaultExpectation.expectationOrigins.originDashboardID = minimock.CallerInfo(1)
+
+	return mmDeleteDashboard
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.DeleteDashboard
+func (mmDeleteDashboard *mClientMockDeleteDashboard) Inspect(f func(ctx context.Context, serviceID string, dashboardID string)) *mClientMockDeleteDashboard {
+	if mmDeleteDashboard.mock.inspectFuncDeleteDashboard != nil {
+		mmDeleteDashboard.mock.t.Fatalf("Inspect function is already set for ClientMock.DeleteDashboard")
+	}
+
+	mmDeleteDashboard.mock.inspectFuncDeleteDashboard = f
+
+	return mmDeleteDashboard
+}
+
+// Return sets up results that will be returned by Client.DeleteDashboard
+func (mmDeleteDashboard *mClientMockDeleteDashboard) Return(err error) *ClientMock {
+	if mmDeleteDashboard.mock.funcDeleteDashboard != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Set")
+	}
+
+	if mmDeleteDashboard.defaultExpectation == nil {
+		mmDeleteDashboard.defaultExpectation = &ClientMockDeleteDashboardExpectation{mock: mmDeleteDashboard.mock}
+	}
+	mmDeleteDashboard.defaultExpectation.results = &ClientMockDeleteDashboardResults{err}
+	mmDeleteDashboard.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteDashboard.mock
+}
+
+// Set uses given function f to mock the Client.DeleteDashboard method
+func (mmDeleteDashboard *mClientMockDeleteDashboard) Set(f func(ctx context.Context, serviceID string, dashboardID string) (err error)) *ClientMock {
+	if mmDeleteDashboard.defaultExpectation != nil {
+		mmDeleteDashboard.mock.t.Fatalf("Default expectation is already set for the Client.DeleteDashboard method")
+	}
+
+	if len(mmDeleteDashboard.expectations) > 0 {
+		mmDeleteDashboard.mock.t.Fatalf("Some expectations are already set for the Client.DeleteDashboard method")
+	}
+
+	mmDeleteDashboard.mock.funcDeleteDashboard = f
+	mmDeleteDashboard.mock.funcDeleteDashboardOrigin = minimock.CallerInfo(1)
+	return mmDeleteDashboard.mock
+}
+
+// When sets expectation for the Client.DeleteDashboard which will trigger the result defined by the following
+// Then helper
+func (mmDeleteDashboard *mClientMockDeleteDashboard) When(ctx context.Context, serviceID string, dashboardID string) *ClientMockDeleteDashboardExpectation {
+	if mmDeleteDashboard.mock.funcDeleteDashboard != nil {
+		mmDeleteDashboard.mock.t.Fatalf("ClientMock.DeleteDashboard mock is already set by Set")
+	}
+
+	expectation := &ClientMockDeleteDashboardExpectation{
+		mock:               mmDeleteDashboard.mock,
+		params:             &ClientMockDeleteDashboardParams{ctx, serviceID, dashboardID},
+		expectationOrigins: ClientMockDeleteDashboardExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteDashboard.expectations = append(mmDeleteDashboard.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.DeleteDashboard return parameters for the expectation previously defined by the When method
+func (e *ClientMockDeleteDashboardExpectation) Then(err error) *ClientMock {
+	e.results = &ClientMockDeleteDashboardResults{err}
+	return e.mock
+}
+
+// Times sets number of times Client.DeleteDashboard should be invoked
+func (mmDeleteDashboard *mClientMockDeleteDashboard) Times(n uint64) *mClientMockDeleteDashboard {
+	if n == 0 {
+		mmDeleteDashboard.mock.t.Fatalf("Times of ClientMock.DeleteDashboard mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteDashboard.expectedInvocations, n)
+	mmDeleteDashboard.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteDashboard
+}
+
+func (mmDeleteDashboard *mClientMockDeleteDashboard) invocationsDone() bool {
+	if len(mmDeleteDashboard.expectations) == 0 && mmDeleteDashboard.defaultExpectation == nil && mmDeleteDashboard.mock.funcDeleteDashboard == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteDashboard.mock.afterDeleteDashboardCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteDashboard.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteDashboard implements Client
+func (mmDeleteDashboard *ClientMock) DeleteDashboard(ctx context.Context, serviceID string, dashboardID string) (err error) {
+	mm_atomic.AddUint64(&mmDeleteDashboard.beforeDeleteDashboardCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteDashboard.afterDeleteDashboardCounter, 1)
+
+	mmDeleteDashboard.t.Helper()
+
+	if mmDeleteDashboard.inspectFuncDeleteDashboard != nil {
+		mmDeleteDashboard.inspectFuncDeleteDashboard(ctx, serviceID, dashboardID)
+	}
+
+	mm_params := ClientMockDeleteDashboardParams{ctx, serviceID, dashboardID}
+
+	// Record call args
+	mmDeleteDashboard.DeleteDashboardMock.mutex.Lock()
+	mmDeleteDashboard.DeleteDashboardMock.callArgs = append(mmDeleteDashboard.DeleteDashboardMock.callArgs, &mm_params)
+	mmDeleteDashboard.DeleteDashboardMock.mutex.Unlock()
+
+	for _, e := range mmDeleteDashboard.DeleteDashboardMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeleteDashboard.DeleteDashboardMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteDashboard.DeleteDashboardMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteDashboard.DeleteDashboardMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteDashboard.DeleteDashboardMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockDeleteDashboardParams{ctx, serviceID, dashboardID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteDashboard.t.Errorf("ClientMock.DeleteDashboard got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteDashboard.DeleteDashboardMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmDeleteDashboard.t.Errorf("ClientMock.DeleteDashboard got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteDashboard.DeleteDashboardMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+			if mm_want_ptrs.dashboardID != nil && !minimock.Equal(*mm_want_ptrs.dashboardID, mm_got.dashboardID) {
+				mmDeleteDashboard.t.Errorf("ClientMock.DeleteDashboard got unexpected parameter dashboardID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteDashboard.DeleteDashboardMock.defaultExpectation.expectationOrigins.originDashboardID, *mm_want_ptrs.dashboardID, mm_got.dashboardID, minimock.Diff(*mm_want_ptrs.dashboardID, mm_got.dashboardID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteDashboard.t.Errorf("ClientMock.DeleteDashboard got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteDashboard.DeleteDashboardMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteDashboard.DeleteDashboardMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteDashboard.t.Fatal("No results are set for the ClientMock.DeleteDashboard")
+		}
+		return (*mm_results).err
+	}
+	if mmDeleteDashboard.funcDeleteDashboard != nil {
+		return mmDeleteDashboard.funcDeleteDashboard(ctx, serviceID, dashboardID)
+	}
+	mmDeleteDashboard.t.Fatalf("Unexpected call to ClientMock.DeleteDashboard. %v %v %v", ctx, serviceID, dashboardID)
+	return
+}
+
+// DeleteDashboardAfterCounter returns a count of finished ClientMock.DeleteDashboard invocations
+func (mmDeleteDashboard *ClientMock) DeleteDashboardAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteDashboard.afterDeleteDashboardCounter)
+}
+
+// DeleteDashboardBeforeCounter returns a count of ClientMock.DeleteDashboard invocations
+func (mmDeleteDashboard *ClientMock) DeleteDashboardBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteDashboard.beforeDeleteDashboardCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.DeleteDashboard.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteDashboard *mClientMockDeleteDashboard) Calls() []*ClientMockDeleteDashboardParams {
+	mmDeleteDashboard.mutex.RLock()
+
+	argCopy := make([]*ClientMockDeleteDashboardParams, len(mmDeleteDashboard.callArgs))
+	copy(argCopy, mmDeleteDashboard.callArgs)
+
+	mmDeleteDashboard.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteDashboardDone returns true if the count of the DeleteDashboard invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockDeleteDashboardDone() bool {
+	if m.DeleteDashboardMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteDashboardMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteDashboardMock.invocationsDone()
+}
+
+// MinimockDeleteDashboardInspect logs each unmet expectation
+func (m *ClientMock) MinimockDeleteDashboardInspect() {
+	for _, e := range m.DeleteDashboardMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.DeleteDashboard at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteDashboardCounter := mm_atomic.LoadUint64(&m.afterDeleteDashboardCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteDashboardMock.defaultExpectation != nil && afterDeleteDashboardCounter < 1 {
+		if m.DeleteDashboardMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.DeleteDashboard at\n%s", m.DeleteDashboardMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.DeleteDashboard at\n%s with params: %#v", m.DeleteDashboardMock.defaultExpectation.expectationOrigins.origin, *m.DeleteDashboardMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteDashboard != nil && afterDeleteDashboardCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.DeleteDashboard at\n%s", m.funcDeleteDashboardOrigin)
+	}
+
+	if !m.DeleteDashboardMock.invocationsDone() && afterDeleteDashboardCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.DeleteDashboard at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteDashboardMock.expectedInvocations), m.DeleteDashboardMock.expectedInvocationsOrigin, afterDeleteDashboardCounter)
 	}
 }
 
@@ -18808,6 +19605,380 @@ func (m *ClientMock) MinimockGetClickPipesServiceContextInspect() {
 	}
 }
 
+type mClientMockGetDashboard struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockGetDashboardExpectation
+	expectations       []*ClientMockGetDashboardExpectation
+
+	callArgs []*ClientMockGetDashboardParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockGetDashboardExpectation specifies expectation struct of the Client.GetDashboard
+type ClientMockGetDashboardExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockGetDashboardParams
+	paramPtrs          *ClientMockGetDashboardParamPtrs
+	expectationOrigins ClientMockGetDashboardExpectationOrigins
+	results            *ClientMockGetDashboardResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockGetDashboardParams contains parameters of the Client.GetDashboard
+type ClientMockGetDashboardParams struct {
+	ctx         context.Context
+	serviceID   string
+	dashboardID string
+}
+
+// ClientMockGetDashboardParamPtrs contains pointers to parameters of the Client.GetDashboard
+type ClientMockGetDashboardParamPtrs struct {
+	ctx         *context.Context
+	serviceID   *string
+	dashboardID *string
+}
+
+// ClientMockGetDashboardResults contains results of the Client.GetDashboard
+type ClientMockGetDashboardResults struct {
+	dp1 *Dashboard
+	err error
+}
+
+// ClientMockGetDashboardOrigins contains origins of expectations of the Client.GetDashboard
+type ClientMockGetDashboardExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originServiceID   string
+	originDashboardID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetDashboard *mClientMockGetDashboard) Optional() *mClientMockGetDashboard {
+	mmGetDashboard.optional = true
+	return mmGetDashboard
+}
+
+// Expect sets up expected params for Client.GetDashboard
+func (mmGetDashboard *mClientMockGetDashboard) Expect(ctx context.Context, serviceID string, dashboardID string) *mClientMockGetDashboard {
+	if mmGetDashboard.mock.funcGetDashboard != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Set")
+	}
+
+	if mmGetDashboard.defaultExpectation == nil {
+		mmGetDashboard.defaultExpectation = &ClientMockGetDashboardExpectation{}
+	}
+
+	if mmGetDashboard.defaultExpectation.paramPtrs != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by ExpectParams functions")
+	}
+
+	mmGetDashboard.defaultExpectation.params = &ClientMockGetDashboardParams{ctx, serviceID, dashboardID}
+	mmGetDashboard.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetDashboard.expectations {
+		if minimock.Equal(e.params, mmGetDashboard.defaultExpectation.params) {
+			mmGetDashboard.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetDashboard.defaultExpectation.params)
+		}
+	}
+
+	return mmGetDashboard
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.GetDashboard
+func (mmGetDashboard *mClientMockGetDashboard) ExpectCtxParam1(ctx context.Context) *mClientMockGetDashboard {
+	if mmGetDashboard.mock.funcGetDashboard != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Set")
+	}
+
+	if mmGetDashboard.defaultExpectation == nil {
+		mmGetDashboard.defaultExpectation = &ClientMockGetDashboardExpectation{}
+	}
+
+	if mmGetDashboard.defaultExpectation.params != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Expect")
+	}
+
+	if mmGetDashboard.defaultExpectation.paramPtrs == nil {
+		mmGetDashboard.defaultExpectation.paramPtrs = &ClientMockGetDashboardParamPtrs{}
+	}
+	mmGetDashboard.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetDashboard.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetDashboard
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.GetDashboard
+func (mmGetDashboard *mClientMockGetDashboard) ExpectServiceIDParam2(serviceID string) *mClientMockGetDashboard {
+	if mmGetDashboard.mock.funcGetDashboard != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Set")
+	}
+
+	if mmGetDashboard.defaultExpectation == nil {
+		mmGetDashboard.defaultExpectation = &ClientMockGetDashboardExpectation{}
+	}
+
+	if mmGetDashboard.defaultExpectation.params != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Expect")
+	}
+
+	if mmGetDashboard.defaultExpectation.paramPtrs == nil {
+		mmGetDashboard.defaultExpectation.paramPtrs = &ClientMockGetDashboardParamPtrs{}
+	}
+	mmGetDashboard.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmGetDashboard.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmGetDashboard
+}
+
+// ExpectDashboardIDParam3 sets up expected param dashboardID for Client.GetDashboard
+func (mmGetDashboard *mClientMockGetDashboard) ExpectDashboardIDParam3(dashboardID string) *mClientMockGetDashboard {
+	if mmGetDashboard.mock.funcGetDashboard != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Set")
+	}
+
+	if mmGetDashboard.defaultExpectation == nil {
+		mmGetDashboard.defaultExpectation = &ClientMockGetDashboardExpectation{}
+	}
+
+	if mmGetDashboard.defaultExpectation.params != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Expect")
+	}
+
+	if mmGetDashboard.defaultExpectation.paramPtrs == nil {
+		mmGetDashboard.defaultExpectation.paramPtrs = &ClientMockGetDashboardParamPtrs{}
+	}
+	mmGetDashboard.defaultExpectation.paramPtrs.dashboardID = &dashboardID
+	mmGetDashboard.defaultExpectation.expectationOrigins.originDashboardID = minimock.CallerInfo(1)
+
+	return mmGetDashboard
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.GetDashboard
+func (mmGetDashboard *mClientMockGetDashboard) Inspect(f func(ctx context.Context, serviceID string, dashboardID string)) *mClientMockGetDashboard {
+	if mmGetDashboard.mock.inspectFuncGetDashboard != nil {
+		mmGetDashboard.mock.t.Fatalf("Inspect function is already set for ClientMock.GetDashboard")
+	}
+
+	mmGetDashboard.mock.inspectFuncGetDashboard = f
+
+	return mmGetDashboard
+}
+
+// Return sets up results that will be returned by Client.GetDashboard
+func (mmGetDashboard *mClientMockGetDashboard) Return(dp1 *Dashboard, err error) *ClientMock {
+	if mmGetDashboard.mock.funcGetDashboard != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Set")
+	}
+
+	if mmGetDashboard.defaultExpectation == nil {
+		mmGetDashboard.defaultExpectation = &ClientMockGetDashboardExpectation{mock: mmGetDashboard.mock}
+	}
+	mmGetDashboard.defaultExpectation.results = &ClientMockGetDashboardResults{dp1, err}
+	mmGetDashboard.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetDashboard.mock
+}
+
+// Set uses given function f to mock the Client.GetDashboard method
+func (mmGetDashboard *mClientMockGetDashboard) Set(f func(ctx context.Context, serviceID string, dashboardID string) (dp1 *Dashboard, err error)) *ClientMock {
+	if mmGetDashboard.defaultExpectation != nil {
+		mmGetDashboard.mock.t.Fatalf("Default expectation is already set for the Client.GetDashboard method")
+	}
+
+	if len(mmGetDashboard.expectations) > 0 {
+		mmGetDashboard.mock.t.Fatalf("Some expectations are already set for the Client.GetDashboard method")
+	}
+
+	mmGetDashboard.mock.funcGetDashboard = f
+	mmGetDashboard.mock.funcGetDashboardOrigin = minimock.CallerInfo(1)
+	return mmGetDashboard.mock
+}
+
+// When sets expectation for the Client.GetDashboard which will trigger the result defined by the following
+// Then helper
+func (mmGetDashboard *mClientMockGetDashboard) When(ctx context.Context, serviceID string, dashboardID string) *ClientMockGetDashboardExpectation {
+	if mmGetDashboard.mock.funcGetDashboard != nil {
+		mmGetDashboard.mock.t.Fatalf("ClientMock.GetDashboard mock is already set by Set")
+	}
+
+	expectation := &ClientMockGetDashboardExpectation{
+		mock:               mmGetDashboard.mock,
+		params:             &ClientMockGetDashboardParams{ctx, serviceID, dashboardID},
+		expectationOrigins: ClientMockGetDashboardExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetDashboard.expectations = append(mmGetDashboard.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.GetDashboard return parameters for the expectation previously defined by the When method
+func (e *ClientMockGetDashboardExpectation) Then(dp1 *Dashboard, err error) *ClientMock {
+	e.results = &ClientMockGetDashboardResults{dp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.GetDashboard should be invoked
+func (mmGetDashboard *mClientMockGetDashboard) Times(n uint64) *mClientMockGetDashboard {
+	if n == 0 {
+		mmGetDashboard.mock.t.Fatalf("Times of ClientMock.GetDashboard mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetDashboard.expectedInvocations, n)
+	mmGetDashboard.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetDashboard
+}
+
+func (mmGetDashboard *mClientMockGetDashboard) invocationsDone() bool {
+	if len(mmGetDashboard.expectations) == 0 && mmGetDashboard.defaultExpectation == nil && mmGetDashboard.mock.funcGetDashboard == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetDashboard.mock.afterGetDashboardCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetDashboard.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetDashboard implements Client
+func (mmGetDashboard *ClientMock) GetDashboard(ctx context.Context, serviceID string, dashboardID string) (dp1 *Dashboard, err error) {
+	mm_atomic.AddUint64(&mmGetDashboard.beforeGetDashboardCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetDashboard.afterGetDashboardCounter, 1)
+
+	mmGetDashboard.t.Helper()
+
+	if mmGetDashboard.inspectFuncGetDashboard != nil {
+		mmGetDashboard.inspectFuncGetDashboard(ctx, serviceID, dashboardID)
+	}
+
+	mm_params := ClientMockGetDashboardParams{ctx, serviceID, dashboardID}
+
+	// Record call args
+	mmGetDashboard.GetDashboardMock.mutex.Lock()
+	mmGetDashboard.GetDashboardMock.callArgs = append(mmGetDashboard.GetDashboardMock.callArgs, &mm_params)
+	mmGetDashboard.GetDashboardMock.mutex.Unlock()
+
+	for _, e := range mmGetDashboard.GetDashboardMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.dp1, e.results.err
+		}
+	}
+
+	if mmGetDashboard.GetDashboardMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetDashboard.GetDashboardMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetDashboard.GetDashboardMock.defaultExpectation.params
+		mm_want_ptrs := mmGetDashboard.GetDashboardMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockGetDashboardParams{ctx, serviceID, dashboardID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetDashboard.t.Errorf("ClientMock.GetDashboard got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetDashboard.GetDashboardMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmGetDashboard.t.Errorf("ClientMock.GetDashboard got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetDashboard.GetDashboardMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+			if mm_want_ptrs.dashboardID != nil && !minimock.Equal(*mm_want_ptrs.dashboardID, mm_got.dashboardID) {
+				mmGetDashboard.t.Errorf("ClientMock.GetDashboard got unexpected parameter dashboardID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetDashboard.GetDashboardMock.defaultExpectation.expectationOrigins.originDashboardID, *mm_want_ptrs.dashboardID, mm_got.dashboardID, minimock.Diff(*mm_want_ptrs.dashboardID, mm_got.dashboardID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetDashboard.t.Errorf("ClientMock.GetDashboard got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetDashboard.GetDashboardMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetDashboard.GetDashboardMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetDashboard.t.Fatal("No results are set for the ClientMock.GetDashboard")
+		}
+		return (*mm_results).dp1, (*mm_results).err
+	}
+	if mmGetDashboard.funcGetDashboard != nil {
+		return mmGetDashboard.funcGetDashboard(ctx, serviceID, dashboardID)
+	}
+	mmGetDashboard.t.Fatalf("Unexpected call to ClientMock.GetDashboard. %v %v %v", ctx, serviceID, dashboardID)
+	return
+}
+
+// GetDashboardAfterCounter returns a count of finished ClientMock.GetDashboard invocations
+func (mmGetDashboard *ClientMock) GetDashboardAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetDashboard.afterGetDashboardCounter)
+}
+
+// GetDashboardBeforeCounter returns a count of ClientMock.GetDashboard invocations
+func (mmGetDashboard *ClientMock) GetDashboardBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetDashboard.beforeGetDashboardCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.GetDashboard.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetDashboard *mClientMockGetDashboard) Calls() []*ClientMockGetDashboardParams {
+	mmGetDashboard.mutex.RLock()
+
+	argCopy := make([]*ClientMockGetDashboardParams, len(mmGetDashboard.callArgs))
+	copy(argCopy, mmGetDashboard.callArgs)
+
+	mmGetDashboard.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetDashboardDone returns true if the count of the GetDashboard invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockGetDashboardDone() bool {
+	if m.GetDashboardMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetDashboardMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetDashboardMock.invocationsDone()
+}
+
+// MinimockGetDashboardInspect logs each unmet expectation
+func (m *ClientMock) MinimockGetDashboardInspect() {
+	for _, e := range m.GetDashboardMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.GetDashboard at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetDashboardCounter := mm_atomic.LoadUint64(&m.afterGetDashboardCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetDashboardMock.defaultExpectation != nil && afterGetDashboardCounter < 1 {
+		if m.GetDashboardMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.GetDashboard at\n%s", m.GetDashboardMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.GetDashboard at\n%s with params: %#v", m.GetDashboardMock.defaultExpectation.expectationOrigins.origin, *m.GetDashboardMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetDashboard != nil && afterGetDashboardCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.GetDashboard at\n%s", m.funcGetDashboardOrigin)
+	}
+
+	if !m.GetDashboardMock.invocationsDone() && afterGetDashboardCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.GetDashboard at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetDashboardMock.expectedInvocations), m.GetDashboardMock.expectedInvocationsOrigin, afterGetDashboardCounter)
+	}
+}
+
 type mClientMockGetJWTProvider struct {
 	optional           bool
 	mock               *ClientMock
@@ -27879,6 +29050,349 @@ func (m *ClientMock) MinimockGetUpgradeWindowInspect() {
 	}
 }
 
+type mClientMockListDashboards struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockListDashboardsExpectation
+	expectations       []*ClientMockListDashboardsExpectation
+
+	callArgs []*ClientMockListDashboardsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockListDashboardsExpectation specifies expectation struct of the Client.ListDashboards
+type ClientMockListDashboardsExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockListDashboardsParams
+	paramPtrs          *ClientMockListDashboardsParamPtrs
+	expectationOrigins ClientMockListDashboardsExpectationOrigins
+	results            *ClientMockListDashboardsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockListDashboardsParams contains parameters of the Client.ListDashboards
+type ClientMockListDashboardsParams struct {
+	ctx       context.Context
+	serviceID string
+}
+
+// ClientMockListDashboardsParamPtrs contains pointers to parameters of the Client.ListDashboards
+type ClientMockListDashboardsParamPtrs struct {
+	ctx       *context.Context
+	serviceID *string
+}
+
+// ClientMockListDashboardsResults contains results of the Client.ListDashboards
+type ClientMockListDashboardsResults struct {
+	da1 []DashboardListItem
+	err error
+}
+
+// ClientMockListDashboardsOrigins contains origins of expectations of the Client.ListDashboards
+type ClientMockListDashboardsExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originServiceID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListDashboards *mClientMockListDashboards) Optional() *mClientMockListDashboards {
+	mmListDashboards.optional = true
+	return mmListDashboards
+}
+
+// Expect sets up expected params for Client.ListDashboards
+func (mmListDashboards *mClientMockListDashboards) Expect(ctx context.Context, serviceID string) *mClientMockListDashboards {
+	if mmListDashboards.mock.funcListDashboards != nil {
+		mmListDashboards.mock.t.Fatalf("ClientMock.ListDashboards mock is already set by Set")
+	}
+
+	if mmListDashboards.defaultExpectation == nil {
+		mmListDashboards.defaultExpectation = &ClientMockListDashboardsExpectation{}
+	}
+
+	if mmListDashboards.defaultExpectation.paramPtrs != nil {
+		mmListDashboards.mock.t.Fatalf("ClientMock.ListDashboards mock is already set by ExpectParams functions")
+	}
+
+	mmListDashboards.defaultExpectation.params = &ClientMockListDashboardsParams{ctx, serviceID}
+	mmListDashboards.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListDashboards.expectations {
+		if minimock.Equal(e.params, mmListDashboards.defaultExpectation.params) {
+			mmListDashboards.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListDashboards.defaultExpectation.params)
+		}
+	}
+
+	return mmListDashboards
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.ListDashboards
+func (mmListDashboards *mClientMockListDashboards) ExpectCtxParam1(ctx context.Context) *mClientMockListDashboards {
+	if mmListDashboards.mock.funcListDashboards != nil {
+		mmListDashboards.mock.t.Fatalf("ClientMock.ListDashboards mock is already set by Set")
+	}
+
+	if mmListDashboards.defaultExpectation == nil {
+		mmListDashboards.defaultExpectation = &ClientMockListDashboardsExpectation{}
+	}
+
+	if mmListDashboards.defaultExpectation.params != nil {
+		mmListDashboards.mock.t.Fatalf("ClientMock.ListDashboards mock is already set by Expect")
+	}
+
+	if mmListDashboards.defaultExpectation.paramPtrs == nil {
+		mmListDashboards.defaultExpectation.paramPtrs = &ClientMockListDashboardsParamPtrs{}
+	}
+	mmListDashboards.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListDashboards.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListDashboards
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.ListDashboards
+func (mmListDashboards *mClientMockListDashboards) ExpectServiceIDParam2(serviceID string) *mClientMockListDashboards {
+	if mmListDashboards.mock.funcListDashboards != nil {
+		mmListDashboards.mock.t.Fatalf("ClientMock.ListDashboards mock is already set by Set")
+	}
+
+	if mmListDashboards.defaultExpectation == nil {
+		mmListDashboards.defaultExpectation = &ClientMockListDashboardsExpectation{}
+	}
+
+	if mmListDashboards.defaultExpectation.params != nil {
+		mmListDashboards.mock.t.Fatalf("ClientMock.ListDashboards mock is already set by Expect")
+	}
+
+	if mmListDashboards.defaultExpectation.paramPtrs == nil {
+		mmListDashboards.defaultExpectation.paramPtrs = &ClientMockListDashboardsParamPtrs{}
+	}
+	mmListDashboards.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmListDashboards.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmListDashboards
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.ListDashboards
+func (mmListDashboards *mClientMockListDashboards) Inspect(f func(ctx context.Context, serviceID string)) *mClientMockListDashboards {
+	if mmListDashboards.mock.inspectFuncListDashboards != nil {
+		mmListDashboards.mock.t.Fatalf("Inspect function is already set for ClientMock.ListDashboards")
+	}
+
+	mmListDashboards.mock.inspectFuncListDashboards = f
+
+	return mmListDashboards
+}
+
+// Return sets up results that will be returned by Client.ListDashboards
+func (mmListDashboards *mClientMockListDashboards) Return(da1 []DashboardListItem, err error) *ClientMock {
+	if mmListDashboards.mock.funcListDashboards != nil {
+		mmListDashboards.mock.t.Fatalf("ClientMock.ListDashboards mock is already set by Set")
+	}
+
+	if mmListDashboards.defaultExpectation == nil {
+		mmListDashboards.defaultExpectation = &ClientMockListDashboardsExpectation{mock: mmListDashboards.mock}
+	}
+	mmListDashboards.defaultExpectation.results = &ClientMockListDashboardsResults{da1, err}
+	mmListDashboards.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListDashboards.mock
+}
+
+// Set uses given function f to mock the Client.ListDashboards method
+func (mmListDashboards *mClientMockListDashboards) Set(f func(ctx context.Context, serviceID string) (da1 []DashboardListItem, err error)) *ClientMock {
+	if mmListDashboards.defaultExpectation != nil {
+		mmListDashboards.mock.t.Fatalf("Default expectation is already set for the Client.ListDashboards method")
+	}
+
+	if len(mmListDashboards.expectations) > 0 {
+		mmListDashboards.mock.t.Fatalf("Some expectations are already set for the Client.ListDashboards method")
+	}
+
+	mmListDashboards.mock.funcListDashboards = f
+	mmListDashboards.mock.funcListDashboardsOrigin = minimock.CallerInfo(1)
+	return mmListDashboards.mock
+}
+
+// When sets expectation for the Client.ListDashboards which will trigger the result defined by the following
+// Then helper
+func (mmListDashboards *mClientMockListDashboards) When(ctx context.Context, serviceID string) *ClientMockListDashboardsExpectation {
+	if mmListDashboards.mock.funcListDashboards != nil {
+		mmListDashboards.mock.t.Fatalf("ClientMock.ListDashboards mock is already set by Set")
+	}
+
+	expectation := &ClientMockListDashboardsExpectation{
+		mock:               mmListDashboards.mock,
+		params:             &ClientMockListDashboardsParams{ctx, serviceID},
+		expectationOrigins: ClientMockListDashboardsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListDashboards.expectations = append(mmListDashboards.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.ListDashboards return parameters for the expectation previously defined by the When method
+func (e *ClientMockListDashboardsExpectation) Then(da1 []DashboardListItem, err error) *ClientMock {
+	e.results = &ClientMockListDashboardsResults{da1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.ListDashboards should be invoked
+func (mmListDashboards *mClientMockListDashboards) Times(n uint64) *mClientMockListDashboards {
+	if n == 0 {
+		mmListDashboards.mock.t.Fatalf("Times of ClientMock.ListDashboards mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListDashboards.expectedInvocations, n)
+	mmListDashboards.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListDashboards
+}
+
+func (mmListDashboards *mClientMockListDashboards) invocationsDone() bool {
+	if len(mmListDashboards.expectations) == 0 && mmListDashboards.defaultExpectation == nil && mmListDashboards.mock.funcListDashboards == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListDashboards.mock.afterListDashboardsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListDashboards.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListDashboards implements Client
+func (mmListDashboards *ClientMock) ListDashboards(ctx context.Context, serviceID string) (da1 []DashboardListItem, err error) {
+	mm_atomic.AddUint64(&mmListDashboards.beforeListDashboardsCounter, 1)
+	defer mm_atomic.AddUint64(&mmListDashboards.afterListDashboardsCounter, 1)
+
+	mmListDashboards.t.Helper()
+
+	if mmListDashboards.inspectFuncListDashboards != nil {
+		mmListDashboards.inspectFuncListDashboards(ctx, serviceID)
+	}
+
+	mm_params := ClientMockListDashboardsParams{ctx, serviceID}
+
+	// Record call args
+	mmListDashboards.ListDashboardsMock.mutex.Lock()
+	mmListDashboards.ListDashboardsMock.callArgs = append(mmListDashboards.ListDashboardsMock.callArgs, &mm_params)
+	mmListDashboards.ListDashboardsMock.mutex.Unlock()
+
+	for _, e := range mmListDashboards.ListDashboardsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.da1, e.results.err
+		}
+	}
+
+	if mmListDashboards.ListDashboardsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListDashboards.ListDashboardsMock.defaultExpectation.Counter, 1)
+		mm_want := mmListDashboards.ListDashboardsMock.defaultExpectation.params
+		mm_want_ptrs := mmListDashboards.ListDashboardsMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockListDashboardsParams{ctx, serviceID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListDashboards.t.Errorf("ClientMock.ListDashboards got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListDashboards.ListDashboardsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmListDashboards.t.Errorf("ClientMock.ListDashboards got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListDashboards.ListDashboardsMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListDashboards.t.Errorf("ClientMock.ListDashboards got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListDashboards.ListDashboardsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListDashboards.ListDashboardsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListDashboards.t.Fatal("No results are set for the ClientMock.ListDashboards")
+		}
+		return (*mm_results).da1, (*mm_results).err
+	}
+	if mmListDashboards.funcListDashboards != nil {
+		return mmListDashboards.funcListDashboards(ctx, serviceID)
+	}
+	mmListDashboards.t.Fatalf("Unexpected call to ClientMock.ListDashboards. %v %v", ctx, serviceID)
+	return
+}
+
+// ListDashboardsAfterCounter returns a count of finished ClientMock.ListDashboards invocations
+func (mmListDashboards *ClientMock) ListDashboardsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListDashboards.afterListDashboardsCounter)
+}
+
+// ListDashboardsBeforeCounter returns a count of ClientMock.ListDashboards invocations
+func (mmListDashboards *ClientMock) ListDashboardsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListDashboards.beforeListDashboardsCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.ListDashboards.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListDashboards *mClientMockListDashboards) Calls() []*ClientMockListDashboardsParams {
+	mmListDashboards.mutex.RLock()
+
+	argCopy := make([]*ClientMockListDashboardsParams, len(mmListDashboards.callArgs))
+	copy(argCopy, mmListDashboards.callArgs)
+
+	mmListDashboards.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListDashboardsDone returns true if the count of the ListDashboards invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockListDashboardsDone() bool {
+	if m.ListDashboardsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListDashboardsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListDashboardsMock.invocationsDone()
+}
+
+// MinimockListDashboardsInspect logs each unmet expectation
+func (m *ClientMock) MinimockListDashboardsInspect() {
+	for _, e := range m.ListDashboardsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.ListDashboards at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListDashboardsCounter := mm_atomic.LoadUint64(&m.afterListDashboardsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListDashboardsMock.defaultExpectation != nil && afterListDashboardsCounter < 1 {
+		if m.ListDashboardsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.ListDashboards at\n%s", m.ListDashboardsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.ListDashboards at\n%s with params: %#v", m.ListDashboardsMock.defaultExpectation.expectationOrigins.origin, *m.ListDashboardsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListDashboards != nil && afterListDashboardsCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.ListDashboards at\n%s", m.funcListDashboardsOrigin)
+	}
+
+	if !m.ListDashboardsMock.invocationsDone() && afterListDashboardsCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.ListDashboards at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListDashboardsMock.expectedInvocations), m.ListDashboardsMock.expectedInvocationsOrigin, afterListDashboardsCounter)
+	}
+}
+
 type mClientMockListMemberNotificationSettings struct {
 	optional           bool
 	mock               *ClientMock
@@ -35793,6 +37307,411 @@ func (m *ClientMock) MinimockUpdateClickPipeSettingsInspect() {
 	if !m.UpdateClickPipeSettingsMock.invocationsDone() && afterUpdateClickPipeSettingsCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.UpdateClickPipeSettings at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.UpdateClickPipeSettingsMock.expectedInvocations), m.UpdateClickPipeSettingsMock.expectedInvocationsOrigin, afterUpdateClickPipeSettingsCounter)
+	}
+}
+
+type mClientMockUpdateDashboard struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateDashboardExpectation
+	expectations       []*ClientMockUpdateDashboardExpectation
+
+	callArgs []*ClientMockUpdateDashboardParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateDashboardExpectation specifies expectation struct of the Client.UpdateDashboard
+type ClientMockUpdateDashboardExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateDashboardParams
+	paramPtrs          *ClientMockUpdateDashboardParamPtrs
+	expectationOrigins ClientMockUpdateDashboardExpectationOrigins
+	results            *ClientMockUpdateDashboardResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateDashboardParams contains parameters of the Client.UpdateDashboard
+type ClientMockUpdateDashboardParams struct {
+	ctx         context.Context
+	serviceID   string
+	dashboardID string
+	dashboard   DashboardRequest
+}
+
+// ClientMockUpdateDashboardParamPtrs contains pointers to parameters of the Client.UpdateDashboard
+type ClientMockUpdateDashboardParamPtrs struct {
+	ctx         *context.Context
+	serviceID   *string
+	dashboardID *string
+	dashboard   *DashboardRequest
+}
+
+// ClientMockUpdateDashboardResults contains results of the Client.UpdateDashboard
+type ClientMockUpdateDashboardResults struct {
+	dp1 *Dashboard
+	err error
+}
+
+// ClientMockUpdateDashboardOrigins contains origins of expectations of the Client.UpdateDashboard
+type ClientMockUpdateDashboardExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originServiceID   string
+	originDashboardID string
+	originDashboard   string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateDashboard *mClientMockUpdateDashboard) Optional() *mClientMockUpdateDashboard {
+	mmUpdateDashboard.optional = true
+	return mmUpdateDashboard
+}
+
+// Expect sets up expected params for Client.UpdateDashboard
+func (mmUpdateDashboard *mClientMockUpdateDashboard) Expect(ctx context.Context, serviceID string, dashboardID string, dashboard DashboardRequest) *mClientMockUpdateDashboard {
+	if mmUpdateDashboard.mock.funcUpdateDashboard != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Set")
+	}
+
+	if mmUpdateDashboard.defaultExpectation == nil {
+		mmUpdateDashboard.defaultExpectation = &ClientMockUpdateDashboardExpectation{}
+	}
+
+	if mmUpdateDashboard.defaultExpectation.paramPtrs != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateDashboard.defaultExpectation.params = &ClientMockUpdateDashboardParams{ctx, serviceID, dashboardID, dashboard}
+	mmUpdateDashboard.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateDashboard.expectations {
+		if minimock.Equal(e.params, mmUpdateDashboard.defaultExpectation.params) {
+			mmUpdateDashboard.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateDashboard.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateDashboard
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateDashboard
+func (mmUpdateDashboard *mClientMockUpdateDashboard) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateDashboard {
+	if mmUpdateDashboard.mock.funcUpdateDashboard != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Set")
+	}
+
+	if mmUpdateDashboard.defaultExpectation == nil {
+		mmUpdateDashboard.defaultExpectation = &ClientMockUpdateDashboardExpectation{}
+	}
+
+	if mmUpdateDashboard.defaultExpectation.params != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Expect")
+	}
+
+	if mmUpdateDashboard.defaultExpectation.paramPtrs == nil {
+		mmUpdateDashboard.defaultExpectation.paramPtrs = &ClientMockUpdateDashboardParamPtrs{}
+	}
+	mmUpdateDashboard.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateDashboard.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateDashboard
+}
+
+// ExpectServiceIDParam2 sets up expected param serviceID for Client.UpdateDashboard
+func (mmUpdateDashboard *mClientMockUpdateDashboard) ExpectServiceIDParam2(serviceID string) *mClientMockUpdateDashboard {
+	if mmUpdateDashboard.mock.funcUpdateDashboard != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Set")
+	}
+
+	if mmUpdateDashboard.defaultExpectation == nil {
+		mmUpdateDashboard.defaultExpectation = &ClientMockUpdateDashboardExpectation{}
+	}
+
+	if mmUpdateDashboard.defaultExpectation.params != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Expect")
+	}
+
+	if mmUpdateDashboard.defaultExpectation.paramPtrs == nil {
+		mmUpdateDashboard.defaultExpectation.paramPtrs = &ClientMockUpdateDashboardParamPtrs{}
+	}
+	mmUpdateDashboard.defaultExpectation.paramPtrs.serviceID = &serviceID
+	mmUpdateDashboard.defaultExpectation.expectationOrigins.originServiceID = minimock.CallerInfo(1)
+
+	return mmUpdateDashboard
+}
+
+// ExpectDashboardIDParam3 sets up expected param dashboardID for Client.UpdateDashboard
+func (mmUpdateDashboard *mClientMockUpdateDashboard) ExpectDashboardIDParam3(dashboardID string) *mClientMockUpdateDashboard {
+	if mmUpdateDashboard.mock.funcUpdateDashboard != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Set")
+	}
+
+	if mmUpdateDashboard.defaultExpectation == nil {
+		mmUpdateDashboard.defaultExpectation = &ClientMockUpdateDashboardExpectation{}
+	}
+
+	if mmUpdateDashboard.defaultExpectation.params != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Expect")
+	}
+
+	if mmUpdateDashboard.defaultExpectation.paramPtrs == nil {
+		mmUpdateDashboard.defaultExpectation.paramPtrs = &ClientMockUpdateDashboardParamPtrs{}
+	}
+	mmUpdateDashboard.defaultExpectation.paramPtrs.dashboardID = &dashboardID
+	mmUpdateDashboard.defaultExpectation.expectationOrigins.originDashboardID = minimock.CallerInfo(1)
+
+	return mmUpdateDashboard
+}
+
+// ExpectDashboardParam4 sets up expected param dashboard for Client.UpdateDashboard
+func (mmUpdateDashboard *mClientMockUpdateDashboard) ExpectDashboardParam4(dashboard DashboardRequest) *mClientMockUpdateDashboard {
+	if mmUpdateDashboard.mock.funcUpdateDashboard != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Set")
+	}
+
+	if mmUpdateDashboard.defaultExpectation == nil {
+		mmUpdateDashboard.defaultExpectation = &ClientMockUpdateDashboardExpectation{}
+	}
+
+	if mmUpdateDashboard.defaultExpectation.params != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Expect")
+	}
+
+	if mmUpdateDashboard.defaultExpectation.paramPtrs == nil {
+		mmUpdateDashboard.defaultExpectation.paramPtrs = &ClientMockUpdateDashboardParamPtrs{}
+	}
+	mmUpdateDashboard.defaultExpectation.paramPtrs.dashboard = &dashboard
+	mmUpdateDashboard.defaultExpectation.expectationOrigins.originDashboard = minimock.CallerInfo(1)
+
+	return mmUpdateDashboard
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateDashboard
+func (mmUpdateDashboard *mClientMockUpdateDashboard) Inspect(f func(ctx context.Context, serviceID string, dashboardID string, dashboard DashboardRequest)) *mClientMockUpdateDashboard {
+	if mmUpdateDashboard.mock.inspectFuncUpdateDashboard != nil {
+		mmUpdateDashboard.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateDashboard")
+	}
+
+	mmUpdateDashboard.mock.inspectFuncUpdateDashboard = f
+
+	return mmUpdateDashboard
+}
+
+// Return sets up results that will be returned by Client.UpdateDashboard
+func (mmUpdateDashboard *mClientMockUpdateDashboard) Return(dp1 *Dashboard, err error) *ClientMock {
+	if mmUpdateDashboard.mock.funcUpdateDashboard != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Set")
+	}
+
+	if mmUpdateDashboard.defaultExpectation == nil {
+		mmUpdateDashboard.defaultExpectation = &ClientMockUpdateDashboardExpectation{mock: mmUpdateDashboard.mock}
+	}
+	mmUpdateDashboard.defaultExpectation.results = &ClientMockUpdateDashboardResults{dp1, err}
+	mmUpdateDashboard.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateDashboard.mock
+}
+
+// Set uses given function f to mock the Client.UpdateDashboard method
+func (mmUpdateDashboard *mClientMockUpdateDashboard) Set(f func(ctx context.Context, serviceID string, dashboardID string, dashboard DashboardRequest) (dp1 *Dashboard, err error)) *ClientMock {
+	if mmUpdateDashboard.defaultExpectation != nil {
+		mmUpdateDashboard.mock.t.Fatalf("Default expectation is already set for the Client.UpdateDashboard method")
+	}
+
+	if len(mmUpdateDashboard.expectations) > 0 {
+		mmUpdateDashboard.mock.t.Fatalf("Some expectations are already set for the Client.UpdateDashboard method")
+	}
+
+	mmUpdateDashboard.mock.funcUpdateDashboard = f
+	mmUpdateDashboard.mock.funcUpdateDashboardOrigin = minimock.CallerInfo(1)
+	return mmUpdateDashboard.mock
+}
+
+// When sets expectation for the Client.UpdateDashboard which will trigger the result defined by the following
+// Then helper
+func (mmUpdateDashboard *mClientMockUpdateDashboard) When(ctx context.Context, serviceID string, dashboardID string, dashboard DashboardRequest) *ClientMockUpdateDashboardExpectation {
+	if mmUpdateDashboard.mock.funcUpdateDashboard != nil {
+		mmUpdateDashboard.mock.t.Fatalf("ClientMock.UpdateDashboard mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateDashboardExpectation{
+		mock:               mmUpdateDashboard.mock,
+		params:             &ClientMockUpdateDashboardParams{ctx, serviceID, dashboardID, dashboard},
+		expectationOrigins: ClientMockUpdateDashboardExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateDashboard.expectations = append(mmUpdateDashboard.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateDashboard return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateDashboardExpectation) Then(dp1 *Dashboard, err error) *ClientMock {
+	e.results = &ClientMockUpdateDashboardResults{dp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateDashboard should be invoked
+func (mmUpdateDashboard *mClientMockUpdateDashboard) Times(n uint64) *mClientMockUpdateDashboard {
+	if n == 0 {
+		mmUpdateDashboard.mock.t.Fatalf("Times of ClientMock.UpdateDashboard mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateDashboard.expectedInvocations, n)
+	mmUpdateDashboard.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateDashboard
+}
+
+func (mmUpdateDashboard *mClientMockUpdateDashboard) invocationsDone() bool {
+	if len(mmUpdateDashboard.expectations) == 0 && mmUpdateDashboard.defaultExpectation == nil && mmUpdateDashboard.mock.funcUpdateDashboard == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateDashboard.mock.afterUpdateDashboardCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateDashboard.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateDashboard implements Client
+func (mmUpdateDashboard *ClientMock) UpdateDashboard(ctx context.Context, serviceID string, dashboardID string, dashboard DashboardRequest) (dp1 *Dashboard, err error) {
+	mm_atomic.AddUint64(&mmUpdateDashboard.beforeUpdateDashboardCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateDashboard.afterUpdateDashboardCounter, 1)
+
+	mmUpdateDashboard.t.Helper()
+
+	if mmUpdateDashboard.inspectFuncUpdateDashboard != nil {
+		mmUpdateDashboard.inspectFuncUpdateDashboard(ctx, serviceID, dashboardID, dashboard)
+	}
+
+	mm_params := ClientMockUpdateDashboardParams{ctx, serviceID, dashboardID, dashboard}
+
+	// Record call args
+	mmUpdateDashboard.UpdateDashboardMock.mutex.Lock()
+	mmUpdateDashboard.UpdateDashboardMock.callArgs = append(mmUpdateDashboard.UpdateDashboardMock.callArgs, &mm_params)
+	mmUpdateDashboard.UpdateDashboardMock.mutex.Unlock()
+
+	for _, e := range mmUpdateDashboard.UpdateDashboardMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.dp1, e.results.err
+		}
+	}
+
+	if mmUpdateDashboard.UpdateDashboardMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateDashboardParams{ctx, serviceID, dashboardID, dashboard}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateDashboard.t.Errorf("ClientMock.UpdateDashboard got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.serviceID != nil && !minimock.Equal(*mm_want_ptrs.serviceID, mm_got.serviceID) {
+				mmUpdateDashboard.t.Errorf("ClientMock.UpdateDashboard got unexpected parameter serviceID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.expectationOrigins.originServiceID, *mm_want_ptrs.serviceID, mm_got.serviceID, minimock.Diff(*mm_want_ptrs.serviceID, mm_got.serviceID))
+			}
+
+			if mm_want_ptrs.dashboardID != nil && !minimock.Equal(*mm_want_ptrs.dashboardID, mm_got.dashboardID) {
+				mmUpdateDashboard.t.Errorf("ClientMock.UpdateDashboard got unexpected parameter dashboardID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.expectationOrigins.originDashboardID, *mm_want_ptrs.dashboardID, mm_got.dashboardID, minimock.Diff(*mm_want_ptrs.dashboardID, mm_got.dashboardID))
+			}
+
+			if mm_want_ptrs.dashboard != nil && !minimock.Equal(*mm_want_ptrs.dashboard, mm_got.dashboard) {
+				mmUpdateDashboard.t.Errorf("ClientMock.UpdateDashboard got unexpected parameter dashboard, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.expectationOrigins.originDashboard, *mm_want_ptrs.dashboard, mm_got.dashboard, minimock.Diff(*mm_want_ptrs.dashboard, mm_got.dashboard))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateDashboard.t.Errorf("ClientMock.UpdateDashboard got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateDashboard.UpdateDashboardMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateDashboard.t.Fatal("No results are set for the ClientMock.UpdateDashboard")
+		}
+		return (*mm_results).dp1, (*mm_results).err
+	}
+	if mmUpdateDashboard.funcUpdateDashboard != nil {
+		return mmUpdateDashboard.funcUpdateDashboard(ctx, serviceID, dashboardID, dashboard)
+	}
+	mmUpdateDashboard.t.Fatalf("Unexpected call to ClientMock.UpdateDashboard. %v %v %v %v", ctx, serviceID, dashboardID, dashboard)
+	return
+}
+
+// UpdateDashboardAfterCounter returns a count of finished ClientMock.UpdateDashboard invocations
+func (mmUpdateDashboard *ClientMock) UpdateDashboardAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateDashboard.afterUpdateDashboardCounter)
+}
+
+// UpdateDashboardBeforeCounter returns a count of ClientMock.UpdateDashboard invocations
+func (mmUpdateDashboard *ClientMock) UpdateDashboardBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateDashboard.beforeUpdateDashboardCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateDashboard.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateDashboard *mClientMockUpdateDashboard) Calls() []*ClientMockUpdateDashboardParams {
+	mmUpdateDashboard.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateDashboardParams, len(mmUpdateDashboard.callArgs))
+	copy(argCopy, mmUpdateDashboard.callArgs)
+
+	mmUpdateDashboard.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateDashboardDone returns true if the count of the UpdateDashboard invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateDashboardDone() bool {
+	if m.UpdateDashboardMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateDashboardMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateDashboardMock.invocationsDone()
+}
+
+// MinimockUpdateDashboardInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateDashboardInspect() {
+	for _, e := range m.UpdateDashboardMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateDashboard at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateDashboardCounter := mm_atomic.LoadUint64(&m.afterUpdateDashboardCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateDashboardMock.defaultExpectation != nil && afterUpdateDashboardCounter < 1 {
+		if m.UpdateDashboardMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateDashboard at\n%s", m.UpdateDashboardMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateDashboard at\n%s with params: %#v", m.UpdateDashboardMock.defaultExpectation.expectationOrigins.origin, *m.UpdateDashboardMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateDashboard != nil && afterUpdateDashboardCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateDashboard at\n%s", m.funcUpdateDashboardOrigin)
+	}
+
+	if !m.UpdateDashboardMock.invocationsDone() && afterUpdateDashboardCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateDashboard at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateDashboardMock.expectedInvocations), m.UpdateDashboardMock.expectedInvocationsOrigin, afterUpdateDashboardCounter)
 	}
 }
 
@@ -47366,6 +49285,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockCreateClickPipeInspect()
 
+			m.MinimockCreateDashboardInspect()
+
 			m.MinimockCreateJWTProviderInspect()
 
 			m.MinimockCreatePostgresInspect()
@@ -47399,6 +49320,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockDeleteByocInfrastructureInspect()
 
 			m.MinimockDeleteClickPipeInspect()
+
+			m.MinimockDeleteDashboardInspect()
 
 			m.MinimockDeleteJWTProviderInspect()
 
@@ -47452,6 +49375,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockGetClickPipesServiceContextInspect()
 
+			m.MinimockGetDashboardInspect()
+
 			m.MinimockGetJWTProviderInspect()
 
 			m.MinimockGetMemberInspect()
@@ -47504,6 +49429,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockGetUpgradeWindowInspect()
 
+			m.MinimockListDashboardsInspect()
+
 			m.MinimockListMemberNotificationSettingsInspect()
 
 			m.MinimockListMembersInspect()
@@ -47547,6 +49474,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockUpdateClickPipeCdcScalingInspect()
 
 			m.MinimockUpdateClickPipeSettingsInspect()
+
+			m.MinimockUpdateDashboardInspect()
 
 			m.MinimockUpdateJWTProviderInspect()
 
@@ -47636,6 +49565,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockCreateByocInfrastructureDone() &&
 		m.MinimockCreateByocInfrastructureEnrollmentTokenDone() &&
 		m.MinimockCreateClickPipeDone() &&
+		m.MinimockCreateDashboardDone() &&
 		m.MinimockCreateJWTProviderDone() &&
 		m.MinimockCreatePostgresDone() &&
 		m.MinimockCreatePostgresPrivateEndpointDone() &&
@@ -47653,6 +49583,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockDeleteApiKeyDone() &&
 		m.MinimockDeleteByocInfrastructureDone() &&
 		m.MinimockDeleteClickPipeDone() &&
+		m.MinimockDeleteDashboardDone() &&
 		m.MinimockDeleteJWTProviderDone() &&
 		m.MinimockDeletePostgresDone() &&
 		m.MinimockDeletePostgresPrivateEndpointDone() &&
@@ -47679,6 +49610,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetClickPipeCdcScalingDone() &&
 		m.MinimockGetClickPipeSettingsDone() &&
 		m.MinimockGetClickPipesServiceContextDone() &&
+		m.MinimockGetDashboardDone() &&
 		m.MinimockGetJWTProviderDone() &&
 		m.MinimockGetMemberDone() &&
 		m.MinimockGetOrgPrivateEndpointConfigDone() &&
@@ -47705,6 +49637,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetUDFDone() &&
 		m.MinimockGetUDFAttachmentDone() &&
 		m.MinimockGetUpgradeWindowDone() &&
+		m.MinimockListDashboardsDone() &&
 		m.MinimockListMemberNotificationSettingsDone() &&
 		m.MinimockListMembersDone() &&
 		m.MinimockListNotificationTypesDone() &&
@@ -47727,6 +49660,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockUpdateClickPipeDone() &&
 		m.MinimockUpdateClickPipeCdcScalingDone() &&
 		m.MinimockUpdateClickPipeSettingsDone() &&
+		m.MinimockUpdateDashboardDone() &&
 		m.MinimockUpdateJWTProviderDone() &&
 		m.MinimockUpdateMemberNotificationSettingsDone() &&
 		m.MinimockUpdateOrganizationDone() &&
