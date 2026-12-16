@@ -85,6 +85,68 @@ func TestServiceResource_Create_warehouseName(t *testing.T) {
 	}
 }
 
+// A failed warehouse lookup after the service POST must not lose the new service: Create warns and saves state.
+func TestServiceResource_Create_warehouseLookupFailureSavesState(t *testing.T) {
+	ctx := context.Background()
+	r := &ServiceResource{}
+	sch := buildServiceSchema(t, ctx, r)
+
+	tests := []struct {
+		name    string
+		planned types.String
+		want    types.String
+	}{
+		{name: "a set name keeps the planned value", planned: types.StringValue("analytics"), want: types.StringValue("analytics")},
+		{name: "an unset name settles to null", planned: types.StringUnknown(), want: types.StringNull()},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			createResp := getBaseResponse("svc-new")
+			createResp.State = api.StateRunning
+			createResp.DataWarehouseId = strPtr("wh-1")
+
+			mc := minimock.NewController(t)
+			r.client = api.NewClientMock(mc).
+				CreateServiceMock.Return(&createResp, "api-generated-secret", nil).
+				WaitForServiceStateMock.Return(nil).
+				GetServiceMock.Return(&createResp, nil).
+				GetWarehouseMock.Expect(minimock.AnyContext, "wh-1").Return(nil, errors.New("status: 500, body: boom"))
+
+			plan := test.NewUpdater(encodableInitialState()).Update(func(s *models.ServiceResourceModel) {
+				s.DataWarehouseName = tt.planned
+				s.DataWarehouseID = types.StringUnknown()
+				s.BackupConfiguration = types.ObjectNull(models.BackupConfiguration{}.ObjectType().AttrTypes)
+				s.GeneratedPassword = types.StringUnknown()
+			}).Get()
+
+			planVal := tfsdk.Plan{Schema: sch}
+			if d := planVal.Set(ctx, &plan); d.HasError() {
+				t.Fatalf("encoding plan: %v", d.Errors())
+			}
+			resp := &resource.CreateResponse{State: tfsdk.State{Schema: sch}}
+			r.Create(ctx, resource.CreateRequest{Plan: planVal, Config: tfsdk.Config{Schema: sch, Raw: planVal.Raw}}, resp)
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("Create returned errors: %v", resp.Diagnostics.Errors())
+			}
+			if resp.Diagnostics.WarningsCount() != 1 {
+				t.Errorf("warnings = %v; want one warehouse lookup warning", resp.Diagnostics.Warnings())
+			}
+
+			var out models.ServiceResourceModel
+			if d := resp.State.Get(ctx, &out); d.HasError() {
+				t.Fatalf("decoding post-apply state: %v", d.Errors())
+			}
+			if want := types.StringValue("svc-new"); !out.ID.Equal(want) {
+				t.Errorf("id in state = %v; want %v", out.ID, want)
+			}
+			if !out.DataWarehouseName.Equal(tt.want) {
+				t.Errorf("warehouse_name in state = %v; want %v", out.DataWarehouseName, tt.want)
+			}
+		})
+	}
+}
+
 func TestServiceResource_warehouseNameValidators(t *testing.T) {
 	ctx := context.Background()
 	r := &ServiceResource{}

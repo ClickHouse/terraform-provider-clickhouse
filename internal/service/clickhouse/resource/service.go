@@ -2017,7 +2017,14 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	plan.ID = types.StringValue(s.Id)
 	plannedProtection := plan.DeletionProtection
 	err = r.syncServiceState(ctx, &plan, true)
-	if err != nil {
+	var warehouseErr *warehouseLookupError
+	if errors.As(err, &warehouseErr) {
+		// The service exists, so save it rather than lose track of it; the next refresh reads the name.
+		resp.Diagnostics.AddWarning(
+			"Could Not Read ClickHouse Warehouse Name",
+			"The service was created, but its warehouse_name could not be read: "+err.Error()+". The next refresh reads it again.",
+		)
+	} else if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading ClickHouse Service",
 			"Could not read ClickHouse service id "+plan.ID.ValueString()+": "+err.Error(),
@@ -2940,6 +2947,8 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 		return err
 	}
 
+	var warehouseErr error
+
 	// Overwrite items with refreshed state
 	if service.BYOCId != nil {
 		state.BYOCID = types.StringValue(*service.BYOCId)
@@ -2950,13 +2959,15 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 		state.DataWarehouseID = types.StringValue(*service.DataWarehouseId)
 		warehouse, err := r.client.GetWarehouse(ctx, *service.DataWarehouseId)
 		switch {
-		case api.IsNotFound(err):
+		case err != nil:
 			// Keep the name already in state; after a create the prior value is unknown, which state can't hold.
 			if state.DataWarehouseName.IsUnknown() {
 				state.DataWarehouseName = types.StringNull()
 			}
-		case err != nil:
-			return fmt.Errorf("get warehouse %s: %w", *service.DataWarehouseId, err)
+			if !api.IsNotFound(err) {
+				// Finish syncing the rest of the state first, so Create can still save the new service.
+				warehouseErr = &warehouseLookupError{warehouseId: *service.DataWarehouseId, cause: err}
+			}
 		default:
 			state.DataWarehouseName = types.StringValue(warehouse.Name)
 		}
@@ -3206,7 +3217,22 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 
 	state.DeletionProtection = deletionProtectionFromAPI(state.DeletionProtection, service.DeletionProtection)
 
-	return nil
+	return warehouseErr
+}
+
+// warehouseLookupError is returned by syncServiceState when the warehouse name could not be read. The rest of
+// the state is synced, so Create can save the new service and only warn.
+type warehouseLookupError struct {
+	warehouseId string
+	cause       error
+}
+
+func (e *warehouseLookupError) Error() string {
+	return fmt.Sprintf("get warehouse %s: %v", e.warehouseId, e.cause)
+}
+
+func (e *warehouseLookupError) Unwrap() error {
+	return e.cause
 }
 
 // deletionProtectionFromAPI reads an omitted field as off (the API always reports a protected service) and never turns an unset value into false, so organizations without the feature see no drift.
