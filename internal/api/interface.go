@@ -15,7 +15,6 @@ type Client interface {
 	GetService(ctx context.Context, serviceId string) (*Service, error)
 	GetServiceBase(ctx context.Context, serviceId string) (*Service, error)
 	ListServices(ctx context.Context, filters []string) ([]Service, error)
-	GetWarehouse(ctx context.Context, warehouseId string) (*Warehouse, error)
 	ListServiceProfiles(ctx context.Context, regionId string, byocId string) ([]ServiceProfile, error)
 	CreateByocInfrastructure(ctx context.Context, r ByocInfrastructureCreateRequest) (*ByocInfrastructure, error)
 	ValidateByocInfrastructure(ctx context.Context, r ByocInfrastructureValidateRequest) (*ByocInfrastructureValidation, error)

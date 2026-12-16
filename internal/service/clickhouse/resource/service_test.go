@@ -734,7 +734,7 @@ func TestServiceResource_syncServiceState(t *testing.T) {
 				client: apiClientMock,
 			}
 
-			err := r.syncServiceState(ctx, &tt.state, tt.updateTimestamp, &diag.Diagnostics{})
+			err := r.syncServiceState(ctx, &tt.state, tt.updateTimestamp)
 
 			if (err != nil) != tt.wantErr {
 				t.Errorf("%s error does not match:\ngot  = %v\nwant = %v", tt.name, err, tt.wantErr)
@@ -4013,7 +4013,7 @@ func TestServiceResource_syncReplicaAwareRouting(t *testing.T) {
 			NativeEnabled: &nativeEnabled,
 		}, nil)}
 
-		if err := r.syncServiceState(ctx, &current, false, &diag.Diagnostics{}); err != nil {
+		if err := r.syncServiceState(ctx, &current, false); err != nil {
 			t.Fatalf("syncServiceState: %v", err)
 		}
 		want := models.ReplicaAwareRouting{HTTPEnabled: types.BoolValue(true), NativeEnabled: types.BoolValue(false)}.ObjectValue()
@@ -4034,7 +4034,7 @@ func TestServiceResource_syncReplicaAwareRouting(t *testing.T) {
 			GetServiceMock.Return(&service, nil).
 			GetReplicaAwareRoutingMock.Return(nil, errors.New("status: 403, body: feature not enabled"))}
 
-		if err := r.syncServiceState(ctx, &current, false, &diag.Diagnostics{}); err != nil {
+		if err := r.syncServiceState(ctx, &current, false); err != nil {
 			t.Fatalf("syncServiceState: %v", err)
 		}
 		if !current.ReplicaAwareRouting.IsNull() {
@@ -4054,7 +4054,7 @@ func TestServiceResource_syncReplicaAwareRouting(t *testing.T) {
 			return &api.ReplicaAwareRouting{}, nil
 		})}
 
-		if err := r.syncServiceState(ctx, &current, false, &diag.Diagnostics{}); err != nil {
+		if err := r.syncServiceState(ctx, &current, false); err != nil {
 			t.Fatalf("syncServiceState: %v", err)
 		}
 		if called {

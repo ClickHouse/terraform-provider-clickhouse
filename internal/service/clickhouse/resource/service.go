@@ -123,12 +123,8 @@ func (r *ServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				},
 			},
 			"warehouse_name": schema.StringAttribute{
-				Description: "Name of the warehouse created with this service when it is created as a primary service (i.e. when `warehouse_id` is not set). It must be unique in the organization (case-insensitive) and 1 to 50 characters long, using letters, digits and spaces. If not set, the warehouse is named `<service name> warehouse`. Can't be combined with `warehouse_id`. On a secondary service, this shows the name of the warehouse the service joined. It can't be changed on an existing service: rename the warehouse in the ClickHouse Cloud console and update the config to match.",
+				Description: "Name of the warehouse created with this service. Only used when a primary service is created (i.e. when `warehouse_id` is not set): it must be unique in the organization and 1 to 50 characters long. If not set, the warehouse is named after the service. Can't be combined with `warehouse_id`. The provider does not read the name back, so this attribute holds the configured value only, and it can't be set or changed on an existing service.",
 				Optional:    true,
-				Computed:    true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
 				Validators: []validator.String{
 					stringvalidator.ConflictsWith(path.MatchRoot("warehouse_id")),
 					stringvalidator.LengthBetween(1, 50),
@@ -814,13 +810,15 @@ func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 			)
 		}
 
-		// There is no API to rename a warehouse, and replacing the service would destroy a primary service's
-		// data, so a changed name is an error rather than RequiresReplace. A null config keeps the computed name.
+		// warehouse_name is only sent when the service is created. There is no API to rename a warehouse, and
+		// replacing the service would destroy a primary service's data, so a changed name is an error rather than
+		// RequiresReplace. A name added to an existing service (imported, or created before warehouse_name existed)
+		// is rejected too: it would have no effect. Removing the attribute is fine; it only clears it from state.
 		if !config.DataWarehouseName.IsNull() && !config.DataWarehouseName.IsUnknown() && !config.DataWarehouseName.Equal(state.DataWarehouseName) {
 			resp.Diagnostics.AddAttributeError(
 				path.Root("warehouse_name"),
 				"Invalid Update",
-				"warehouse_name can't be changed on an existing service; rename the warehouse in the ClickHouse Cloud console and update the config to match",
+				"warehouse_name is only used when the service is created, and can't be set or changed on an existing service. Keep the value the service was created with, or remove warehouse_name from the configuration. The warehouse isn't renamed either way.",
 			)
 		}
 
@@ -2016,7 +2014,7 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	// Map response body to schema and populate Computed attribute values
 	plan.ID = types.StringValue(s.Id)
 	plannedProtection := plan.DeletionProtection
-	err = r.syncServiceState(ctx, &plan, true, &resp.Diagnostics)
+	err = r.syncServiceState(ctx, &plan, true)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading ClickHouse Service",
@@ -2045,7 +2043,7 @@ func (r *ServiceResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	err := r.syncServiceState(ctx, &state, false, &resp.Diagnostics)
+	err := r.syncServiceState(ctx, &state, false)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading ClickHouse Service",
@@ -2537,7 +2535,7 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	plannedProtection := plan.DeletionProtection
-	err := r.syncServiceState(ctx, &plan, true, &resp.Diagnostics)
+	err := r.syncServiceState(ctx, &plan, true)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error syncing service state",
@@ -2923,9 +2921,8 @@ func (r *ServiceResource) UpgradeState(ctx context.Context) map[int64]resource.S
 	}
 }
 
-// syncServiceState fetches the latest state ClickHouse Cloud API and updates the Terraform state. Problems that
-// must not fail the operation, like a failed warehouse name lookup, are added to diags as warnings.
-func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.ServiceResourceModel, updateTimestamp bool, diags *diag.Diagnostics) error {
+// syncServiceState fetches the latest state ClickHouse Cloud API and updates the Terraform state.
+func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.ServiceResourceModel, updateTimestamp bool) error {
 	if state.ID.IsNull() {
 		return errors.New("service ID must be set to fetch the service")
 	}
@@ -2949,28 +2946,8 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 	}
 	if service.DataWarehouseId != nil {
 		state.DataWarehouseID = types.StringValue(*service.DataWarehouseId)
-		warehouse, err := r.client.GetWarehouse(ctx, *service.DataWarehouseId)
-		switch {
-		case err != nil:
-			// Keep the name already in state; after a create the prior value is unknown, which state can't hold.
-			if state.DataWarehouseName.IsUnknown() {
-				state.DataWarehouseName = types.StringNull()
-			}
-			// warehouse_name is informational, so a failed lookup must not fail a refresh or lose the state of a
-			// service that Create or Update has already changed. The next refresh tries again.
-			if !api.IsNotFound(err) {
-				diags.AddAttributeWarning(
-					path.Root("warehouse_name"),
-					"Could Not Read ClickHouse Warehouse Name",
-					fmt.Sprintf("Could not read warehouse %s, so warehouse_name keeps its previous value. The next refresh tries again. Error: %v", *service.DataWarehouseId, err),
-				)
-			}
-		default:
-			state.DataWarehouseName = types.StringValue(warehouse.Name)
-		}
 	} else {
 		state.DataWarehouseID = types.StringNull()
-		state.DataWarehouseName = types.StringNull()
 	}
 	state.IsPrimary = types.BoolValue(*service.IsPrimary)
 	state.ReadOnly = types.BoolValue(service.ReadOnly)
