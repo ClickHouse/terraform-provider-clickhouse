@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -29,17 +30,24 @@ func TestCreateApp(t *testing.T) {
 				t.Errorf("body[%q] = %v, want %v", k, body[k], v)
 			}
 		}
-		_, _ = io.WriteString(w, `{"data":{"id":"a1","name":"n","isShared":false,"code":"c","purpose":"","versionId":"v1",
+		// Tags too: an omitted value clears them on update.
+		if tags, ok := body["tags"].([]any); !ok || len(tags) != 1 || tags[0] != "a" {
+			t.Errorf("body[\"tags\"] = %v, want [a]", body["tags"])
+		}
+		_, _ = io.WriteString(w, `{"data":{"id":"a1","name":"n","isShared":false,"tags":["a"],"code":"c","purpose":"","versionId":"v1",
 			"manifest":{"purpose":"","requests":[],"queries":[],"runtimeVersion":1,"builtAt":""},
 			"createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z"}}`)
 	})
 
-	app, err := c.CreateApp(context.Background(), AppInput{Name: "n", Code: "c"})
+	app, err := c.CreateApp(context.Background(), AppInput{Name: "n", Tags: []string{"a"}, Code: "c"})
 	if err != nil {
 		t.Fatalf("CreateApp: %v", err)
 	}
 	if app.ID != "a1" || app.VersionID == nil || *app.VersionID != "v1" || app.Code == nil || *app.Code != "c" {
 		t.Errorf("unexpected app: %+v", app)
+	}
+	if app.Tags == nil || len(*app.Tags) != 1 || (*app.Tags)[0] != "a" {
+		t.Errorf("tags = %v, want [a]", app.Tags)
 	}
 }
 
@@ -59,6 +67,10 @@ func TestGetApp_NoVersion(t *testing.T) {
 	}
 	if app.Code != nil || app.Purpose != nil || app.VersionID != nil {
 		t.Errorf("expected null code, purpose and versionId, got %+v", app)
+	}
+	// A server that predates app tags omits them.
+	if app.Tags != nil {
+		t.Errorf("tags = %v, want nil when absent", *app.Tags)
 	}
 }
 
@@ -118,13 +130,13 @@ func TestUpdateApp(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Fatalf("decode request body: %v", err)
 		}
-		if body != (AppInput{Name: "n2", IsShared: true, Code: "c2", Purpose: "p"}) {
+		if want := (AppInput{Name: "n2", IsShared: true, Tags: []string{"x"}, Code: "c2", Purpose: "p"}); !reflect.DeepEqual(body, want) {
 			t.Errorf("unexpected body: %+v", body)
 		}
 		_, _ = io.WriteString(w, `{"data":{"id":"a1","name":"n2","isShared":true,"code":"c2","purpose":"p","versionId":"v2"}}`)
 	})
 
-	app, err := c.UpdateApp(context.Background(), "a1", AppInput{Name: "n2", IsShared: true, Code: "c2", Purpose: "p"})
+	app, err := c.UpdateApp(context.Background(), "a1", AppInput{Name: "n2", IsShared: true, Tags: []string{"x"}, Code: "c2", Purpose: "p"})
 	if err != nil {
 		t.Fatalf("UpdateApp: %v", err)
 	}
