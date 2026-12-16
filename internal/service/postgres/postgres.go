@@ -27,6 +27,7 @@ func (servicePackage) Resources() []func() upstreamresource.Resource {
 		resource.NewPostgresServiceResource,
 		resource.NewPostgresPrivateEndpointResource,
 		resource.NewPostgresPrivateEndpointAttachmentResource,
+		resource.NewPostgresJWTProviderResource,
 	}
 }
 
