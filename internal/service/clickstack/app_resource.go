@@ -145,8 +145,10 @@ func (r *appResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 				Description: fmt.Sprintf("Tags for finding the app, as on dashboards: up to %d, each at most %d "+
 					"characters, without duplicates. Requires a ClickStack API that supports app tags. When unset, "+
 					"Terraform keeps the app's current tags, including any added in the UI; removing the attribute "+
-					"after setting it keeps the last applied tags, so set `[]` to clear them. Provider default "+
-					"tags are not listed here; see `tags_all`.", maxTags, maxTagLength),
+					"after setting it keeps the last applied tags, so set `[]` to clear them. After upgrading from a "+
+					"provider version without app tags, run the first apply with a refresh (not `-refresh=false`): "+
+					"until state records the app's tags, an update that leaves `tags` unset replaces them with the "+
+					"provider default tags. Provider default tags are not listed here; see `tags_all`.", maxTags, maxTagLength),
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
 				Validators: []validator.List{
 					listvalidator.SizeAtMost(maxTags),
@@ -224,7 +226,7 @@ func (r *appResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	resp.Diagnostics.Append(r.planTagsAll(ctx, &plan, cfg)...)
+	resp.Diagnostics.Append(r.planTagsAll(ctx, &plan, state, cfg, hasState)...)
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root(tagsAllAttr), plan.TagsAll)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -245,7 +247,17 @@ func (r *appResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 // planTagsAll sets the plan's tags_all to its own tags plus the provider
 // defaults, or unknown while its tags are. toClient sends [] for tags left
 // unset on create, so those are known too.
-func (r *appResource) planTagsAll(ctx context.Context, plan *appResourceModel, cfg appResourceModel) diag.Diagnostics {
+//
+// State written before app tags existed, and not yet refreshed (as with
+// -refresh=false), has null tags and tags_all. The framework leaves the
+// computed tags null only when nothing else changes, so tags_all stays null
+// too: planning it would turn an unchanged app into an update. The next
+// refresh fills both from the server.
+func (r *appResource) planTagsAll(ctx context.Context, plan *appResourceModel, state, cfg appResourceModel, hasState bool) diag.Diagnostics {
+	if hasState && state.TagsAll.IsNull() && plan.Tags.IsNull() {
+		plan.TagsAll = types.SetNull(types.StringType)
+		return nil
+	}
 	plan.TagsAll = types.SetUnknown(types.StringType)
 	if !fullyKnown(plan.Tags) && !cfg.Tags.IsNull() {
 		return nil
@@ -573,10 +585,11 @@ func (r *appResource) ImportState(ctx context.Context, req resource.ImportStateR
 
 // --- conversion helpers ---
 
-// ownTags is the app's own tags, [] when unset or not yet known.
+// ownTags is the app's own tags, [] when unset or when the list or any tag in
+// it is not yet known.
 func (m *appResourceModel) ownTags(ctx context.Context) ([]string, diag.Diagnostics) {
 	tags := []string{}
-	if !known(m.Tags) {
+	if !fullyKnown(m.Tags) {
 		return tags, nil
 	}
 	return tags, m.Tags.ElementsAs(ctx, &tags, false)

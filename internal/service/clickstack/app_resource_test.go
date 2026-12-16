@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -848,6 +849,46 @@ func TestAppResource_ValidateInput_Tags(t *testing.T) {
 	input, ok, _ := m.validateInput(context.Background(), []string{"tf"})
 	if !ok || !slices.Equal(input.Tags, []string{"tf"}) {
 		t.Errorf("validate body tags = %v (ok %v), want the defaults alone for unknown tags", input.Tags, ok)
+	}
+}
+
+func TestAppResource_ValidateInput_PartlyUnknownTags(t *testing.T) {
+	t.Parallel()
+	m := appModel("c", "")
+	m.Tags = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("a"), types.StringUnknown()})
+	input, ok, diags := m.validateInput(context.Background(), []string{"tf"})
+	if diags.HasError() {
+		t.Fatalf("validateInput: %s", diags)
+	}
+	if !ok || !slices.Equal(input.Tags, []string{"tf"}) {
+		t.Errorf("validate body tags = %v (ok %v), want the defaults alone for partly unknown tags", input.Tags, ok)
+	}
+}
+
+func TestAppResource_PlanTagsAll_PreTagsState(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	r := &appResource{defaultTags: []string{"tf"}}
+	state := appModel("c", "")
+	state.Tags, state.TagsAll = types.ListNull(types.StringType), types.SetNull(types.StringType)
+
+	// Unchanged app from before tags: tags stays null, so tags_all must too.
+	plan := state
+	if diags := r.planTagsAll(ctx, &plan, state, state, true); diags.HasError() {
+		t.Fatalf("planTagsAll: %s", diags)
+	}
+	if !plan.TagsAll.IsNull() {
+		t.Errorf("tags_all = %v, want null to match the unrefreshed state", plan.TagsAll)
+	}
+
+	// Once something else changes, the framework marks tags unknown and tags_all is planned.
+	plan = state
+	plan.Tags = types.ListUnknown(types.StringType)
+	if diags := r.planTagsAll(ctx, &plan, state, state, true); diags.HasError() {
+		t.Fatalf("planTagsAll: %s", diags)
+	}
+	if want, _ := tagsSet([]string{"tf"}); !plan.TagsAll.Equal(want) {
+		t.Errorf("tags_all = %v, want %v", plan.TagsAll, want)
 	}
 }
 
