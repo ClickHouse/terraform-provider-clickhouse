@@ -123,7 +123,7 @@ func (r *ServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				},
 			},
 			"warehouse_name": schema.StringAttribute{
-				Description: "Name of the warehouse created with this service when it is created as a primary service (i.e. when `warehouse_id` is not set). It must be unique in the organization (case-insensitive) and 1 to 50 characters long, using letters, digits and spaces. If not set, the warehouse is named after the service. Can't be combined with `warehouse_id`. On a secondary service, this shows the name of the warehouse the service joined. It can't be changed on an existing service: rename the warehouse in the ClickHouse Cloud console and update the config to match.",
+				Description: "Name of the warehouse created with this service when it is created as a primary service (i.e. when `warehouse_id` is not set). It must be unique in the organization (case-insensitive) and 1 to 50 characters long, using letters, digits and spaces. If not set, the warehouse is named `<service name> warehouse`. Can't be combined with `warehouse_id`. On a secondary service, this shows the name of the warehouse the service joined. It can't be changed on an existing service: rename the warehouse in the ClickHouse Cloud console and update the config to match.",
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
