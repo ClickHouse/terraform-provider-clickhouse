@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 )
 
 // canonicalizeJSON returns a stable form of a JSON document for semantic
@@ -119,4 +120,17 @@ func (m jsonEqualPlanModifier) MarkdownDescription(ctx context.Context) string {
 // equal JSON (whole-document comparison, no key stripping).
 func (m jsonEqualPlanModifier) PlanModifyString(_ context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
 	suppressEqualJSONDiff(req, resp, canonicalizeJSON)
+}
+
+// teamRequiresReplace forces replacement when team changes, except from null:
+// null already means the API key's team, so setting team on a resource imported
+// by bare ID updates it in place. Moving it to another team then needs -replace.
+func teamRequiresReplace() planmodifier.String {
+	return stringplanmodifier.RequiresReplaceIf(
+		func(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+			resp.RequiresReplace = !req.StateValue.IsNull()
+		},
+		"Changing team forces replacement, except setting it when it was unset.",
+		"Changing `team` forces replacement, except setting it when it was unset.",
+	)
 }

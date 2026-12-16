@@ -93,7 +93,7 @@ variable "promql_source_id" { type = string }
 
 ### Optional
 
-- `team` (String) Team ID to manage this dashboard under (`x-hdx-team`). Changing this forces replacement.
+- `team` (String) Team ID to manage this dashboard under (`x-hdx-team`). Changing this forces replacement. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.
 
 ### Read-Only
 

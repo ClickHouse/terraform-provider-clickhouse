@@ -94,8 +94,8 @@ func (r *webhookResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			teamAttr: schema.StringAttribute{
 				Optional: true,
 				Description: "Team ID to manage this webhook under, sent as the `x-hdx-team` header. " +
-					"Defaults to the API key's team. Changing this forces the webhook to be replaced.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+					"Defaults to the API key's team. Changing this forces the webhook to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.",
+				PlanModifiers: []planmodifier.String{teamRequiresReplace()},
 			},
 			nameAttr: schema.StringAttribute{
 				Required:    true,

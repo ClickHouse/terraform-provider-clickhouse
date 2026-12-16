@@ -179,7 +179,7 @@ resource "clickhouse_clickstack_source" "prometheus" {
 - `span_name_expression` (String) Expression to extract the span name. Required for `trace`.
 - `status_code_expression` (String) Expression to extract the span status code.
 - `status_message_expression` (String) Expression to extract the span status message.
-- `team` (String) Team ID to manage this source under, sent as the `x-hdx-team` header. Defaults to the API key's team. Only honored by multi-team (EE) deployments. Changing this forces the source to be replaced.
+- `team` (String) Team ID to manage this source under, sent as the `x-hdx-team` header. Defaults to the API key's team. Only honored by multi-team (EE) deployments. Changing this forces the source to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.
 - `trace_id_expression` (String) Expression to extract the trace ID.
 - `trace_source_id` (String) Correlated trace source ID. Required for `session`.
 - `use_text_index_for_implicit_column` (String) Whether to use ClickHouse text indices for the implicit column: `auto`, `enabled`, or `disabled`.

@@ -240,7 +240,7 @@ func TestPlanReplacesApp(t *testing.T) {
 		{"create", withTeam(types.StringValue("t1")), appResourceModel{}, false, false},
 		{"default team unchanged", withTeam(types.StringNull()), withTeam(types.StringNull()), true, false},
 		{"team unchanged", withTeam(types.StringValue("t1")), withTeam(types.StringValue("t1")), true, false},
-		{"team set", withTeam(types.StringValue("t2")), withTeam(types.StringNull()), true, true},
+		{"team set from unset", withTeam(types.StringValue("t2")), withTeam(types.StringNull()), true, false},
 		{"team changed", withTeam(types.StringValue("t2")), withTeam(types.StringValue("t1")), true, true},
 		{"team removed", withTeam(types.StringNull()), withTeam(types.StringValue("t1")), true, true},
 		// RequiresReplace treats an unknown planned value as a change too.
@@ -263,6 +263,7 @@ func TestAppResource_Schema_OnlyTeamRequiresReplace(t *testing.T) {
 	ctx := context.Background()
 	replaceString := stringplanmodifier.RequiresReplace().Description(ctx)
 	replaceBool := boolplanmodifier.RequiresReplace().Description(ctx)
+	replaceTeam := teamRequiresReplace().Description(ctx)
 
 	var replacing []string
 	for name, a := range appTestSchema(t).Attributes {
@@ -280,7 +281,7 @@ func TestAppResource_Schema_OnlyTeamRequiresReplace(t *testing.T) {
 			t.Fatalf("attribute %q has unhandled type %T; extend this test", name, a)
 		}
 		for _, d := range descs {
-			if d == replaceString || d == replaceBool {
+			if d == replaceString || d == replaceBool || d == replaceTeam {
 				replacing = append(replacing, name)
 			}
 		}
@@ -341,6 +342,8 @@ func TestAppResource_ModifyPlan_Validation(t *testing.T) {
 	moved := appModel("c", "p")
 	moved.Team = types.StringValue("t2")
 	moved.VersionID = types.StringUnknown()
+	inTeam := appModel("c", "p")
+	inTeam.Team = types.StringValue("t1")
 
 	cases := []struct {
 		name      string
@@ -365,7 +368,8 @@ func TestAppResource_ModifyPlan_Validation(t *testing.T) {
 		},
 		{"destroy is not sent", nil, &state, valid, 0, nil, ""},
 		// team forces a replacement, which creates a new app from this body.
-		{"team-only change is validated", &moved, &state, valid, 1, nil, ""},
+		{"team-only change is validated", &moved, &inTeam, valid, 1, nil, ""},
+		{"setting an unset team is not sent", &moved, &state, valid, 0, nil, ""},
 		{
 			"missing endpoint warns", &created, nil,
 			func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }, 1,

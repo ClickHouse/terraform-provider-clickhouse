@@ -86,9 +86,11 @@ func (r *connectionResource) Schema(_ context.Context, _ resource.SchemaRequest,
 					"header. Defaults to the API key's team. Only honored by multi-team (EE) " +
 					"deployments, which validate the API key's membership in the team; single-team " +
 					"(OSS) deployments ignore it. Changing this forces the connection to be " +
-					"replaced, since a connection ID is scoped to a single team.",
+					"replaced, since a connection ID is scoped to a single team. Setting it where it was " +
+					"unset, as after an import by bare ID, updates in place; use `-replace` if the " +
+					"connection is not in the API key's team.",
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					teamRequiresReplace(),
 				},
 			},
 			nameAttr: schema.StringAttribute{

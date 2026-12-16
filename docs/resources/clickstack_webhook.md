@@ -64,7 +64,7 @@ resource "clickhouse_clickstack_webhook" "generic" {
 - `headers_version` (String) Arbitrary value that, when changed, forces the write-only `headers` to be re-sent to the API. Because `headers` is write-only, Terraform cannot see a change to its value: editing the `headers` block alone produces no plan diff and no update, so bump this version (any new value) to roll a rotated secret. Note: this re-sends the CURRENT `headers` value; it does NOT clear the secret. Omitting `headers` leaves the last-sent value in place server-side — clearing a secret is not supported through this resource; recreate the webhook to remove it.
 - `query_params` (Map of String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only URL query parameters sent with the webhook request. Never stored in state or returned by the API. Not allowed for the `slack` service. Bump `query_params_version` to re-send after a change.
 - `query_params_version` (String) Arbitrary value that, when changed, forces the write-only `query_params` to be re-sent to the API. As with `headers_version`, it re-sends the current value and cannot clear the secret; recreate the webhook to remove it.
-- `team` (String) Team ID to manage this webhook under, sent as the `x-hdx-team` header. Defaults to the API key's team. Changing this forces the webhook to be replaced.
+- `team` (String) Team ID to manage this webhook under, sent as the `x-hdx-team` header. Defaults to the API key's team. Changing this forces the webhook to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.
 
 ### Read-Only
 

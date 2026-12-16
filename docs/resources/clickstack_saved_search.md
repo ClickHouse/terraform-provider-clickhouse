@@ -45,7 +45,7 @@ resource "clickhouse_clickstack_saved_search" "errors" {
 - `order_by` (String) Order-by expression. Defaults to empty.
 - `select` (String) Comma-separated column expressions to select. Defaults to empty.
 - `tags` (List of String) Tags applied to the saved search.
-- `team` (String) Team ID to manage this saved search under (`x-hdx-team`). Changing this forces the saved search to be replaced.
+- `team` (String) Team ID to manage this saved search under (`x-hdx-team`). Changing this forces the saved search to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.
 - `where` (String) Row filter expression. Defaults to empty.
 - `where_language` (String) Language of `where`: `lucene` (default) or `sql`.
 

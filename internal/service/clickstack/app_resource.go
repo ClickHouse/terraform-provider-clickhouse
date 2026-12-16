@@ -114,8 +114,8 @@ func (r *appResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 			teamAttr: schema.StringAttribute{
 				Optional: true,
 				Description: "Team ID to manage this app under (`x-hdx-team`). Self-hosted only. " +
-					"Changing this forces the app to be replaced.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+					"Changing this forces the app to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.",
+				PlanModifiers: []planmodifier.String{teamRequiresReplace()},
 			},
 			nameAttr: schema.StringAttribute{
 				Required:    true,
@@ -210,13 +210,13 @@ func (r *appResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 }
 
 // planReplacesApp reports whether the plan replaces an existing app: team is
-// the only attribute with RequiresReplace, so a replacement is a team change.
+// the only attribute that forces it, so a replacement mirrors teamRequiresReplace.
 // resp.RequiresReplace can't tell: the framework hands ModifyPlan an empty list
 // and merges in the attribute plan modifiers' paths only afterwards.
 // TestAppResource_Schema_OnlyTeamRequiresReplace fails if another attribute
 // gains RequiresReplace without this being updated.
 func planReplacesApp(plan, state appResourceModel, hasState bool) bool {
-	return hasState && !plan.Team.Equal(state.Team)
+	return hasState && !state.Team.IsNull() && !plan.Team.Equal(state.Team)
 }
 
 // needsAPIValidation reports whether a plan sends the API anything it hasn't

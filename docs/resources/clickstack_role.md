@@ -64,7 +64,7 @@ resource "clickhouse_clickstack_role" "restricted_editor" {
 ### Optional
 
 - `description` (String) Human-readable description of the role.
-- `team` (String) Team ID to manage this role under, sent as the `x-hdx-team` header. Defaults to the API key's team. Changing this forces the role to be replaced.
+- `team` (String) Team ID to manage this role under, sent as the `x-hdx-team` header. Defaults to the API key's team. Changing this forces the role to be replaced. Setting it where it was unset, as after an import by bare ID, updates in place; use `-replace` if the resource is not in the API key's team.
 
 ### Read-Only
 
