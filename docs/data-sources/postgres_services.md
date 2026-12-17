@@ -63,6 +63,7 @@ Read-Only:
 - `ha_type` (String)
 - `id` (String)
 - `is_primary` (Boolean)
+- `mcp_enabled` (Boolean) Whether remote MCP clients can reach the Postgres service. A read replica reports its primary's setting. `false` and unset both mean MCP access is off.
 - `name` (String)
 - `postgres_version` (String)
 - `region` (String)
