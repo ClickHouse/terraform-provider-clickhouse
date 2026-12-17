@@ -5615,7 +5615,9 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 
 		if clickPipe.Source.MySQL.ServerID != nil {
 			mysqlModel.ServerID = types.Int64Value(int64(*clickPipe.Source.MySQL.ServerID))
-		} else if !stateMySQLModel.ServerID.IsNull() {
+		} else if !stateMySQLModel.ServerID.IsNull() && !stateMySQLModel.ServerID.IsUnknown() {
+			// On create the state is the plan, where an omitted server_id is unknown;
+			// copying it would leave the value unknown after apply.
 			mysqlModel.ServerID = stateMySQLModel.ServerID
 		} else {
 			mysqlModel.ServerID = types.Int64Null()
