@@ -565,6 +565,13 @@ type ClientMock struct {
 	beforeGetUpgradeWindowCounter uint64
 	GetUpgradeWindowMock          mClientMockGetUpgradeWindow
 
+	funcGetWarehouse          func(ctx context.Context, warehouseId string) (wp1 *Warehouse, err error)
+	funcGetWarehouseOrigin    string
+	inspectFuncGetWarehouse   func(ctx context.Context, warehouseId string)
+	afterGetWarehouseCounter  uint64
+	beforeGetWarehouseCounter uint64
+	GetWarehouseMock          mClientMockGetWarehouse
+
 	funcListMemberNotificationSettings          func(ctx context.Context, userID string) (na1 []NotificationSetting, err error)
 	funcListMemberNotificationSettingsOrigin    string
 	inspectFuncListMemberNotificationSettings   func(ctx context.Context, userID string)
@@ -851,6 +858,13 @@ type ClientMock struct {
 	afterUpdateUpgradeWindowCounter  uint64
 	beforeUpdateUpgradeWindowCounter uint64
 	UpdateUpgradeWindowMock          mClientMockUpdateUpgradeWindow
+
+	funcUpdateWarehouse          func(ctx context.Context, warehouseId string, u WarehouseUpdate) (wp1 *Warehouse, err error)
+	funcUpdateWarehouseOrigin    string
+	inspectFuncUpdateWarehouse   func(ctx context.Context, warehouseId string, u WarehouseUpdate)
+	afterUpdateWarehouseCounter  uint64
+	beforeUpdateWarehouseCounter uint64
+	UpdateWarehouseMock          mClientMockUpdateWarehouse
 
 	funcUploadUDFArchive          func(ctx context.Context, uploadURL string, archive []byte) (err error)
 	funcUploadUDFArchiveOrigin    string
@@ -1186,6 +1200,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.GetUpgradeWindowMock = mClientMockGetUpgradeWindow{mock: m}
 	m.GetUpgradeWindowMock.callArgs = []*ClientMockGetUpgradeWindowParams{}
 
+	m.GetWarehouseMock = mClientMockGetWarehouse{mock: m}
+	m.GetWarehouseMock.callArgs = []*ClientMockGetWarehouseParams{}
+
 	m.ListMemberNotificationSettingsMock = mClientMockListMemberNotificationSettings{mock: m}
 	m.ListMemberNotificationSettingsMock.callArgs = []*ClientMockListMemberNotificationSettingsParams{}
 
@@ -1308,6 +1325,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.UpdateUpgradeWindowMock = mClientMockUpdateUpgradeWindow{mock: m}
 	m.UpdateUpgradeWindowMock.callArgs = []*ClientMockUpdateUpgradeWindowParams{}
+
+	m.UpdateWarehouseMock = mClientMockUpdateWarehouse{mock: m}
+	m.UpdateWarehouseMock.callArgs = []*ClientMockUpdateWarehouseParams{}
 
 	m.UploadUDFArchiveMock = mClientMockUploadUDFArchive{mock: m}
 	m.UploadUDFArchiveMock.callArgs = []*ClientMockUploadUDFArchiveParams{}
@@ -29050,6 +29070,349 @@ func (m *ClientMock) MinimockGetUpgradeWindowInspect() {
 	}
 }
 
+type mClientMockGetWarehouse struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockGetWarehouseExpectation
+	expectations       []*ClientMockGetWarehouseExpectation
+
+	callArgs []*ClientMockGetWarehouseParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockGetWarehouseExpectation specifies expectation struct of the Client.GetWarehouse
+type ClientMockGetWarehouseExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockGetWarehouseParams
+	paramPtrs          *ClientMockGetWarehouseParamPtrs
+	expectationOrigins ClientMockGetWarehouseExpectationOrigins
+	results            *ClientMockGetWarehouseResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockGetWarehouseParams contains parameters of the Client.GetWarehouse
+type ClientMockGetWarehouseParams struct {
+	ctx         context.Context
+	warehouseId string
+}
+
+// ClientMockGetWarehouseParamPtrs contains pointers to parameters of the Client.GetWarehouse
+type ClientMockGetWarehouseParamPtrs struct {
+	ctx         *context.Context
+	warehouseId *string
+}
+
+// ClientMockGetWarehouseResults contains results of the Client.GetWarehouse
+type ClientMockGetWarehouseResults struct {
+	wp1 *Warehouse
+	err error
+}
+
+// ClientMockGetWarehouseOrigins contains origins of expectations of the Client.GetWarehouse
+type ClientMockGetWarehouseExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originWarehouseId string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetWarehouse *mClientMockGetWarehouse) Optional() *mClientMockGetWarehouse {
+	mmGetWarehouse.optional = true
+	return mmGetWarehouse
+}
+
+// Expect sets up expected params for Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) Expect(ctx context.Context, warehouseId string) *mClientMockGetWarehouse {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	if mmGetWarehouse.defaultExpectation == nil {
+		mmGetWarehouse.defaultExpectation = &ClientMockGetWarehouseExpectation{}
+	}
+
+	if mmGetWarehouse.defaultExpectation.paramPtrs != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by ExpectParams functions")
+	}
+
+	mmGetWarehouse.defaultExpectation.params = &ClientMockGetWarehouseParams{ctx, warehouseId}
+	mmGetWarehouse.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetWarehouse.expectations {
+		if minimock.Equal(e.params, mmGetWarehouse.defaultExpectation.params) {
+			mmGetWarehouse.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetWarehouse.defaultExpectation.params)
+		}
+	}
+
+	return mmGetWarehouse
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) ExpectCtxParam1(ctx context.Context) *mClientMockGetWarehouse {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	if mmGetWarehouse.defaultExpectation == nil {
+		mmGetWarehouse.defaultExpectation = &ClientMockGetWarehouseExpectation{}
+	}
+
+	if mmGetWarehouse.defaultExpectation.params != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Expect")
+	}
+
+	if mmGetWarehouse.defaultExpectation.paramPtrs == nil {
+		mmGetWarehouse.defaultExpectation.paramPtrs = &ClientMockGetWarehouseParamPtrs{}
+	}
+	mmGetWarehouse.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetWarehouse.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetWarehouse
+}
+
+// ExpectWarehouseIdParam2 sets up expected param warehouseId for Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) ExpectWarehouseIdParam2(warehouseId string) *mClientMockGetWarehouse {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	if mmGetWarehouse.defaultExpectation == nil {
+		mmGetWarehouse.defaultExpectation = &ClientMockGetWarehouseExpectation{}
+	}
+
+	if mmGetWarehouse.defaultExpectation.params != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Expect")
+	}
+
+	if mmGetWarehouse.defaultExpectation.paramPtrs == nil {
+		mmGetWarehouse.defaultExpectation.paramPtrs = &ClientMockGetWarehouseParamPtrs{}
+	}
+	mmGetWarehouse.defaultExpectation.paramPtrs.warehouseId = &warehouseId
+	mmGetWarehouse.defaultExpectation.expectationOrigins.originWarehouseId = minimock.CallerInfo(1)
+
+	return mmGetWarehouse
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) Inspect(f func(ctx context.Context, warehouseId string)) *mClientMockGetWarehouse {
+	if mmGetWarehouse.mock.inspectFuncGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("Inspect function is already set for ClientMock.GetWarehouse")
+	}
+
+	mmGetWarehouse.mock.inspectFuncGetWarehouse = f
+
+	return mmGetWarehouse
+}
+
+// Return sets up results that will be returned by Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) Return(wp1 *Warehouse, err error) *ClientMock {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	if mmGetWarehouse.defaultExpectation == nil {
+		mmGetWarehouse.defaultExpectation = &ClientMockGetWarehouseExpectation{mock: mmGetWarehouse.mock}
+	}
+	mmGetWarehouse.defaultExpectation.results = &ClientMockGetWarehouseResults{wp1, err}
+	mmGetWarehouse.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetWarehouse.mock
+}
+
+// Set uses given function f to mock the Client.GetWarehouse method
+func (mmGetWarehouse *mClientMockGetWarehouse) Set(f func(ctx context.Context, warehouseId string) (wp1 *Warehouse, err error)) *ClientMock {
+	if mmGetWarehouse.defaultExpectation != nil {
+		mmGetWarehouse.mock.t.Fatalf("Default expectation is already set for the Client.GetWarehouse method")
+	}
+
+	if len(mmGetWarehouse.expectations) > 0 {
+		mmGetWarehouse.mock.t.Fatalf("Some expectations are already set for the Client.GetWarehouse method")
+	}
+
+	mmGetWarehouse.mock.funcGetWarehouse = f
+	mmGetWarehouse.mock.funcGetWarehouseOrigin = minimock.CallerInfo(1)
+	return mmGetWarehouse.mock
+}
+
+// When sets expectation for the Client.GetWarehouse which will trigger the result defined by the following
+// Then helper
+func (mmGetWarehouse *mClientMockGetWarehouse) When(ctx context.Context, warehouseId string) *ClientMockGetWarehouseExpectation {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	expectation := &ClientMockGetWarehouseExpectation{
+		mock:               mmGetWarehouse.mock,
+		params:             &ClientMockGetWarehouseParams{ctx, warehouseId},
+		expectationOrigins: ClientMockGetWarehouseExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetWarehouse.expectations = append(mmGetWarehouse.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.GetWarehouse return parameters for the expectation previously defined by the When method
+func (e *ClientMockGetWarehouseExpectation) Then(wp1 *Warehouse, err error) *ClientMock {
+	e.results = &ClientMockGetWarehouseResults{wp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.GetWarehouse should be invoked
+func (mmGetWarehouse *mClientMockGetWarehouse) Times(n uint64) *mClientMockGetWarehouse {
+	if n == 0 {
+		mmGetWarehouse.mock.t.Fatalf("Times of ClientMock.GetWarehouse mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetWarehouse.expectedInvocations, n)
+	mmGetWarehouse.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetWarehouse
+}
+
+func (mmGetWarehouse *mClientMockGetWarehouse) invocationsDone() bool {
+	if len(mmGetWarehouse.expectations) == 0 && mmGetWarehouse.defaultExpectation == nil && mmGetWarehouse.mock.funcGetWarehouse == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetWarehouse.mock.afterGetWarehouseCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetWarehouse.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetWarehouse implements Client
+func (mmGetWarehouse *ClientMock) GetWarehouse(ctx context.Context, warehouseId string) (wp1 *Warehouse, err error) {
+	mm_atomic.AddUint64(&mmGetWarehouse.beforeGetWarehouseCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetWarehouse.afterGetWarehouseCounter, 1)
+
+	mmGetWarehouse.t.Helper()
+
+	if mmGetWarehouse.inspectFuncGetWarehouse != nil {
+		mmGetWarehouse.inspectFuncGetWarehouse(ctx, warehouseId)
+	}
+
+	mm_params := ClientMockGetWarehouseParams{ctx, warehouseId}
+
+	// Record call args
+	mmGetWarehouse.GetWarehouseMock.mutex.Lock()
+	mmGetWarehouse.GetWarehouseMock.callArgs = append(mmGetWarehouse.GetWarehouseMock.callArgs, &mm_params)
+	mmGetWarehouse.GetWarehouseMock.mutex.Unlock()
+
+	for _, e := range mmGetWarehouse.GetWarehouseMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.wp1, e.results.err
+		}
+	}
+
+	if mmGetWarehouse.GetWarehouseMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetWarehouse.GetWarehouseMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetWarehouse.GetWarehouseMock.defaultExpectation.params
+		mm_want_ptrs := mmGetWarehouse.GetWarehouseMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockGetWarehouseParams{ctx, warehouseId}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetWarehouse.t.Errorf("ClientMock.GetWarehouse got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetWarehouse.GetWarehouseMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.warehouseId != nil && !minimock.Equal(*mm_want_ptrs.warehouseId, mm_got.warehouseId) {
+				mmGetWarehouse.t.Errorf("ClientMock.GetWarehouse got unexpected parameter warehouseId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetWarehouse.GetWarehouseMock.defaultExpectation.expectationOrigins.originWarehouseId, *mm_want_ptrs.warehouseId, mm_got.warehouseId, minimock.Diff(*mm_want_ptrs.warehouseId, mm_got.warehouseId))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetWarehouse.t.Errorf("ClientMock.GetWarehouse got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetWarehouse.GetWarehouseMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetWarehouse.GetWarehouseMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetWarehouse.t.Fatal("No results are set for the ClientMock.GetWarehouse")
+		}
+		return (*mm_results).wp1, (*mm_results).err
+	}
+	if mmGetWarehouse.funcGetWarehouse != nil {
+		return mmGetWarehouse.funcGetWarehouse(ctx, warehouseId)
+	}
+	mmGetWarehouse.t.Fatalf("Unexpected call to ClientMock.GetWarehouse. %v %v", ctx, warehouseId)
+	return
+}
+
+// GetWarehouseAfterCounter returns a count of finished ClientMock.GetWarehouse invocations
+func (mmGetWarehouse *ClientMock) GetWarehouseAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetWarehouse.afterGetWarehouseCounter)
+}
+
+// GetWarehouseBeforeCounter returns a count of ClientMock.GetWarehouse invocations
+func (mmGetWarehouse *ClientMock) GetWarehouseBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetWarehouse.beforeGetWarehouseCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.GetWarehouse.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetWarehouse *mClientMockGetWarehouse) Calls() []*ClientMockGetWarehouseParams {
+	mmGetWarehouse.mutex.RLock()
+
+	argCopy := make([]*ClientMockGetWarehouseParams, len(mmGetWarehouse.callArgs))
+	copy(argCopy, mmGetWarehouse.callArgs)
+
+	mmGetWarehouse.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetWarehouseDone returns true if the count of the GetWarehouse invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockGetWarehouseDone() bool {
+	if m.GetWarehouseMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetWarehouseMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetWarehouseMock.invocationsDone()
+}
+
+// MinimockGetWarehouseInspect logs each unmet expectation
+func (m *ClientMock) MinimockGetWarehouseInspect() {
+	for _, e := range m.GetWarehouseMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.GetWarehouse at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetWarehouseCounter := mm_atomic.LoadUint64(&m.afterGetWarehouseCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetWarehouseMock.defaultExpectation != nil && afterGetWarehouseCounter < 1 {
+		if m.GetWarehouseMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.GetWarehouse at\n%s", m.GetWarehouseMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.GetWarehouse at\n%s with params: %#v", m.GetWarehouseMock.defaultExpectation.expectationOrigins.origin, *m.GetWarehouseMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetWarehouse != nil && afterGetWarehouseCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.GetWarehouse at\n%s", m.funcGetWarehouseOrigin)
+	}
+
+	if !m.GetWarehouseMock.invocationsDone() && afterGetWarehouseCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.GetWarehouse at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetWarehouseMock.expectedInvocations), m.GetWarehouseMock.expectedInvocationsOrigin, afterGetWarehouseCounter)
+	}
+}
+
 type mClientMockListMemberNotificationSettings struct {
 	optional           bool
 	mock               *ClientMock
@@ -44135,6 +44498,380 @@ func (m *ClientMock) MinimockUpdateUpgradeWindowInspect() {
 	}
 }
 
+type mClientMockUpdateWarehouse struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateWarehouseExpectation
+	expectations       []*ClientMockUpdateWarehouseExpectation
+
+	callArgs []*ClientMockUpdateWarehouseParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateWarehouseExpectation specifies expectation struct of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateWarehouseParams
+	paramPtrs          *ClientMockUpdateWarehouseParamPtrs
+	expectationOrigins ClientMockUpdateWarehouseExpectationOrigins
+	results            *ClientMockUpdateWarehouseResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateWarehouseParams contains parameters of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseParams struct {
+	ctx         context.Context
+	warehouseId string
+	u           WarehouseUpdate
+}
+
+// ClientMockUpdateWarehouseParamPtrs contains pointers to parameters of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseParamPtrs struct {
+	ctx         *context.Context
+	warehouseId *string
+	u           *WarehouseUpdate
+}
+
+// ClientMockUpdateWarehouseResults contains results of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseResults struct {
+	wp1 *Warehouse
+	err error
+}
+
+// ClientMockUpdateWarehouseOrigins contains origins of expectations of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originWarehouseId string
+	originU           string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Optional() *mClientMockUpdateWarehouse {
+	mmUpdateWarehouse.optional = true
+	return mmUpdateWarehouse
+}
+
+// Expect sets up expected params for Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Expect(ctx context.Context, warehouseId string, u WarehouseUpdate) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{}
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.paramPtrs != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateWarehouse.defaultExpectation.params = &ClientMockUpdateWarehouseParams{ctx, warehouseId, u}
+	mmUpdateWarehouse.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateWarehouse.expectations {
+		if minimock.Equal(e.params, mmUpdateWarehouse.defaultExpectation.params) {
+			mmUpdateWarehouse.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateWarehouse.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateWarehouse
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{}
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.params != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Expect")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.paramPtrs == nil {
+		mmUpdateWarehouse.defaultExpectation.paramPtrs = &ClientMockUpdateWarehouseParamPtrs{}
+	}
+	mmUpdateWarehouse.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateWarehouse.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateWarehouse
+}
+
+// ExpectWarehouseIdParam2 sets up expected param warehouseId for Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) ExpectWarehouseIdParam2(warehouseId string) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{}
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.params != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Expect")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.paramPtrs == nil {
+		mmUpdateWarehouse.defaultExpectation.paramPtrs = &ClientMockUpdateWarehouseParamPtrs{}
+	}
+	mmUpdateWarehouse.defaultExpectation.paramPtrs.warehouseId = &warehouseId
+	mmUpdateWarehouse.defaultExpectation.expectationOrigins.originWarehouseId = minimock.CallerInfo(1)
+
+	return mmUpdateWarehouse
+}
+
+// ExpectUParam3 sets up expected param u for Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) ExpectUParam3(u WarehouseUpdate) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{}
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.params != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Expect")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.paramPtrs == nil {
+		mmUpdateWarehouse.defaultExpectation.paramPtrs = &ClientMockUpdateWarehouseParamPtrs{}
+	}
+	mmUpdateWarehouse.defaultExpectation.paramPtrs.u = &u
+	mmUpdateWarehouse.defaultExpectation.expectationOrigins.originU = minimock.CallerInfo(1)
+
+	return mmUpdateWarehouse
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Inspect(f func(ctx context.Context, warehouseId string, u WarehouseUpdate)) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.inspectFuncUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateWarehouse")
+	}
+
+	mmUpdateWarehouse.mock.inspectFuncUpdateWarehouse = f
+
+	return mmUpdateWarehouse
+}
+
+// Return sets up results that will be returned by Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Return(wp1 *Warehouse, err error) *ClientMock {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{mock: mmUpdateWarehouse.mock}
+	}
+	mmUpdateWarehouse.defaultExpectation.results = &ClientMockUpdateWarehouseResults{wp1, err}
+	mmUpdateWarehouse.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateWarehouse.mock
+}
+
+// Set uses given function f to mock the Client.UpdateWarehouse method
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Set(f func(ctx context.Context, warehouseId string, u WarehouseUpdate) (wp1 *Warehouse, err error)) *ClientMock {
+	if mmUpdateWarehouse.defaultExpectation != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("Default expectation is already set for the Client.UpdateWarehouse method")
+	}
+
+	if len(mmUpdateWarehouse.expectations) > 0 {
+		mmUpdateWarehouse.mock.t.Fatalf("Some expectations are already set for the Client.UpdateWarehouse method")
+	}
+
+	mmUpdateWarehouse.mock.funcUpdateWarehouse = f
+	mmUpdateWarehouse.mock.funcUpdateWarehouseOrigin = minimock.CallerInfo(1)
+	return mmUpdateWarehouse.mock
+}
+
+// When sets expectation for the Client.UpdateWarehouse which will trigger the result defined by the following
+// Then helper
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) When(ctx context.Context, warehouseId string, u WarehouseUpdate) *ClientMockUpdateWarehouseExpectation {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateWarehouseExpectation{
+		mock:               mmUpdateWarehouse.mock,
+		params:             &ClientMockUpdateWarehouseParams{ctx, warehouseId, u},
+		expectationOrigins: ClientMockUpdateWarehouseExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateWarehouse.expectations = append(mmUpdateWarehouse.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateWarehouse return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateWarehouseExpectation) Then(wp1 *Warehouse, err error) *ClientMock {
+	e.results = &ClientMockUpdateWarehouseResults{wp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateWarehouse should be invoked
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Times(n uint64) *mClientMockUpdateWarehouse {
+	if n == 0 {
+		mmUpdateWarehouse.mock.t.Fatalf("Times of ClientMock.UpdateWarehouse mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateWarehouse.expectedInvocations, n)
+	mmUpdateWarehouse.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateWarehouse
+}
+
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) invocationsDone() bool {
+	if len(mmUpdateWarehouse.expectations) == 0 && mmUpdateWarehouse.defaultExpectation == nil && mmUpdateWarehouse.mock.funcUpdateWarehouse == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateWarehouse.mock.afterUpdateWarehouseCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateWarehouse.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateWarehouse implements Client
+func (mmUpdateWarehouse *ClientMock) UpdateWarehouse(ctx context.Context, warehouseId string, u WarehouseUpdate) (wp1 *Warehouse, err error) {
+	mm_atomic.AddUint64(&mmUpdateWarehouse.beforeUpdateWarehouseCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateWarehouse.afterUpdateWarehouseCounter, 1)
+
+	mmUpdateWarehouse.t.Helper()
+
+	if mmUpdateWarehouse.inspectFuncUpdateWarehouse != nil {
+		mmUpdateWarehouse.inspectFuncUpdateWarehouse(ctx, warehouseId, u)
+	}
+
+	mm_params := ClientMockUpdateWarehouseParams{ctx, warehouseId, u}
+
+	// Record call args
+	mmUpdateWarehouse.UpdateWarehouseMock.mutex.Lock()
+	mmUpdateWarehouse.UpdateWarehouseMock.callArgs = append(mmUpdateWarehouse.UpdateWarehouseMock.callArgs, &mm_params)
+	mmUpdateWarehouse.UpdateWarehouseMock.mutex.Unlock()
+
+	for _, e := range mmUpdateWarehouse.UpdateWarehouseMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.wp1, e.results.err
+		}
+	}
+
+	if mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateWarehouseParams{ctx, warehouseId, u}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateWarehouse.t.Errorf("ClientMock.UpdateWarehouse got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.warehouseId != nil && !minimock.Equal(*mm_want_ptrs.warehouseId, mm_got.warehouseId) {
+				mmUpdateWarehouse.t.Errorf("ClientMock.UpdateWarehouse got unexpected parameter warehouseId, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.expectationOrigins.originWarehouseId, *mm_want_ptrs.warehouseId, mm_got.warehouseId, minimock.Diff(*mm_want_ptrs.warehouseId, mm_got.warehouseId))
+			}
+
+			if mm_want_ptrs.u != nil && !minimock.Equal(*mm_want_ptrs.u, mm_got.u) {
+				mmUpdateWarehouse.t.Errorf("ClientMock.UpdateWarehouse got unexpected parameter u, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.expectationOrigins.originU, *mm_want_ptrs.u, mm_got.u, minimock.Diff(*mm_want_ptrs.u, mm_got.u))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateWarehouse.t.Errorf("ClientMock.UpdateWarehouse got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateWarehouse.t.Fatal("No results are set for the ClientMock.UpdateWarehouse")
+		}
+		return (*mm_results).wp1, (*mm_results).err
+	}
+	if mmUpdateWarehouse.funcUpdateWarehouse != nil {
+		return mmUpdateWarehouse.funcUpdateWarehouse(ctx, warehouseId, u)
+	}
+	mmUpdateWarehouse.t.Fatalf("Unexpected call to ClientMock.UpdateWarehouse. %v %v %v", ctx, warehouseId, u)
+	return
+}
+
+// UpdateWarehouseAfterCounter returns a count of finished ClientMock.UpdateWarehouse invocations
+func (mmUpdateWarehouse *ClientMock) UpdateWarehouseAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateWarehouse.afterUpdateWarehouseCounter)
+}
+
+// UpdateWarehouseBeforeCounter returns a count of ClientMock.UpdateWarehouse invocations
+func (mmUpdateWarehouse *ClientMock) UpdateWarehouseBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateWarehouse.beforeUpdateWarehouseCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateWarehouse.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Calls() []*ClientMockUpdateWarehouseParams {
+	mmUpdateWarehouse.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateWarehouseParams, len(mmUpdateWarehouse.callArgs))
+	copy(argCopy, mmUpdateWarehouse.callArgs)
+
+	mmUpdateWarehouse.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateWarehouseDone returns true if the count of the UpdateWarehouse invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateWarehouseDone() bool {
+	if m.UpdateWarehouseMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateWarehouseMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateWarehouseMock.invocationsDone()
+}
+
+// MinimockUpdateWarehouseInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateWarehouseInspect() {
+	for _, e := range m.UpdateWarehouseMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateWarehouse at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateWarehouseCounter := mm_atomic.LoadUint64(&m.afterUpdateWarehouseCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateWarehouseMock.defaultExpectation != nil && afterUpdateWarehouseCounter < 1 {
+		if m.UpdateWarehouseMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateWarehouse at\n%s", m.UpdateWarehouseMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateWarehouse at\n%s with params: %#v", m.UpdateWarehouseMock.defaultExpectation.expectationOrigins.origin, *m.UpdateWarehouseMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateWarehouse != nil && afterUpdateWarehouseCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateWarehouse at\n%s", m.funcUpdateWarehouseOrigin)
+	}
+
+	if !m.UpdateWarehouseMock.invocationsDone() && afterUpdateWarehouseCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateWarehouse at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateWarehouseMock.expectedInvocations), m.UpdateWarehouseMock.expectedInvocationsOrigin, afterUpdateWarehouseCounter)
+	}
+}
+
 type mClientMockUploadUDFArchive struct {
 	optional           bool
 	mock               *ClientMock
@@ -49429,6 +50166,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockGetUpgradeWindowInspect()
 
+			m.MinimockGetWarehouseInspect()
+
 			m.MinimockListMemberNotificationSettingsInspect()
 
 			m.MinimockListMembersInspect()
@@ -49510,6 +50249,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockUpdateSnapshotConfigurationInspect()
 
 			m.MinimockUpdateUpgradeWindowInspect()
+
+			m.MinimockUpdateWarehouseInspect()
 
 			m.MinimockUploadUDFArchiveInspect()
 
@@ -49637,6 +50378,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetUDFDone() &&
 		m.MinimockGetUDFAttachmentDone() &&
 		m.MinimockGetUpgradeWindowDone() &&
+		m.MinimockGetWarehouseDone() &&
 		m.MinimockListMemberNotificationSettingsDone() &&
 		m.MinimockListMembersDone() &&
 		m.MinimockListNotificationTypesDone() &&
@@ -49678,6 +50420,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockUpdateServicePasswordDone() &&
 		m.MinimockUpdateSnapshotConfigurationDone() &&
 		m.MinimockUpdateUpgradeWindowDone() &&
+		m.MinimockUpdateWarehouseDone() &&
 		m.MinimockUploadUDFArchiveDone() &&
 		m.MinimockValidateByocInfrastructureDone() &&
 		m.MinimockValidateSSHKeyDone() &&
