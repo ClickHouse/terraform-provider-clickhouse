@@ -65,6 +65,11 @@ resource "clickhouse_clickpipe" "postgres_cdc_clickpipe" {
 
         # Optional: Specify table engine (default: ReplacingMergeTree)
         # table_engine = "ReplacingMergeTree"
+
+        # Optional: Change this value to resync the table from a fresh snapshot.
+        # Setting it for the first time resyncs nothing. Changing other settings
+        # of an existing mapping requires changing it too.
+        # resync_version = 1
       }
 
       table_mappings {

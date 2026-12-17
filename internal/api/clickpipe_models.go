@@ -140,9 +140,10 @@ type ClickPipeObjectStorageSource struct {
 	Type   string `json:"type"`
 	Format string `json:"format"`
 
-	URL         string  `json:"url,omitempty"`
-	Delimiter   *string `json:"delimiter,omitempty"`
-	Compression *string `json:"compression,omitempty"`
+	URL            string  `json:"url,omitempty"`
+	Delimiter      *string `json:"delimiter,omitempty"`
+	Compression    *string `json:"compression,omitempty"`
+	SkipFirstLines *int64  `json:"skipFirstLines,omitempty"`
 
 	IsContinuous    bool    `json:"isContinuous"`
 	QueueURL        *string `json:"queueUrl,omitempty"`
@@ -195,8 +196,8 @@ type ClickPipeKinesisSource struct {
 
 type ClickPipePubSubSource struct {
 	// format, projectId, topic and seekType are required on POST. They are immutable,
-	// like seekTimestamp, filter and enableOrdering, so PATCH must omit them: the API
-	// rejects them even when unchanged.
+	// like seekTimestamp, filter, enableOrdering and exactlyOnce, so PATCH must omit
+	// them: the API rejects them even when unchanged.
 	Format         string `json:"format,omitempty"`
 	ProjectID      string `json:"projectId,omitempty"`
 	Topic          string `json:"topic,omitempty"`
@@ -208,6 +209,7 @@ type ClickPipePubSubSource struct {
 	Filter         *string `json:"filter,omitempty"`
 	EnableOrdering *bool   `json:"enableOrdering,omitempty"`
 	AckDeadline    *int64  `json:"ackDeadline,omitempty"`
+	ExactlyOnce    *bool   `json:"exactlyOnce,omitempty"`
 
 	// Write-only; never returned by GET. Required on POST, optional on PATCH.
 	ServiceAccountKey *ClickPipeServiceAccount `json:"serviceAccountKey,omitempty"`
@@ -229,6 +231,7 @@ type ClickPipePostgresSource struct {
 	Mappings              []ClickPipePostgresTableMapping `json:"tableMappings,omitempty"`
 	TableMappingsToRemove []ClickPipePostgresTableMapping `json:"tableMappingsToRemove,omitempty"`
 	TableMappingsToAdd    []ClickPipePostgresTableMapping `json:"tableMappingsToAdd,omitempty"`
+	TableMappingsToResync []ClickPipePostgresTableMapping `json:"tableMappingsToResync,omitempty"`
 	SSHKeyResourceID      *string                         `json:"sshKeyResourceId,omitempty"`
 }
 
@@ -275,6 +278,7 @@ type ClickPipeMySQLSource struct {
 	Mappings              []ClickPipeMySQLTableMapping `json:"tableMappings,omitempty"`
 	TableMappingsToRemove []ClickPipeMySQLTableMapping `json:"tableMappingsToRemove,omitempty"`
 	TableMappingsToAdd    []ClickPipeMySQLTableMapping `json:"tableMappingsToAdd,omitempty"`
+	TableMappingsToResync []ClickPipeMySQLTableMapping `json:"tableMappingsToResync,omitempty"`
 	SSHKeyResourceID      *string                      `json:"sshKeyResourceId,omitempty"`
 }
 
@@ -322,12 +326,15 @@ type ClickPipeMongoDBColumn struct {
 
 // ClickPipeMongoDBStructuredIngestion replicates a collection into typed columns
 // instead of a single JSON document column. When Columns is nil the API infers
-// them from a sample of the collection. Automatic inference is not currently
-// available for pipes using an SSH key resource.
+// them from a sample of an added collection. A resynced collection is only
+// inferred again with ReinferColumns, which cannot be set together with Columns.
+// Automatic inference is not currently available for pipes using an SSH key
+// resource.
 type ClickPipeMongoDBStructuredIngestion struct {
 	Enabled              bool                     `json:"enabled"`
 	DropUnexpectedValues *bool                    `json:"dropUnexpectedValues,omitempty"`
 	Columns              []ClickPipeMongoDBColumn `json:"columns,omitempty"`
+	ReinferColumns       *bool                    `json:"reinferColumns,omitempty"`
 	ExcludedColumns      []string                 `json:"excludedColumns,omitempty"`
 	SortingKeys          []string                 `json:"sortingKeys,omitempty"`
 	PartitionByExpr      *string                  `json:"partitionByExpr,omitempty"`
@@ -359,6 +366,7 @@ type ClickPipeMongoDBSource struct {
 	Mappings              []ClickPipeMongoDBTableMapping `json:"tableMappings,omitempty"`
 	TableMappingsToRemove []ClickPipeMongoDBTableMapping `json:"tableMappingsToRemove,omitempty"`
 	TableMappingsToAdd    []ClickPipeMongoDBTableMapping `json:"tableMappingsToAdd,omitempty"`
+	TableMappingsToResync []ClickPipeMongoDBTableMapping `json:"tableMappingsToResync,omitempty"`
 	SSHKeyResourceID      *string                        `json:"sshKeyResourceId,omitempty"`
 }
 

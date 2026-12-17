@@ -13,7 +13,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-const tagsAllAttr = "tags_all"
+const (
+	tagsAttr    = "tags"
+	tagsAllAttr = "tags_all"
+)
 
 // tagsAllAttribute is the computed tags_all shared by every taggable resource.
 // It is a set so a server that reorders tags does not plan an update.
@@ -25,8 +28,11 @@ func tagsAllAttribute(extra string) schema.SetAttribute {
 	}
 }
 
-// maxTags is the API's per-resource tag limit.
-const maxTags = 50
+// maxTags and maxTagLength are the API's per-resource tag limits.
+const (
+	maxTags      = 50
+	maxTagLength = 32
+)
 
 // plannedTagsAll is tags_all for a plan, rejecting a merge the API would refuse.
 func plannedTagsAll(own, defaults []string) (types.Set, diag.Diagnostics) {

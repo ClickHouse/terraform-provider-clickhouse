@@ -7,6 +7,8 @@ description: |-
   Supported source types: Kafka (Confluent, MSK, Azure Event Hubs, Redpanda, WarpStream), Object Storage (S3, GCS, Azure Blob), Kinesis, Postgres CDC, MySQL CDC, BigQuery, and MongoDB CDC.
   Known limitations:
   ClickPipe does not support table updates for managed tables. If you need to update the table schema, you will have to do that externally.Changing the source type of an existing ClickPipe will force replacement (destroy and recreate).
+  Table resync (Postgres, MySQL and MongoDB CDC pipes):
+  Changing a table mapping's resync_version, e.g. incrementing it, resyncs that table: it is copied again from the source with the mapping's current settings, then replaces its current destination table. Replication of the other tables is paused until the resync completes; track its progress in the ClickHouse Cloud console.Changing any other attribute of an existing mapping, except target_table, requires changing its resync_version in the same apply. target_table cannot be changed: remove the mapping and add a new one.A resync cannot be planned while the pipe stays stopped: the API resumes the pipe to resync the table, and it cannot be stopped again until the resync completes. Set stopped = false in the same apply, or resync after resuming the pipe.Setting resync_version for the first time resyncs nothing: on a new mapping, on an existing one, or after terraform import, it only records the version that later changes are compared against. Removing it resyncs nothing either.MongoDB structured ingestion: a resynced collection keeps its current columns, unless structured_ingestion.reinfer_columns_on_resync is true, which infers them again. A resync that changes structured_ingestion.excluded_columns requires columns or reinfer_columns_on_resync, as the current columns no longer match. reinfer_columns_on_resync can be changed without a resync. A resync of the whole pipe always keeps the current columns.
 ---
 
 # clickhouse_clickpipe (Resource)
@@ -19,6 +21,14 @@ Known limitations:
 
 - ClickPipe does not support table updates for managed tables. If you need to update the table schema, you will have to do that externally.
 - Changing the source type of an existing ClickPipe will force replacement (destroy and recreate).
+
+Table resync (Postgres, MySQL and MongoDB CDC pipes):
+
+- Changing a table mapping's `resync_version`, e.g. incrementing it, resyncs that table: it is copied again from the source with the mapping's current settings, then replaces its current destination table. Replication of the other tables is paused until the resync completes; track its progress in the ClickHouse Cloud console.
+- Changing any other attribute of an existing mapping, except `target_table`, requires changing its `resync_version` in the same apply. `target_table` cannot be changed: remove the mapping and add a new one.
+- A resync cannot be planned while the pipe stays `stopped`: the API resumes the pipe to resync the table, and it cannot be stopped again until the resync completes. Set `stopped = false` in the same apply, or resync after resuming the pipe.
+- Setting `resync_version` for the first time resyncs nothing: on a new mapping, on an existing one, or after `terraform import`, it only records the version that later changes are compared against. Removing it resyncs nothing either.
+- MongoDB structured ingestion: a resynced collection keeps its current columns, unless `structured_ingestion.reinfer_columns_on_resync` is `true`, which infers them again. A resync that changes `structured_ingestion.excluded_columns` requires `columns` or `reinfer_columns_on_resync`, as the current columns no longer match. `reinfer_columns_on_resync` can be changed without a resync. A resync of the whole pipe always keeps the current columns.
 
 ## Example Usage
 
@@ -426,7 +436,8 @@ Required:
 Optional:
 
 - `persist_deleted_documents` (Boolean) Persist the full document as it was right before it was deleted, instead of just its `_id`, when MongoDB delete events are ingested. Requires `changeStreamPreAndPostImages` to be enabled on the source collection. Has no effect on `snapshot` only pipes.
-- `structured_ingestion` (Attributes) Replicate the collection into typed ClickHouse columns instead of a single JSON document column. Setting this block enables structured ingestion. When `columns` is omitted, they are inferred from a sample of the collection documents, however inference is not available for pipes using `ssh_key_resource_id`. Cannot be changed on an existing table mapping: remove the mapping and add it again instead. (see [below for nested schema](#nestedatt--source--mongodb--table_mappings--structured_ingestion))
+- `resync_version` (Number) Change this value to resync the collection. See *Table resync* above.
+- `structured_ingestion` (Attributes) Replicate the collection into typed ClickHouse columns instead of a single JSON document column. Setting this block enables structured ingestion. When `columns` is omitted, they are inferred from a sample of the collection documents, however inference is not available for pipes using `ssh_key_resource_id`. A resync, of the collection with `resync_version` or of the whole pipe, keeps the current columns, unless `reinfer_columns_on_resync` is `true` when `resync_version` changes. (see [below for nested schema](#nestedatt--source--mongodb--table_mappings--structured_ingestion))
 - `table_engine` (String) Table engine to use for the target table. (`MergeTree`, `ReplacingMergeTree`, `Null`)
 
 <a id="nestedatt--source--mongodb--table_mappings--structured_ingestion"></a>
@@ -434,10 +445,11 @@ Optional:
 
 Optional:
 
-- `columns` (Attributes List) Typed columns of the collection to replicate, taken as provided. When omitted, the columns are inferred from a sample of the collection documents when the mapping is created (not available with `ssh_key_resource_id`), and the state holds the inferred columns that are not excluded. Must not include any of `excluded_columns`. The `_id` document key is always replicated as `String` and must not be listed. (see [below for nested schema](#nestedatt--source--mongodb--table_mappings--structured_ingestion--columns))
+- `columns` (Attributes List) Typed columns of the collection to replicate, taken as provided. When omitted, the columns are inferred from a sample of the collection documents when the mapping is created, and again when its `resync_version` changes with `reinfer_columns_on_resync` set (not available with `ssh_key_resource_id`), and the state holds the inferred columns that are not excluded. Must not include any of `excluded_columns`. The `_id` document key is always replicated as `String` and must not be listed. (see [below for nested schema](#nestedatt--source--mongodb--table_mappings--structured_ingestion--columns))
 - `drop_unexpected_values` (Boolean) When `true`, values that don't fit their inferred schema column are reported with only the field name and reason, without the value. Defaults to `false`.
 - `excluded_columns` (Set of String) Names of inferred columns to leave out of replication. Names that match no column are ignored. Must not overlap with `columns`. `_id` cannot be excluded.
 - `partition_by_expr` (String) ClickHouse `PARTITION BY` expression applied to the destination table when ClickPipes creates it, e.g. `toYYYYMM(created_at)`.
+- `reinfer_columns_on_resync` (Boolean) When `true`, changing `resync_version` infers the columns of the collection again from a sample of the collection documents, instead of keeping the current ones. It has no effect otherwise: the columns of an added collection are inferred whenever `columns` is omitted, and a resync of the whole pipe always keeps them. Cannot be set together with `columns`.
 - `sorting_keys` (List of String) Ordered list of column names to use as the sorting (`ORDER BY`) key. Each must be `_id` or one of the collection columns, and not excluded. Defaults to the `_id` document key.
 
 <a id="nestedatt--source--mongodb--table_mappings--structured_ingestion--columns"></a>
@@ -522,8 +534,9 @@ Required:
 Optional:
 
 - `excluded_columns` (Set of String) Columns to exclude from replication.
-- `partition_by_expr` (String) ClickHouse PARTITION BY expression applied to the destination table when ClickPipes creates it. Cannot be changed on an existing table mapping.
+- `partition_by_expr` (String) ClickHouse PARTITION BY expression applied to the destination table when ClickPipes creates it.
 - `partition_key` (String) Custom partitioning column used for parallel snapshotting. Must be an indexed column of integer, date, datetime, or timestamp type.
+- `resync_version` (Number) Change this value to resync the table. See *Table resync* above.
 - `sorting_keys` (List of String) Ordered list of columns to use as sorting key for the target table. Required when use_custom_sorting_key is true.
 - `table_engine` (String) Table engine to use for the target table. (`MergeTree`, `ReplacingMergeTree`, `Null`)
 - `use_custom_sorting_key` (Boolean) Whether to use a custom sorting key for the target table.
@@ -554,20 +567,21 @@ Required:
 Optional:
 
 - `access_key` (Attributes) Access key (see [below for nested schema](#nestedatt--source--object_storage--access_key))
-- `authentication` (String) CONNECTION_STRING is for Azure Blob Storage. IAM_ROLE and IAM_USER are for AWS S3. IAM_USER, SERVICE_ACCOUNT, and the Private Preview SERVICE_ACCOUNT_WORKLOAD_IDENTITY are for GCS. If not provided, no authentication is used.
+- `authentication` (String) CONNECTION_STRING is for Azure Blob Storage. IAM_ROLE is for AWS S3 only. IAM_USER is for AWS S3, GCS, DigitalOcean Spaces, Cloudflare R2 and OVH Object Storage. SERVICE_ACCOUNT and the Private Preview SERVICE_ACCOUNT_WORKLOAD_IDENTITY are for GCS only. If not provided, no authentication is used.
 - `azure_container_name` (String) Container name for Azure Blob Storage. Required when type is azureblobstorage. Example: `mycontainer`
-- `compression` (String) Compression algorithm used for the files.. (`none`, `auto`, `gzip`, `brotli`, `br`, `xz`, `LZMA`, `zstd`)
+- `compression` (String) Compression algorithm used for the files.. (`none`, `auto`, `gzip`, `gz`, `brotli`, `br`, `xz`, `LZMA`, `zstd`)
 - `connection_string` (String, Sensitive) Connection string for Azure Blob Storage authentication. Required when authentication is CONNECTION_STRING. Example: `DefaultEndpointsProtocol=https;AccountName=myaccount;AccountKey=mykey;EndpointSuffix=core.windows.net`
-- `delimiter` (String) The delimiter for the S3 source. Default is `,`.
+- `delimiter` (String) The field delimiter. Applies to the `CSV` and `CSVWithNames` formats only and is ignored for other formats. Default is `,`.
 - `iam_role` (String) The IAM role for the S3 source. Use with `IAM_ROLE` authentication. It can be used with AWS ClickHouse service only. Read more at https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#authentication
 - `is_continuous` (Boolean) If set to true, the pipe will continuously read new files from the source. If set to false, the pipe will read the files only once. New files have to be uploaded lexically order.
 - `path` (String) Path to the file(s) within the Azure container. Used for Azure Blob Storage sources. You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations. Example: `data/logs/*.json`
 - `queue_url` (String) Queue URL for event-based continuous ingestion. When provided, files are ingested based on event notifications rather than lexicographical order. Only applicable when `is_continuous` is `true` and authentication is provided. For S3: SQS URL in the format `https://sqs.{region}.amazonaws.com/{account-id}/{queue-name}`. For GCS: Pub/Sub subscription in the format `projects/{project}/subscriptions/{subscription}`.
 - `service_account_key` (String, Sensitive) Base64-encoded GCP service account JSON key for GCS authentication. Required when authentication is `SERVICE_ACCOUNT`.
+- `skip_first_lines` (Number) The number of lines to skip at the start of each file, from 0 to 100. Only supported with the `TabSeparated` and `TabSeparatedWithNames` formats. Changing it forces replacement.
 - `skip_initial_load` (Boolean) If set to true, skips the initial load and only ingests files delivered by queue notifications. Only applicable when `queue_url` is provided.
 - `start_after` (String) Skip all files up to and including this object key during the initial load (e.g. `events/2026-06-01/`). Cannot be provided when `skip_initial_load` is true.
-- `type` (String) The type of the S3-compatible source (`s3`, `gcs`, `azureblobstorage`). Default is `s3`.
-- `url` (String) The URL of the S3/GCS bucket. Required for S3 and GCS types. Not used for Azure Blob Storage (use path and azure_container_name instead). You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations
+- `type` (String) The type of the S3-compatible source (`s3`, `gcs`, `dospaces`, `azureblobstorage`, `cloudflarer2`, `ovhobjectstorage`). Default is `s3`.
+- `url` (String) The URL of the bucket. Required for every type except Azure Blob Storage, which uses `path` and `azure_container_name` instead. You can specify multiple files using bash-like wildcards. For more information, see the documentation on using wildcards in path: https://clickhouse.com/docs/en/integrations/clickpipes/object-storage#limitations
 
 <a id="nestedatt--source--object_storage--access_key"></a>
 ### Nested Schema for `source.object_storage.access_key`
@@ -636,8 +650,9 @@ Required:
 Optional:
 
 - `excluded_columns` (Set of String) Columns to exclude from replication.
-- `partition_by_expr` (String) ClickHouse PARTITION BY expression applied to the destination table when ClickPipes creates it. Cannot be changed on an existing table mapping: remove the mapping in one apply, then re-add it with the new value in a subsequent apply (re-adding re-snapshots the table).
+- `partition_by_expr` (String) ClickHouse PARTITION BY expression applied to the destination table when ClickPipes creates it.
 - `partition_key` (String) Custom partitioning column used for parallel snapshotting. Only beneficial for PostgreSQL 13 (no benefit for PG14+, which supports indexed ctid scans). Must be an indexed column of type: `smallint`, `integer`, `bigint`, `timestamp without time zone`, or `timestamp with time zone`. Unrelated to ClickHouse partitioning.
+- `resync_version` (Number) Change this value to resync the table. See *Table resync* above.
 - `sorting_keys` (List of String) Ordered list of columns to use as sorting key for the target table. Required when use_custom_sorting_key is true.
 - `table_engine` (String) Table engine to use for the target table. (`MergeTree`, `ReplacingMergeTree`, `Null`)
 - `use_custom_sorting_key` (Boolean) Whether to use a custom sorting key for the target table.
@@ -673,6 +688,7 @@ Optional:
 
 - `ack_deadline` (Number) Acknowledgement deadline in seconds (10–600).
 - `enable_ordering` (Boolean) Whether to enable ordered message delivery. Immutable — changing it requires destroy+create because ordered delivery is a property of the subscription at creation time.
+- `exactly_once` (Boolean) Enable exactly-once delivery. Guarantees every Pub/Sub message is inserted exactly once across restarts and redeliveries. Cannot be combined with `enable_ordering`. Immutable — changing it requires destroy+create. In private preview: contact support to enable this feature for your organization.
 - `filter` (String) Optional Pub/Sub subscription filter expression (CEL). Max 256 characters. Immutable — changing it requires destroy+create because the underlying subscription filter cannot be edited in place.
 - `seek_timestamp` (String) RFC 3339 timestamp (e.g. `2026-04-10T12:00:00Z`). Required when `seek_type = "timestamp"`; must be omitted otherwise.
 - `service_account_key` (Attributes) GCP service account credentials. Required with `SERVICE_ACCOUNT` and prohibited with `SERVICE_ACCOUNT_WORKLOAD_IDENTITY`; provide a new value on update to rotate the key. (see [below for nested schema](#nestedatt--source--pubsub--service_account_key))

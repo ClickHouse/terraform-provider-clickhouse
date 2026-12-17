@@ -5,6 +5,10 @@ resource "clickhouse_clickpipes_ssh_key" "bastion" {
   host        = "bastion.example.com"
   port        = 22
   username    = "clickpipes"
+
+  # Optional. Defaults to ed25519; use ecdsa (P-256) or ecdsa-p384 (P-384)
+  # for bastions running in FIPS mode.
+  key_type = "ecdsa-p384"
 }
 
 # The server generates the keypair; install the returned public key on the
