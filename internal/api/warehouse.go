@@ -11,7 +11,7 @@ import (
 
 // Warehouse is the subset of the OpenAPI WarehouseV1 shape the provider reads.
 type Warehouse struct {
-	Id   string `json:"id"`
+	ID   string `json:"id"`
 	Name string `json:"name"`
 }
 
@@ -20,34 +20,34 @@ type WarehouseUpdate struct {
 	Name *string `json:"name,omitempty"`
 }
 
-func (c *ClientImpl) getWarehousePath(warehouseId string) string {
-	return c.getOrgPath("/warehouses/" + url.PathEscape(warehouseId))
+func (c *ClientImpl) getWarehousePath(warehouseID string) string {
+	return c.getOrgPath("/warehouses/" + url.PathEscape(warehouseID))
 }
 
-func (c *ClientImpl) GetWarehouse(ctx context.Context, warehouseId string) (*Warehouse, error) {
-	req, err := http.NewRequest(http.MethodGet, c.getWarehousePath(warehouseId), nil)
+func (c *ClientImpl) GetWarehouse(ctx context.Context, warehouseID string) (*Warehouse, error) {
+	req, err := http.NewRequest(http.MethodGet, c.getWarehousePath(warehouseID), nil)
 	if err != nil {
 		return nil, err
 	}
 
-	return c.doWarehouseRequest(ctx, req, warehouseId)
+	return c.doWarehouseRequest(ctx, req, warehouseID)
 }
 
-func (c *ClientImpl) UpdateWarehouse(ctx context.Context, warehouseId string, u WarehouseUpdate) (*Warehouse, error) {
+func (c *ClientImpl) UpdateWarehouse(ctx context.Context, warehouseID string, u WarehouseUpdate) (*Warehouse, error) {
 	rb, err := json.Marshal(u)
 	if err != nil {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, c.getWarehousePath(warehouseId), bytes.NewReader(rb))
+	req, err := http.NewRequest(http.MethodPatch, c.getWarehousePath(warehouseID), bytes.NewReader(rb))
 	if err != nil {
 		return nil, err
 	}
 
-	return c.doWarehouseRequest(ctx, req, warehouseId)
+	return c.doWarehouseRequest(ctx, req, warehouseID)
 }
 
-func (c *ClientImpl) doWarehouseRequest(ctx context.Context, req *http.Request, warehouseId string) (*Warehouse, error) {
+func (c *ClientImpl) doWarehouseRequest(ctx context.Context, req *http.Request, warehouseID string) (*Warehouse, error) {
 	body, err := c.doRequest(ctx, req)
 	if err != nil {
 		return nil, err
@@ -55,7 +55,7 @@ func (c *ClientImpl) doWarehouseRequest(ctx context.Context, req *http.Request, 
 
 	response := ResponseWithResult[Warehouse]{}
 	if err := json.Unmarshal(body, &response); err != nil {
-		return nil, fmt.Errorf("decode warehouse %q: %w", warehouseId, err)
+		return nil, fmt.Errorf("decode warehouse %q: %w", warehouseID, err)
 	}
 
 	return &response.Result, nil

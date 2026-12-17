@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // TestAccWarehouseResource creates a primary service, names its warehouse, renames it and imports it.
@@ -49,7 +50,13 @@ func TestAccWarehouseResource(t *testing.T) {
 			},
 			{
 				Config: warehouseAccConfig(serviceName, region, passwordHash, renamed),
-				Check:  resource.TestCheckResourceAttr("clickhouse_warehouse.test", "name", renamed),
+				// A rename must update in place: a replace would also PATCH and pass the name check.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("clickhouse_warehouse.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.TestCheckResourceAttr("clickhouse_warehouse.test", "name", renamed),
 			},
 			{
 				ResourceName:      "clickhouse_warehouse.test",

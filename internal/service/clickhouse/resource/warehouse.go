@@ -34,7 +34,7 @@ var warehouseResourceDescription string
 
 const warehouseResourceName = "clickhouse_warehouse"
 
-// warehouseNameCharsRegexp is the API's INSTANCE_NAME_REGEX_CHARS set.
+// warehouseNameCharsRegexp allows the ASCII letters, digits, spaces and punctuation the warehouse rename API accepts.
 var warehouseNameCharsRegexp = regexp.MustCompile(`^[A-Za-z0-9\-_/.()\[\]' ]*$`)
 
 func NewWarehouseResource() resource.Resource {
@@ -63,13 +63,14 @@ func (r *WarehouseResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				},
 			},
 			"name": schema.StringAttribute{
-				Description: "Name of the warehouse. 1 to 50 characters: letters, numbers, spaces and - _ / . ( ) [ ] '. It can't start or end with a space, and must be unique in the organization (case-insensitive).",
+				Description: "Name of the warehouse. 1 to 50 characters: ASCII letters (A-Z, a-z), digits (0-9), spaces and - _ / . ( ) [ ] '. It can't start or end with a space, and must be unique in the organization (case-insensitive).",
 				Required:    true,
-				// Mirrors the API's isDataWarehouseName, so an invalid name fails at plan, not after the service is created.
+				// Same rules as the API, checked during planning when Terraform already knows the value.
+				// Within the allowed characters, trimmedNonEmptyRegex only has to reject a leading or trailing space.
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 50),
-					stringvalidator.RegexMatches(warehouseNameCharsRegexp, "can only contain letters, numbers, spaces and - _ / . ( ) [ ] '"),
-					stringvalidator.RegexMatches(regexp.MustCompile(`^[^ ](.*[^ ])?$`), "must not start or end with a space"),
+					stringvalidator.RegexMatches(warehouseNameCharsRegexp, "can only contain ASCII letters (A-Z, a-z), digits (0-9), spaces and - _ / . ( ) [ ] '"),
+					stringvalidator.RegexMatches(trimmedNonEmptyRegex, "must not start or end with a space"),
 				},
 			},
 		},
@@ -150,17 +151,16 @@ func (r *WarehouseResource) ImportState(ctx context.Context, req resource.Import
 }
 
 // rename PATCHes the planned name. A PATCH with the current name is a no-op on the API side.
+// State keeps the planned values, so an unusual response body can't fail the apply. Read reports drift.
 func (r *WarehouseResource) rename(ctx context.Context, plan models.WarehouseResourceModel, diags *diag.Diagnostics, state *tfsdk.State) {
 	warehouseID := plan.ID.ValueString()
 	name := plan.Name.ValueString()
 
-	warehouse, err := r.client.UpdateWarehouse(ctx, warehouseID, api.WarehouseUpdate{Name: &name})
-	if err != nil {
+	if _, err := r.client.UpdateWarehouse(ctx, warehouseID, api.WarehouseUpdate{Name: &name}); err != nil {
 		addWarehouseWriteErrorDiagnostic(diags, warehouseID, name, err)
 		return
 	}
 
-	applyWarehouseToState(warehouse, &plan)
 	diags.Append(state.Set(ctx, &plan)...)
 }
 
@@ -175,19 +175,19 @@ func addWarehouseWriteErrorDiagnostic(diags *diag.Diagnostics, warehouseID, name
 	case api.IsConflict(err):
 		diags.AddError(
 			"Warehouse name already in use",
-			fmt.Sprintf("Another warehouse in this organization is already named %q (names are case-insensitive). Choose a different name.\n\n%s", name, err.Error()),
+			fmt.Sprintf("Another warehouse in this organization is already named %q (names are case-insensitive). Choose a different name. If id was just changed, the warehouse this resource managed before still has the name: rename that warehouse first.\n\n%s", name, err.Error()),
 		)
 	case api.IsForbidden(err):
 		diags.AddError(
 			"Not allowed to rename the warehouse",
-			fmt.Sprintf("Renaming warehouse %s needs the control-plane:service:manage permission on its primary service. ClickStack warehouses can't be renamed.\n\n%s", warehouseID, err.Error()),
+			fmt.Sprintf("The API refused to rename warehouse %s. This usually means the API key lacks the control-plane:service:manage permission on its primary service, or the warehouse belongs to ClickStack, which can't be renamed.\n\n%s", warehouseID, err.Error()),
 		)
 	default:
 		diags.AddError("Error renaming warehouse", err.Error())
 	}
 }
 
-// applyWarehouseToState copies the API name into state. id is user-configured and stays as is.
+// applyWarehouseToState copies the API name into state on Read. id is user-configured and stays as is.
 func applyWarehouseToState(warehouse *api.Warehouse, state *models.WarehouseResourceModel) {
 	state.Name = types.StringValue(warehouse.Name)
 }

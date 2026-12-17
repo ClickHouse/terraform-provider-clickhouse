@@ -105,7 +105,7 @@ func (r *ServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				},
 			},
 			"warehouse_id": schema.StringAttribute{
-				Description: "Set it to the 'warehouse_id' attribute of another service to share the data with it. The service must be in the same cloud and region.",
+				Description: "Set it to the 'warehouse_id' attribute of another service to share the data with it. The service must be in the same cloud and region. To name the warehouse, use the clickhouse_warehouse resource.",
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{

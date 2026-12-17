@@ -11,14 +11,16 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestGetWarehouse(t *testing.T) {
-	want := Warehouse{Id: "wh-1", Name: "analytics"}
+const warehouseTestPath = "/organizations/" + testOrgID + "/warehouses/wh-1"
 
-	client, _ := newUpgradeWindowTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+func TestGetWarehouse(t *testing.T) {
+	want := Warehouse{ID: "wh-1", Name: "analytics"}
+
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			t.Errorf("method = %q; want GET", r.Method)
 		}
-		if r.URL.Path != "/organizations/org-1/warehouses/wh-1" {
+		if r.URL.Path != warehouseTestPath {
 			t.Errorf("path = %q", r.URL.Path)
 		}
 		// Extra fields from WarehouseV1 must be ignored.
@@ -35,7 +37,7 @@ func TestGetWarehouse(t *testing.T) {
 }
 
 func TestGetWarehouse_NotFound(t *testing.T) {
-	client, _ := newUpgradeWindowTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte(`{"error":"not found"}`))
 	})
@@ -48,27 +50,34 @@ func TestGetWarehouse_NotFound(t *testing.T) {
 
 func TestUpdateWarehouse(t *testing.T) {
 	name := "analytics"
-	client, _ := newUpgradeWindowTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			t.Errorf("method = %q; want PATCH", r.Method)
+	// The handler only records the request: assertions that stop the test must run in the test goroutine.
+	var method, reqPath string
+	var body []byte
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		method, reqPath = r.Method, r.URL.Path
+		var err error
+		if body, err = io.ReadAll(r.Body); err != nil {
+			t.Errorf("read body: %v", err)
 		}
-		if r.URL.Path != "/organizations/org-1/warehouses/wh-1" {
-			t.Errorf("path = %q", r.URL.Path)
-		}
-		body, _ := io.ReadAll(r.Body)
-		var got map[string]any
-		if err := json.Unmarshal(body, &got); err != nil {
-			t.Fatalf("unmarshal body: %v", err)
-		}
-		if diff := cmp.Diff(map[string]any{"name": "analytics"}, got); diff != "" {
-			t.Errorf("body mismatch (-want +got):\n%s", diff)
-		}
-		_ = json.NewEncoder(w).Encode(ResponseWithResult[Warehouse]{Result: Warehouse{Id: "wh-1", Name: name}})
+		_ = json.NewEncoder(w).Encode(ResponseWithResult[Warehouse]{Result: Warehouse{ID: "wh-1", Name: name}})
 	})
 
 	got, err := client.UpdateWarehouse(context.Background(), "wh-1", WarehouseUpdate{Name: &name})
 	if err != nil {
 		t.Fatalf("UpdateWarehouse: %v", err)
+	}
+	if method != http.MethodPatch {
+		t.Errorf("method = %q; want PATCH", method)
+	}
+	if reqPath != warehouseTestPath {
+		t.Errorf("path = %q; want %q", reqPath, warehouseTestPath)
+	}
+	var sent map[string]any
+	if err := json.Unmarshal(body, &sent); err != nil {
+		t.Fatalf("unmarshal body %q: %v", body, err)
+	}
+	if diff := cmp.Diff(map[string]any{"name": "analytics"}, sent); diff != "" {
+		t.Errorf("body mismatch (-want +got):\n%s", diff)
 	}
 	if got.Name != name {
 		t.Errorf("Name = %q; want %q", got.Name, name)
@@ -76,7 +85,7 @@ func TestUpdateWarehouse(t *testing.T) {
 }
 
 func TestGetWarehouse_DecodeErrorHasContext(t *testing.T) {
-	client, _ := newUpgradeWindowTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`not json`))
 	})
 

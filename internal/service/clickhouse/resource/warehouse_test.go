@@ -40,13 +40,18 @@ func emptyState(ctx context.Context, sch schema.Schema) tfsdk.State {
 	return tfsdk.State{Schema: sch, Raw: tftypes.NewValue(sch.Type().TerraformType(ctx), nil)}
 }
 
+func stateAttr(t *testing.T, ctx context.Context, s tfsdk.State, attr string) string {
+	t.Helper()
+	var v types.String
+	if d := s.GetAttribute(ctx, path.Root(attr), &v); d.HasError() {
+		t.Fatalf("read %s: %v", attr, d)
+	}
+	return v.ValueString()
+}
+
 func stateName(t *testing.T, ctx context.Context, s tfsdk.State) string {
 	t.Helper()
-	var name types.String
-	if d := s.GetAttribute(ctx, path.Root("name"), &name); d.HasError() {
-		t.Fatalf("read name: %v", d)
-	}
-	return name.ValueString()
+	return stateAttr(t, ctx, s, "name")
 }
 
 func TestWarehouseResource_CreateRenames(t *testing.T) {
@@ -57,7 +62,8 @@ func TestWarehouseResource_CreateRenames(t *testing.T) {
 	r.client = api.NewClientMock(minimock.NewController(t)).
 		UpdateWarehouseMock.
 		Expect(ctx, "wh-1", api.WarehouseUpdate{Name: &name}).
-		Return(&api.Warehouse{Id: "wh-1", Name: "analytics"}, nil)
+		// An empty result must not reach state: Create keeps the planned values.
+		Return(&api.Warehouse{}, nil)
 
 	resp := &resource.CreateResponse{State: emptyState(ctx, sch)}
 	r.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan{Schema: sch, Raw: warehouseRaw(ctx, sch, "wh-1", "analytics")}}, resp)
@@ -66,6 +72,36 @@ func TestWarehouseResource_CreateRenames(t *testing.T) {
 	}
 	if got := stateName(t, ctx, resp.State); got != "analytics" {
 		t.Errorf("name = %q; want analytics", got)
+	}
+	if got := stateAttr(t, ctx, resp.State, "id"); got != "wh-1" {
+		t.Errorf("id = %q; want wh-1", got)
+	}
+}
+
+func TestWarehouseResource_UpdateRenames(t *testing.T) {
+	ctx := context.Background()
+	r, sch := warehouseResourceWithSchema(t)
+
+	name := "renamed"
+	r.client = api.NewClientMock(minimock.NewController(t)).
+		UpdateWarehouseMock.
+		Expect(ctx, "wh-1", api.WarehouseUpdate{Name: &name}).
+		Return(&api.Warehouse{ID: "wh-1", Name: "renamed"}, nil)
+
+	prior := tfsdk.State{Schema: sch, Raw: warehouseRaw(ctx, sch, "wh-1", "analytics")}
+	resp := &resource.UpdateResponse{State: prior}
+	r.Update(ctx, resource.UpdateRequest{
+		State: prior,
+		Plan:  tfsdk.Plan{Schema: sch, Raw: warehouseRaw(ctx, sch, "wh-1", "renamed")},
+	}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Update diags: %v", resp.Diagnostics)
+	}
+	if got := stateName(t, ctx, resp.State); got != "renamed" {
+		t.Errorf("name = %q; want renamed", got)
+	}
+	if got := stateAttr(t, ctx, resp.State, "id"); got != "wh-1" {
+		t.Errorf("id = %q; want wh-1", got)
 	}
 }
 
@@ -108,7 +144,7 @@ func TestWarehouseResource_ReadRefreshesName(t *testing.T) {
 	r, sch := warehouseResourceWithSchema(t)
 	r.client = api.NewClientMock(minimock.NewController(t)).
 		GetWarehouseMock.Expect(ctx, "wh-1").
-		Return(&api.Warehouse{Id: "wh-1", Name: "renamed in console"}, nil)
+		Return(&api.Warehouse{ID: "wh-1", Name: "renamed in console"}, nil)
 
 	state := tfsdk.State{Schema: sch, Raw: warehouseRaw(ctx, sch, "wh-1", "analytics")}
 	resp := &resource.ReadResponse{State: state}
@@ -138,6 +174,24 @@ func TestWarehouseResource_ReadNotFoundRemoves(t *testing.T) {
 	}
 }
 
+// A non-404 error on refresh must fail the refresh and keep the resource in state.
+func TestWarehouseResource_ReadErrorKeepsState(t *testing.T) {
+	ctx := context.Background()
+	r, sch := warehouseResourceWithSchema(t)
+	r.client = api.NewClientMock(minimock.NewController(t)).
+		GetWarehouseMock.Return(nil, errors.New("status: 500, body: boom"))
+
+	state := tfsdk.State{Schema: sch, Raw: warehouseRaw(ctx, sch, "wh-1", "analytics")}
+	resp := &resource.ReadResponse{State: state}
+	r.Read(ctx, resource.ReadRequest{State: state}, resp)
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("Read should fail on a 500")
+	}
+	if resp.State.Raw.IsNull() {
+		t.Error("resource must stay in state on a non-404 error")
+	}
+}
+
 // Delete must not call the API: the mock has no expectations, so any call fails the test.
 func TestWarehouseResource_DeleteMakesNoAPICall(t *testing.T) {
 	ctx := context.Background()
@@ -161,10 +215,8 @@ func TestWarehouseResource_ImportSetsID(t *testing.T) {
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("ImportState diags: %v", resp.Diagnostics)
 	}
-	var id types.String
-	resp.State.GetAttribute(ctx, path.Root("id"), &id)
-	if id.ValueString() != "wh-1" {
-		t.Errorf("id = %q; want wh-1", id.ValueString())
+	if got := stateAttr(t, ctx, resp.State, "id"); got != "wh-1" {
+		t.Errorf("id = %q; want wh-1", got)
 	}
 }
 
@@ -178,6 +230,8 @@ func TestWarehouseResource_NameValidation(t *testing.T) {
 		"a":                          false,
 		"my warehouse":               false,
 		"analytics (prod) [eu]/v1.2": false,
+		"a  b":                       false,
+		" ":                          true,
 		"o'brien-db_2":               false,
 		strings.Repeat("a", 50):      false,
 		"":                           true,
