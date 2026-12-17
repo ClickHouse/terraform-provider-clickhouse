@@ -123,7 +123,7 @@ func (r *ServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				},
 			},
 			"warehouse_name": schema.StringAttribute{
-				Description: "Name of the warehouse created with this service. Only used when a primary service is created (i.e. when `warehouse_id` is not set): it must be unique in the organization and 1 to 50 characters long. If not set, the warehouse is named after the service. Can't be combined with `warehouse_id`. The provider does not read the name back, so this attribute holds the configured value only, and it can't be set or changed on an existing service.",
+				Description: "Name of the warehouse created with this service. Only used when a primary service is created (i.e. when `warehouse_id` is not set): it must be unique in the organization and 1 to 50 characters long. If not set, the warehouse is named `<service name> warehouse`. Can't be combined with `warehouse_id`. The provider does not read the name back, so this attribute holds the configured value only, and it can't be set or changed on an existing service. After importing a service, leave `warehouse_name` out of its configuration, or the plan fails.",
 				Optional:    true,
 				Validators: []validator.String{
 					stringvalidator.ConflictsWith(path.MatchRoot("warehouse_id")),

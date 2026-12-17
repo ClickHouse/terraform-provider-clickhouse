@@ -181,7 +181,7 @@ resource "clickhouse_service" "gen2_service" {
 - `tier` (String) Tier of the service: 'development', 'production'. Required for organizations using the Legacy ClickHouse Cloud Tiers, must be omitted for organizations using the new ClickHouse Cloud Tiers.
 - `transparent_data_encryption` (Attributes) Configuration of the Transparent Data Encryption (TDE) feature. Requires an organization with the Enterprise plan. (see [below for nested schema](#nestedatt--transparent_data_encryption))
 - `warehouse_id` (String) Set it to the 'warehouse_id' attribute of another service to share the data with it. The service must be in the same cloud and region.
-- `warehouse_name` (String) Name of the warehouse created with this service. Only used when a primary service is created (i.e. when `warehouse_id` is not set): it must be unique in the organization and 1 to 50 characters long. If not set, the warehouse is named after the service. Can't be combined with `warehouse_id`. The provider does not read the name back, so this attribute holds the configured value only, and it can't be set or changed on an existing service.
+- `warehouse_name` (String) Name of the warehouse created with this service. Only used when a primary service is created (i.e. when `warehouse_id` is not set): it must be unique in the organization and 1 to 50 characters long. If not set, the warehouse is named `<service name> warehouse`. Can't be combined with `warehouse_id`. The provider does not read the name back, so this attribute holds the configured value only, and it can't be set or changed on an existing service. After importing a service, leave `warehouse_name` out of its configuration, or the plan fails.
 
 ### Read-Only
 
