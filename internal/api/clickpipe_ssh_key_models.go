@@ -23,12 +23,16 @@ const (
 	SSHKeyTypeECDSA = "ecdsa"
 	// SSHKeyTypeECDSAP384 is an ECDSA keypair on the NIST P-384 curve.
 	SSHKeyTypeECDSAP384 = "ecdsa-p384"
+	// SSHKeyTypeMLDSA44Ed25519 is a post-quantum composite keypair of ML-DSA-44
+	// and Ed25519 (ssh-mldsa44-ed25519), accepted by OpenSSH 10.6 and later.
+	SSHKeyTypeMLDSA44Ed25519 = "mldsa44-ed25519"
 )
 
 var SSHKeyTypes = []string{
 	SSHKeyTypeEd25519,
 	SSHKeyTypeECDSA,
 	SSHKeyTypeECDSAP384,
+	SSHKeyTypeMLDSA44Ed25519,
 }
 
 // CreateSSHKey is the request payload for creating an SSH key resource. The

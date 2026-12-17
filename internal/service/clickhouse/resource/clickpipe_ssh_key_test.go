@@ -32,6 +32,7 @@ func TestSSHKeyCreateRequest_KeyType(t *testing.T) {
 		{name: "ecdsa-p384", keyType: types.StringValue(api.SSHKeyTypeECDSAP384), want: `"keyType":"ecdsa-p384"`},
 		{name: "ecdsa", keyType: types.StringValue(api.SSHKeyTypeECDSA), want: `"keyType":"ecdsa"`},
 		{name: "ed25519", keyType: types.StringValue(api.SSHKeyTypeEd25519), want: `"keyType":"ed25519"`},
+		{name: "mldsa44-ed25519", keyType: types.StringValue(api.SSHKeyTypeMLDSA44Ed25519), want: `"keyType":"mldsa44-ed25519"`},
 	}
 
 	for _, tt := range tests {
@@ -85,6 +86,18 @@ func TestApplySSHKeyToModel_KeyType(t *testing.T) {
 			publicKey: "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAI clickpipes@production-bastion",
 			before:    types.StringValue(api.SSHKeyTypeECDSAP384),
 			want:      types.StringValue(api.SSHKeyTypeECDSAP384),
+		},
+		{
+			name:      "mldsa44-ed25519 key",
+			publicKey: "ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVA clickpipes@production-bastion",
+			before:    types.StringUnknown(),
+			want:      types.StringValue(api.SSHKeyTypeMLDSA44Ed25519),
+		},
+		{
+			name:      "imported mldsa44-ed25519 key",
+			publicKey: "ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVA clickpipes@production-bastion",
+			before:    types.StringNull(),
+			want:      types.StringValue(api.SSHKeyTypeMLDSA44Ed25519),
 		},
 		{
 			name:      "state value that disagrees with the key is corrected",
