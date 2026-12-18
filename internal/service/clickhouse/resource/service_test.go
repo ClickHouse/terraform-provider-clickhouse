@@ -3407,6 +3407,66 @@ func TestServiceResource_Create_profile(t *testing.T) {
 	}
 }
 
+func TestServiceResource_Update_passwordHashes(t *testing.T) {
+	ctx := context.Background()
+	r := &ServiceResource{}
+	sch := buildServiceSchema(t, ctx, r)
+	state := encodableInitialState()
+	state.BackupConfiguration = types.ObjectNull(models.BackupConfiguration{}.ObjectType().AttrTypes)
+	state.PasswordHash = types.StringValue(strings.Repeat("A", 43) + "=")
+	state.DoubleSha1PasswordHash = types.StringValue(strings.Repeat("a", 40))
+
+	syncResp := getBaseResponse(state.ID.ValueString())
+	syncResp.State = api.StateRunning
+	syncResp.Name = "renamed"
+
+	tests := []struct {
+		name           string
+		hash           types.String
+		doubleSHA1     types.String
+		expectPassword bool
+	}{
+		{"rename preserves both hashes", state.PasswordHash, state.DoubleSha1PasswordHash, false},
+		{"SHA256 changes", types.StringValue(strings.Repeat("B", 42) + "A="), state.DoubleSha1PasswordHash, true},
+		{"double SHA1 changes", state.PasswordHash, types.StringValue(strings.Repeat("b", 40)), true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan := state
+			plan.Name = types.StringValue(syncResp.Name)
+			plan.PasswordHash = tt.hash
+			plan.DoubleSha1PasswordHash = tt.doubleSHA1
+
+			client := api.NewClientMock(minimock.NewController(t)).
+				UpdateServiceMock.Return(&syncResp, nil).
+				UpdateReplicaScalingMock.Optional().Return(&syncResp, nil).
+				GetServiceMock.Return(&syncResp, nil)
+			if tt.expectPassword {
+				client.UpdateServicePasswordMock.Expect(ctx, state.ID.ValueString(), api.ServicePasswordUpdate{
+					NewPasswordHash:   tt.hash.ValueString(),
+					NewDoubleSha1Hash: tt.doubleSHA1.ValueString(),
+				}).Times(1).Return(&api.ServicePasswordUpdateResult{}, nil)
+			}
+			r.client = client
+
+			stateVal := tfsdk.State{Schema: sch}
+			if d := stateVal.Set(ctx, &state); d.HasError() {
+				t.Fatalf("encoding state: %v", d.Errors())
+			}
+			planVal := tfsdk.Plan{Schema: sch}
+			if d := planVal.Set(ctx, &plan); d.HasError() {
+				t.Fatalf("encoding plan: %v", d.Errors())
+			}
+			resp := &resource.UpdateResponse{State: tfsdk.State{Schema: sch}}
+			r.Update(ctx, resource.UpdateRequest{State: stateVal, Plan: planVal, Config: tfsdk.Config{Schema: sch, Raw: planVal.Raw}}, resp)
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("Update returned errors: %v", resp.Diagnostics.Errors())
+			}
+		})
+	}
+}
+
 // When Update itself changes the password, any generated_password carried
 // forward from create is known-wrong (not merely possibly-stale), so it must
 // be cleared rather than left in state via UseStateForUnknown.
