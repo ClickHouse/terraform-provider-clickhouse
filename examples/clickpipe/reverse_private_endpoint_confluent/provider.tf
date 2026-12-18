@@ -2,7 +2,7 @@
 terraform {
   required_providers {
     clickhouse = {
-      version = "3.52.0"
+      version = "3.53.0"
       source  = "ClickHouse/clickhouse"
     }
     confluent = {
