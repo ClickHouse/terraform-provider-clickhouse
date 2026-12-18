@@ -26,6 +26,10 @@ type PostgresServiceResourceModel struct {
 	// organization does not have the feature).
 	DeletionProtection types.Bool `tfsdk:"deletion_protection"`
 
+	// MCPEnabled is Optional+Computed: null means unmanaged. A read replica
+	// reports its primary's value.
+	MCPEnabled types.Bool `tfsdk:"mcp_enabled"`
+
 	// Runtime configuration. Terraform-owned, full-replacement: whatever is
 	// declared is the desired state; omitting a key removes it server-side;
 	// omitting the attribute clears all parameters. Modeled as string maps to

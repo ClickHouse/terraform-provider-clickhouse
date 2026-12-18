@@ -53,6 +53,8 @@ type postgresServiceDataSourceModel struct {
 	PgBouncerConfig types.Map    `tfsdk:"pgbouncer_config"`
 	// DeletionProtection is null when the API omits it.
 	DeletionProtection types.Bool `tfsdk:"deletion_protection"`
+	// MCPEnabled is null when the API omits it.
+	MCPEnabled types.Bool `tfsdk:"mcp_enabled"`
 }
 
 func (d *postgresServiceDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -110,6 +112,7 @@ func (d *postgresServiceDataSource) Schema(_ context.Context, _ datasource.Schem
 				}},
 			},
 			"deletion_protection": schema.BoolAttribute{Description: deletionProtectionDescription, Computed: true},
+			"mcp_enabled":         schema.BoolAttribute{Description: mcpEnabledDescription, Computed: true},
 			"pg_config": schema.MapAttribute{
 				Description: "Postgres server parameters currently set on the instance. Read-only; a string map.",
 				Computed:    true,
@@ -161,6 +164,7 @@ func (d *postgresServiceDataSource) Read(ctx context.Context, req datasource.Rea
 	data.Port = types.Int64Value(postgresDefaultPort)
 	data.Username = strOrNull(pg.Username)
 	data.DeletionProtection = boolPtrOrNull(pg.DeletionProtection)
+	data.MCPEnabled = boolPtrOrNull(pg.MCPEnabled)
 
 	tags, diags := apiTagsToStringMap(pg.Tags)
 	resp.Diagnostics.Append(diags...)
@@ -237,6 +241,9 @@ func pgConfigToStringMap(c api.PgConfigMap) (types.Map, diag.Diagnostics) {
 
 // deletionProtectionDescription is shared by the single and list data sources.
 const deletionProtectionDescription = "Whether the Postgres service is protected from deletion. `false` and unset both mean it is not protected; ClickHouse Cloud leaves the field out when the feature is not enabled for the organization."
+
+// mcpEnabledDescription is shared by the single and list data sources.
+const mcpEnabledDescription = "Whether remote MCP clients can reach the Postgres service. A read replica reports its primary's setting. `false` and unset both mean MCP access is off."
 
 // boolPtrOrNull maps an optional API bool to a Terraform value.
 func boolPtrOrNull(b *bool) types.Bool {
