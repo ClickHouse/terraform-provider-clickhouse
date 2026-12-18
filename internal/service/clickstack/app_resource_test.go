@@ -6,14 +6,18 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -45,7 +49,7 @@ func appTestSchema(t *testing.T) rschema.Schema {
 func TestAppResource_Schema(t *testing.T) {
 	t.Parallel()
 	s := appTestSchema(t)
-	for _, a := range []string{idAttr, teamAttr, nameAttr, isSharedAttr, codeAttr, purposeAttr, versionIDAttr} {
+	for _, a := range []string{idAttr, teamAttr, nameAttr, isSharedAttr, tagsAttr, tagsAllAttr, codeAttr, purposeAttr, versionIDAttr} {
 		if _, ok := s.Attributes[a]; !ok {
 			t.Errorf("missing attribute %q", a)
 		}
@@ -62,6 +66,8 @@ func appModel(code, purpose string) appResourceModel {
 		Team:      types.StringNull(),
 		Name:      types.StringValue("Checkout"),
 		IsShared:  types.BoolValue(true),
+		Tags:      types.ListValueMust(types.StringType, nil),
+		TagsAll:   types.SetValueMust(types.StringType, nil),
 		Code:      types.StringValue(code),
 		Purpose:   types.StringValue(purpose),
 		VersionID: types.StringValue("v1"),
@@ -128,7 +134,7 @@ func TestAppResource_ValidateInput(t *testing.T) {
 	m.Name = types.StringUnknown()
 	m.IsShared = types.BoolNull()
 	m.Purpose = types.StringValue("p")
-	input, ok := m.validateInput()
+	input, ok, _ := m.validateInput(context.Background(), nil)
 	if !ok {
 		t.Fatal("expected a validate body")
 	}
@@ -138,7 +144,7 @@ func TestAppResource_ValidateInput(t *testing.T) {
 
 	// A null purpose is sent as its default.
 	m.Purpose = types.StringNull()
-	if input, _ = m.validateInput(); input.Purpose != "" {
+	if input, _, _ = m.validateInput(context.Background(), nil); input.Purpose != "" {
 		t.Errorf("null purpose sent as %q", input.Purpose)
 	}
 
@@ -149,7 +155,7 @@ func TestAppResource_ValidateInput(t *testing.T) {
 	} {
 		m := appModel("c", "p")
 		mut(&m)
-		if _, ok := m.validateInput(); ok {
+		if _, ok, _ := m.validateInput(context.Background(), nil); ok {
 			t.Errorf("%s: expected validation to be skipped", name)
 		}
 	}
@@ -263,6 +269,8 @@ func TestAppResource_Schema_OnlyTeamRequiresReplace(t *testing.T) {
 	ctx := context.Background()
 	replaceString := stringplanmodifier.RequiresReplace().Description(ctx)
 	replaceBool := boolplanmodifier.RequiresReplace().Description(ctx)
+	replaceList := listplanmodifier.RequiresReplace().Description(ctx)
+	replaceSet := setplanmodifier.RequiresReplace().Description(ctx)
 
 	var replacing []string
 	for name, a := range appTestSchema(t).Attributes {
@@ -276,11 +284,19 @@ func TestAppResource_Schema_OnlyTeamRequiresReplace(t *testing.T) {
 			for _, m := range a.PlanModifiers {
 				descs = append(descs, m.Description(ctx))
 			}
+		case rschema.ListAttribute:
+			for _, m := range a.PlanModifiers {
+				descs = append(descs, m.Description(ctx))
+			}
+		case rschema.SetAttribute:
+			for _, m := range a.PlanModifiers {
+				descs = append(descs, m.Description(ctx))
+			}
 		default:
 			t.Fatalf("attribute %q has unhandled type %T; extend this test", name, a)
 		}
 		for _, d := range descs {
-			if d == replaceString || d == replaceBool {
+			if d == replaceString || d == replaceBool || d == replaceList || d == replaceSet {
 				replacing = append(replacing, name)
 			}
 		}
@@ -312,6 +328,7 @@ func TestNeedsAPIValidation(t *testing.T) {
 		{"purpose change", appModel("c", "p2"), true, false, true},
 		{"rename", change(func(m *appResourceModel) { m.Name = types.StringValue("Renamed") }), true, false, true},
 		{"sharing change", change(func(m *appResourceModel) { m.IsShared = types.BoolValue(false) }), true, false, true},
+		{"tags change", change(func(m *appResourceModel) { m.TagsAll, _ = tagsSet([]string{"a"}) }), true, false, true},
 		// Only the computed version_id differs: nothing new is sent.
 		{"version_id only", change(func(m *appResourceModel) { m.VersionID = types.StringUnknown() }), true, false, false},
 	}
@@ -398,8 +415,9 @@ func TestAppResource_ModifyPlan_Validation(t *testing.T) {
 			plan := tfsdk.Plan{Schema: s, Raw: raw(tc.plan)}
 			resp := &fwresource.ModifyPlanResponse{Plan: plan}
 			r.ModifyPlan(ctx, fwresource.ModifyPlanRequest{
-				Plan:  plan,
-				State: tfsdk.State{Schema: s, Raw: raw(tc.state)},
+				Config: tfsdk.Config{Schema: s, Raw: raw(tc.plan)},
+				Plan:   plan,
+				State:  tfsdk.State{Schema: s, Raw: raw(tc.state)},
 			}, resp)
 
 			if n := calls.Load(); n != tc.wantCalls {
@@ -445,8 +463,9 @@ func TestAppResource_ModifyPlan_VersionID(t *testing.T) {
 			plan := tfsdk.Plan{Schema: s, Raw: appRaw(t, tc.plan)}
 			resp := &fwresource.ModifyPlanResponse{Plan: plan}
 			(&appResource{}).ModifyPlan(context.Background(), fwresource.ModifyPlanRequest{
-				Plan:  plan,
-				State: tfsdk.State{Schema: s, Raw: appRaw(t, state)},
+				Config: tfsdk.Config{Schema: s, Raw: plan.Raw},
+				Plan:   plan,
+				State:  tfsdk.State{Schema: s, Raw: appRaw(t, state)},
 			}, resp)
 			if resp.Diagnostics.HasError() {
 				t.Fatalf("ModifyPlan: %s", resp.Diagnostics)
@@ -592,7 +611,7 @@ func TestAppResource_Schema_BetaNote(t *testing.T) {
 func TestAppResource_ApplyApp_NoVersion(t *testing.T) {
 	t.Parallel()
 	var m appResourceModel
-	m.applyApp(&client.App{ID: "a1", Name: "n", IsShared: true})
+	m.applyApp(context.Background(), &client.App{ID: "a1", Name: "n", IsShared: true}, nil)
 	if !m.Code.IsNull() || !m.VersionID.IsNull() {
 		t.Errorf("expected null code and version_id, got %s / %s", m.Code, m.VersionID)
 	}
@@ -625,7 +644,7 @@ func appStubServer(t *testing.T) (http.HandlerFunc, *map[string]client.App) {
 		}
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/apps":
-			a := client.App{ID: "a1", Name: in.Name, IsShared: in.IsShared, Code: &in.Code, Purpose: &in.Purpose, VersionID: newVersion()}
+			a := client.App{ID: "a1", Name: in.Name, IsShared: in.IsShared, Tags: dedupeTags(in.Tags), Code: &in.Code, Purpose: &in.Purpose, VersionID: newVersion()}
 			apps[a.ID] = a
 			write(a)
 		case r.Method == http.MethodGet:
@@ -644,7 +663,7 @@ func appStubServer(t *testing.T) (http.HandlerFunc, *map[string]client.App) {
 			if *a.Code != in.Code || *a.Purpose != in.Purpose {
 				a.VersionID = newVersion()
 			}
-			a.Name, a.IsShared, a.Code, a.Purpose = in.Name, in.IsShared, &in.Code, &in.Purpose
+			a.Name, a.IsShared, a.Tags, a.Code, a.Purpose = in.Name, in.IsShared, dedupeTags(in.Tags), &in.Code, &in.Purpose
 			apps[id] = a
 			write(a)
 		case r.Method == http.MethodDelete:
@@ -747,6 +766,18 @@ func TestAppResource_Update_NotFound(t *testing.T) {
 	}
 }
 
+// dedupeTags stores tags the way the API does: duplicates removed, and an
+// omitted value as none.
+func dedupeTags(in []string) *[]string {
+	out := []string{}
+	for _, t := range in {
+		if !slices.Contains(out, t) {
+			out = append(out, t)
+		}
+	}
+	return &out
+}
+
 // appRaw encodes a model as a tftypes value of the resource schema.
 func appRaw(t *testing.T, m appResourceModel) tftypes.Value {
 	t.Helper()
@@ -757,4 +788,145 @@ func appRaw(t *testing.T, m appResourceModel) tftypes.Value {
 		t.Fatalf("encode model: %s", diags)
 	}
 	return state.Raw
+}
+
+func TestAppResource_ApplyApp_Tags(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	// Tags added in the UI show up as drift on the app's own tags.
+	m := appModel("c", "")
+	m.Tags, _ = stringSliceToList([]string{"a"})
+	if diags := m.applyApp(ctx, &client.App{Tags: &[]string{"a", "ui"}}, nil); diags.HasError() {
+		t.Fatal(diags)
+	}
+	if want, _ := stringSliceToList([]string{"a", "ui"}); !m.Tags.Equal(want) {
+		t.Errorf("tags = %v, want the UI tag as drift", m.Tags)
+	}
+
+	// A server that predates app tags omits them: fine with nothing to send.
+	m = appModel("c", "")
+	if diags := m.applyApp(ctx, &client.App{ID: "a1"}, nil); diags.HasError() {
+		t.Fatalf("no tags to send: %s", diags)
+	}
+	if len(m.Tags.Elements()) != 0 || m.TagsAll.IsNull() || len(m.TagsAll.Elements()) != 0 {
+		t.Errorf("tags = %v, tags_all = %v, want both empty", m.Tags, m.TagsAll)
+	}
+
+	// With tags or provider defaults to send, it is an error, but the rest of
+	// the app is still recorded.
+	for name, tc := range map[string]struct {
+		own, defaults []string
+	}{
+		"own tags":     {[]string{"a"}, nil},
+		"default tags": {nil, []string{"tf"}},
+	} {
+		m := appModel("c", "")
+		m.Tags, _ = stringSliceToList(tc.own)
+		diags := m.applyApp(ctx, &client.App{ID: "a2", Name: "n"}, tc.defaults)
+		if !diags.HasError() || diags.Errors()[0].Summary() != "App tags not supported" {
+			t.Errorf("%s: diagnostics = %s, want App tags not supported", name, diags)
+		}
+		if m.ID.ValueString() != "a2" {
+			t.Errorf("%s: id = %s, want the app still recorded", name, m.ID)
+		}
+	}
+}
+
+func TestAppAttrForAPIPath_Tags(t *testing.T) {
+	t.Parallel()
+	for _, p := range []string{"tags", "tags.3"} {
+		if got, ok := appAttrForAPIPath(p); !ok || got != tagsAttr {
+			t.Errorf("appAttrForAPIPath(%q) = %q, %v; want %q", p, got, ok, tagsAttr)
+		}
+	}
+}
+
+func TestAppResource_ValidateInput_Tags(t *testing.T) {
+	t.Parallel()
+	m := appModel("c", "")
+	m.Tags = types.ListUnknown(types.StringType)
+	input, ok, _ := m.validateInput(context.Background(), []string{"tf"})
+	if !ok || !slices.Equal(input.Tags, []string{"tf"}) {
+		t.Errorf("validate body tags = %v (ok %v), want the defaults alone for unknown tags", input.Tags, ok)
+	}
+}
+
+func TestAppResource_ValidateInput_PartlyUnknownTags(t *testing.T) {
+	t.Parallel()
+	m := appModel("c", "")
+	m.Tags = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("a"), types.StringUnknown()})
+	input, ok, diags := m.validateInput(context.Background(), []string{"tf"})
+	if diags.HasError() {
+		t.Fatalf("validateInput: %s", diags)
+	}
+	if !ok || !slices.Equal(input.Tags, []string{"tf"}) {
+		t.Errorf("validate body tags = %v (ok %v), want the defaults alone for partly unknown tags", input.Tags, ok)
+	}
+}
+
+func TestAppResource_PlanTagsAll_PreTagsState(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	r := &appResource{defaultTags: []string{"tf"}}
+	state := appModel("c", "")
+	state.Tags, state.TagsAll = types.ListNull(types.StringType), types.SetNull(types.StringType)
+
+	// Unchanged app from before tags: tags stays null, so tags_all must too.
+	plan := state
+	if diags := r.planTagsAll(ctx, &plan, state, state, true); diags.HasError() {
+		t.Fatalf("planTagsAll: %s", diags)
+	}
+	if !plan.TagsAll.IsNull() {
+		t.Errorf("tags_all = %v, want null to match the unrefreshed state", plan.TagsAll)
+	}
+
+	// Once something else changes, the framework marks tags unknown and tags_all is planned.
+	plan = state
+	plan.Tags = types.ListUnknown(types.StringType)
+	if diags := r.planTagsAll(ctx, &plan, state, state, true); diags.HasError() {
+		t.Fatalf("planTagsAll: %s", diags)
+	}
+	if want, _ := tagsSet([]string{"tf"}); !plan.TagsAll.Equal(want) {
+		t.Errorf("tags_all = %v, want %v", plan.TagsAll, want)
+	}
+}
+
+func TestAppResource_CRUD_Tags(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := appTestSchema(t)
+	handler, apps := appStubServer(t)
+	r := &appResource{client: dashboardTestClient(t, handler), defaultTags: []string{"tf"}}
+
+	planned := appModel("c", "")
+	planned.ID, planned.VersionID = types.StringUnknown(), types.StringUnknown()
+	planned.Tags, _ = stringSliceToList([]string{"b", "a"})
+	planned.TagsAll, _ = tagsSet([]string{"a", "b", "tf"})
+	createResp := &fwresource.CreateResponse{State: tfsdk.State{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(ctx), nil)}}
+	r.Create(ctx, fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: s, Raw: appRaw(t, planned)}}, createResp)
+	if createResp.Diagnostics.HasError() {
+		t.Fatalf("Create: %s", createResp.Diagnostics)
+	}
+	if got := *(*apps)["a1"].Tags; !slices.Equal(got, []string{"b", "a", "tf"}) {
+		t.Errorf("server tags = %v, want own tags in order, then the default", got)
+	}
+	var created appResourceModel
+	createResp.Diagnostics.Append(createResp.State.Get(ctx, &created)...)
+	if !created.Tags.Equal(planned.Tags) || !created.TagsAll.Equal(planned.TagsAll) {
+		t.Errorf("state tags = %v / %v, want the plan's %v / %v", created.Tags, created.TagsAll, planned.Tags, planned.TagsAll)
+	}
+
+	// Clearing the app's own tags keeps the default.
+	cleared := created
+	cleared.Tags = types.ListValueMust(types.StringType, nil)
+	cleared.TagsAll, _ = tagsSet([]string{"tf"})
+	updateResp := &fwresource.UpdateResponse{State: createResp.State}
+	r.Update(ctx, fwresource.UpdateRequest{Plan: tfsdk.Plan{Schema: s, Raw: appRaw(t, cleared)}}, updateResp)
+	if updateResp.Diagnostics.HasError() {
+		t.Fatalf("Update: %s", updateResp.Diagnostics)
+	}
+	if got := *(*apps)["a1"].Tags; !slices.Equal(got, []string{"tf"}) {
+		t.Errorf("server tags = %v, want only the default", got)
+	}
 }

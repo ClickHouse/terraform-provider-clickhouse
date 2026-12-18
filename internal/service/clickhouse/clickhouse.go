@@ -47,6 +47,7 @@ func (servicePackage) Resources() []func() upstreamresource.Resource {
 		resource.NewServiceJWTProviderResource,
 		resource.NewServiceTransparentDataEncryptionKeyAssociationResource,
 		resource.NewServiceUpgradeWindowResource,
+		resource.NewWarehouseResource,
 		resource.NewUDFResource,
 		resource.NewUDFAttachmentResource,
 	}
