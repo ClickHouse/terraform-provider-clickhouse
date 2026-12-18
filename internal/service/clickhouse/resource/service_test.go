@@ -3319,6 +3319,7 @@ func TestServiceResource_Create_profile(t *testing.T) {
 	sch := buildServiceSchema(t, ctx, r)
 
 	profileName := "v1-standard-byoc-4"
+	gen1Profile := "v1-default"
 
 	tests := []struct {
 		name        string
@@ -3340,6 +3341,13 @@ func TestServiceResource_Create_profile(t *testing.T) {
 			respProfile: nil,
 			wantSent:    nil,
 			wantState:   types.StringNull(),
+		},
+		{
+			name:        "unconfigured profile is omitted from the payload and the API-assigned v1-default lands in state",
+			planProfile: types.StringUnknown(),
+			respProfile: &gen1Profile,
+			wantSent:    nil,
+			wantState:   types.StringValue(gen1Profile),
 		},
 	}
 
