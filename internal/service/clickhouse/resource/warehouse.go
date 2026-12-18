@@ -56,6 +56,14 @@ func (r *WarehouseResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 		MarkdownDescription: warehouseResourceDescription,
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
+				Description: "Resource identifier. Equal to warehouse_id.",
+				Computed:    true,
+				PlanModifiers: []planmodifier.String{
+					// Known at plan, so services that reference it are not replaced when warehouse_id changes.
+					warehouseIDFromInputModifier{},
+				},
+			},
+			"warehouse_id": schema.StringAttribute{
 				Description: "ID of the warehouse to manage. Set it to the 'warehouse_id' attribute of the warehouse's primary service. Changing it adopts the other warehouse and sets its name.",
 				Required:    true,
 				PlanModifiers: []planmodifier.String{
@@ -115,7 +123,7 @@ func (r *WarehouseResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 
 	// A 404 means the warehouse is gone, or the caller can view none of its services.
-	warehouse, err := r.client.GetWarehouse(ctx, state.ID.ValueString())
+	warehouse, err := r.client.GetWarehouse(ctx, state.WarehouseID.ValueString())
 	if err != nil {
 		if api.IsNotFound(err) {
 			resp.State.RemoveResource(ctx)
@@ -147,19 +155,23 @@ func (r *WarehouseResource) Delete(_ context.Context, _ resource.DeleteRequest, 
 
 func (r *WarehouseResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	utils.BetaWarning(warehouseResourceName, &resp.Diagnostics)
-	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	// id and warehouse_id are equal: write both so Read finds the warehouse.
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("warehouse_id"), req.ID)...)
 }
 
 // rename PATCHes the planned name. A PATCH with the current name is a no-op on the API side.
 // State keeps the planned values, so an unusual response body can't fail the apply. Read reports drift.
 func (r *WarehouseResource) rename(ctx context.Context, plan models.WarehouseResourceModel, diags *diag.Diagnostics, state *tfsdk.State) {
-	warehouseID := plan.ID.ValueString()
+	warehouseID := plan.WarehouseID.ValueString()
 	name := plan.Name.ValueString()
 
 	if _, err := r.client.UpdateWarehouse(ctx, warehouseID, api.WarehouseUpdate{Name: &name}); err != nil {
 		addWarehouseWriteErrorDiagnostic(diags, warehouseID, name, err)
 		return
 	}
+
+	plan.ID = plan.WarehouseID
 
 	diags.Append(state.Set(ctx, &plan)...)
 }
@@ -170,12 +182,12 @@ func addWarehouseWriteErrorDiagnostic(diags *diag.Diagnostics, warehouseID, name
 	case api.IsNotFound(err):
 		diags.AddError(
 			"Warehouse not found",
-			fmt.Sprintf("Warehouse %s does not exist, or the API key can view none of its services. Set id to the warehouse_id attribute of the warehouse's primary service.\n\n%s", warehouseID, err.Error()),
+			fmt.Sprintf("Warehouse %s does not exist, or the API key can view none of its services. Set warehouse_id to the warehouse_id attribute of the warehouse's primary service.\n\n%s", warehouseID, err.Error()),
 		)
 	case api.IsConflict(err):
 		diags.AddError(
 			"Warehouse name already in use",
-			fmt.Sprintf("Another warehouse in this organization is already named %q (names are case-insensitive). Choose a different name. If id was just changed, the warehouse this resource managed before still has the name: rename that warehouse first.\n\n%s", name, err.Error()),
+			fmt.Sprintf("Another warehouse in this organization is already named %q (names are case-insensitive). Choose a different name. If warehouse_id was just changed, the warehouse this resource managed before still has the name: rename that warehouse first.\n\n%s", name, err.Error()),
 		)
 	case api.IsForbidden(err):
 		diags.AddError(
@@ -187,7 +199,29 @@ func addWarehouseWriteErrorDiagnostic(diags *diag.Diagnostics, warehouseID, name
 	}
 }
 
-// applyWarehouseToState copies the API name into state on Read. id is user-configured and stays as is.
+// applyWarehouseToState copies the API name into state on Read. warehouse_id is user-configured and stays as is.
 func applyWarehouseToState(warehouse *api.Warehouse, state *models.WarehouseResourceModel) {
+	state.ID = state.WarehouseID
 	state.Name = types.StringValue(warehouse.Name)
+}
+
+// warehouseIDFromInputModifier plans id as the planned warehouse_id.
+// UseStateForUnknown would leave id unknown when warehouse_id changes, which replaces every service that references it.
+type warehouseIDFromInputModifier struct{}
+
+func (warehouseIDFromInputModifier) Description(_ context.Context) string {
+	return "Sets id to the planned warehouse_id."
+}
+
+func (m warehouseIDFromInputModifier) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (warehouseIDFromInputModifier) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	var warehouseID types.String
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("warehouse_id"), &warehouseID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.PlanValue = warehouseID
 }

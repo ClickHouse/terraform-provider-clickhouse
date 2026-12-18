@@ -7,8 +7,8 @@ resource "clickhouse_service" "primary" {
 }
 
 resource "clickhouse_warehouse" "main" {
-  id   = clickhouse_service.primary.warehouse_id
-  name = "analytics"
+  warehouse_id = clickhouse_service.primary.warehouse_id
+  name         = "analytics"
 }
 
 resource "clickhouse_service" "secondary" {

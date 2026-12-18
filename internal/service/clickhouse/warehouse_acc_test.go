@@ -44,6 +44,7 @@ func TestAccWarehouseResource(t *testing.T) {
 			{
 				Config: warehouseAccConfig(serviceName, region, passwordHash, initialName),
 				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("clickhouse_warehouse.test", "warehouse_id", "clickhouse_service.primary", "warehouse_id"),
 					resource.TestCheckResourceAttrPair("clickhouse_warehouse.test", "id", "clickhouse_service.primary", "warehouse_id"),
 					resource.TestCheckResourceAttr("clickhouse_warehouse.test", "name", initialName),
 				),
@@ -90,8 +91,8 @@ resource "clickhouse_service" "primary" {
 }
 
 resource "clickhouse_warehouse" "test" {
-  id   = clickhouse_service.primary.warehouse_id
-  name = %q
+  warehouse_id = clickhouse_service.primary.warehouse_id
+  name         = %q
 }
 `, serviceName, region, passwordHash, warehouseName)
 }

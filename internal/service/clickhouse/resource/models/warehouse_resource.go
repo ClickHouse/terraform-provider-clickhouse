@@ -6,6 +6,7 @@ import (
 
 // WarehouseResourceModel is the Terraform state model for the clickhouse_warehouse resource.
 type WarehouseResourceModel struct {
-	ID   types.String `tfsdk:"id"`
-	Name types.String `tfsdk:"name"`
+	ID          types.String `tfsdk:"id"`
+	WarehouseID types.String `tfsdk:"warehouse_id"`
+	Name        types.String `tfsdk:"name"`
 }

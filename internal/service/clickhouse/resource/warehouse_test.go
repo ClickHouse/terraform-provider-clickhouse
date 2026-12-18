@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -29,10 +30,12 @@ func warehouseResourceWithSchema(t *testing.T) (*WarehouseResource, schema.Schem
 	return r, schemaResp.Schema
 }
 
-func warehouseRaw(ctx context.Context, sch schema.Schema, id, name string) tftypes.Value {
+// warehouseRaw builds a value with id equal to warehouse_id, as the plan modifier and Read keep them.
+func warehouseRaw(ctx context.Context, sch schema.Schema, warehouseID, name string) tftypes.Value {
 	return tftypes.NewValue(sch.Type().TerraformType(ctx), map[string]tftypes.Value{
-		"id":   tftypes.NewValue(tftypes.String, id),
-		"name": tftypes.NewValue(tftypes.String, name),
+		"id":           tftypes.NewValue(tftypes.String, warehouseID),
+		"warehouse_id": tftypes.NewValue(tftypes.String, warehouseID),
+		"name":         tftypes.NewValue(tftypes.String, name),
 	})
 }
 
@@ -217,6 +220,42 @@ func TestWarehouseResource_ImportSetsID(t *testing.T) {
 	}
 	if got := stateAttr(t, ctx, resp.State, "id"); got != "wh-1" {
 		t.Errorf("id = %q; want wh-1", got)
+	}
+	if got := stateAttr(t, ctx, resp.State, "warehouse_id"); got != "wh-1" {
+		t.Errorf("warehouse_id = %q; want wh-1", got)
+	}
+}
+
+// id must be known at plan when warehouse_id changes, so services that reference it are not replaced.
+func TestWarehouseResource_IDPlannedFromWarehouseID(t *testing.T) {
+	ctx := context.Background()
+	_, sch := warehouseResourceWithSchema(t)
+	modifiers := sch.Attributes["id"].(schema.StringAttribute).PlanModifiers
+
+	for name, tc := range map[string]struct {
+		warehouseID tftypes.Value
+		want        types.String
+	}{
+		"known":   {tftypes.NewValue(tftypes.String, "wh-2"), types.StringValue("wh-2")},
+		"unknown": {tftypes.NewValue(tftypes.String, tftypes.UnknownValue), types.StringUnknown()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			plan := tfsdk.Plan{Schema: sch, Raw: tftypes.NewValue(sch.Type().TerraformType(ctx), map[string]tftypes.Value{
+				"id":           tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+				"warehouse_id": tc.warehouseID,
+				"name":         tftypes.NewValue(tftypes.String, "analytics"),
+			})}
+			resp := &planmodifier.StringResponse{PlanValue: types.StringUnknown()}
+			for _, m := range modifiers {
+				m.PlanModifyString(ctx, planmodifier.StringRequest{Path: path.Root("id"), Plan: plan, PlanValue: resp.PlanValue}, resp)
+			}
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("plan modifier diags: %v", resp.Diagnostics)
+			}
+			if !resp.PlanValue.Equal(tc.want) {
+				t.Errorf("planned id = %s; want %s", resp.PlanValue, tc.want)
+			}
+		})
 	}
 }
 
