@@ -31,9 +31,6 @@ resource "clickhouse_clickpipe" "mongodb_cdc_clickpipe" {
         # Optional: Number of collections to snapshot in parallel
         snapshot_number_of_parallel_tables = 2
 
-        # Optional: Enable hard delete behavior in ReplacingMergeTree
-        # delete_on_merge = true
-
         # Optional: Store JSON values in native ClickHouse JSON format
         # use_json_native_format = true
       }
