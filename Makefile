@@ -128,9 +128,11 @@ adr: ## Create an ADR: make adr title="..." statement="..."
 mock:
 	cd ./internal/api && minimock -i github.com/ClickHouse/terraform-provider-clickhouse/internal/api.Client -o client_mock.go -n ClientMock -p api && cd ../..
 
-TFPLUGINDOCS = /tmp/tfplugindocs-patched
+TFPLUGINDOCS_VERSION = v0.25.0
+# The version is part of the path so a bump is not masked by an older binary.
+TFPLUGINDOCS = /tmp/tfplugindocs-$(TFPLUGINDOCS_VERSION)/tfplugindocs
 ensure-tfplugindocs: ## Download tfplugindocs locally if necessary.
-	$(call get-tfplugindocs,$(TFPLUGINDOCS),github.com/whites11/terraform-plugin-docs)
+	$(call go-get-tool,$(TFPLUGINDOCS),github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@$(TFPLUGINDOCS_VERSION))
 
 GOLANGCILINT = $(shell go env GOPATH)/bin/golangci-lint
 # Test if golangci-lint is available in the GOPATH, if not, set to local and download if needed
@@ -150,20 +152,6 @@ go mod init tmp ;\
 gobin="$$(dirname $(1))" ;\
 echo "Downloading $(2) into $$gobin" ;\
 GOBIN=$$gobin go install $(2) ;\
-rm -rf $$TMP_DIR ;\
-}
-endef
-
-define get-tfplugindocs
-@[ -f $(1) ] || { \
-set -e ;\
-TMP_DIR=$$(mktemp -d) ;\
-cd $$TMP_DIR ;\
-echo "Cloning https://$(2).git into $$TMP_DIR" ;\
-git clone https://$(2).git tfplugindocs ;\
-cd tfplugindocs ;\
-echo "Building tfplugindocs into $(1)" ;\
-go build -o $(1) cmd/tfplugindocs/main.go ;\
 rm -rf $$TMP_DIR ;\
 }
 endef
