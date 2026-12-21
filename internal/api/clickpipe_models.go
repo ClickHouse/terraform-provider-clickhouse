@@ -247,7 +247,6 @@ type ClickPipePostgresSettings struct {
 	SnapshotNumRowsPerPartition    *int    `json:"snapshotNumRowsPerPartition,omitempty"`
 	SnapshotNumberOfParallelTables *int    `json:"snapshotNumberOfParallelTables,omitempty"`
 	EnableFailoverSlots            *bool   `json:"enableFailoverSlots,omitempty"`
-	DeleteOnMerge                  *bool   `json:"deleteOnMerge,omitempty"`
 }
 
 type ClickPipePostgresTableMapping struct {
@@ -293,7 +292,6 @@ type ClickPipeMySQLSettings struct {
 	InitialLoadParallelism         *int    `json:"initialLoadParallelism,omitempty"`
 	SnapshotNumRowsPerPartition    *int    `json:"snapshotNumRowsPerPartition,omitempty"`
 	SnapshotNumberOfParallelTables *int    `json:"snapshotNumberOfParallelTables,omitempty"`
-	DeleteOnMerge                  *bool   `json:"deleteOnMerge,omitempty"`
 }
 
 type ClickPipeMySQLTableMapping struct {
@@ -315,7 +313,6 @@ type ClickPipeMongoDBSettings struct {
 	InitialLoadParallelism         *int   `json:"initialLoadParallelism,omitempty"`
 	SnapshotNumRowsPerPartition    *int   `json:"snapshotNumRowsPerPartition,omitempty"`
 	SnapshotNumberOfParallelTables *int   `json:"snapshotNumberOfParallelTables,omitempty"`
-	DeleteOnMerge                  *bool  `json:"deleteOnMerge,omitempty"`
 	UseJsonNativeFormat            *bool  `json:"useJsonNativeFormat,omitempty"`
 }
 
