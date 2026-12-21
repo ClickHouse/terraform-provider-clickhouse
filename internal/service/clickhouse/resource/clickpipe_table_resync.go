@@ -14,7 +14,7 @@ import (
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/service/clickhouse/resource/models"
 )
 
-// Table-level resync of CDC pipes (Postgres, MySQL, MongoDB).
+// Table-level resync of CDC pipes (Postgres, MySQL, MongoDB, BigQuery).
 //
 // A table is resynced when its mapping's resync_version changes. Like
 // password_wo_version, the version is an intent shown in the plan that needs
@@ -197,11 +197,20 @@ func validateMongoDBResyncColumns(ctx context.Context, diagnostics *diag.Diagnos
 	}
 }
 
+// mappingCollection is the table_mappings attribute: a set, or a list for
+// BigQuery.
+type mappingCollection interface {
+	IsNull() bool
+	IsUnknown() bool
+	ElementType(ctx context.Context) attr.Type
+	ElementsAs(ctx context.Context, target interface{}, allowUnhandled bool) diag.Diagnostics
+}
+
 // tableMappingDeltas splits the difference between the prior and planned
 // mappings into the tables to add, remove and resync. Mappings with the same
 // key are the same table, and are resynced when resync says so. Other changes
 // to them are rejected by ModifyPlan.
-func tableMappingDeltas[M any](ctx context.Context, diagnostics *diag.Diagnostics, planSet, stateSet types.Set, key func(M) string, resync func(prior, planned M) bool) (toAdd, toRemove, toResync []M) {
+func tableMappingDeltas[M any](ctx context.Context, diagnostics *diag.Diagnostics, planSet, stateSet mappingCollection, key func(M) string, resync func(prior, planned M) bool) (toAdd, toRemove, toResync []M) {
 	var planMappings, stateMappings []M
 	diagnostics.Append(planSet.ElementsAs(ctx, &planMappings, false)...)
 	diagnostics.Append(stateSet.ElementsAs(ctx, &stateMappings, false)...)
@@ -336,7 +345,7 @@ func withPlannedResyncVersions(ctx context.Context, state, plan models.ClickPipe
 		}
 		stateModel.TableMappings = copyResyncVersions(ctx, &diagnostics, stateModel.TableMappings, planModel.TableMappings, sqlTableMappingKey,
 			func(m *models.ClickPipePostgresTableMappingModel) *types.Int64 { return &m.ResyncVersion },
-			models.ClickPipePostgresTableMappingModel.ObjectValue)
+			models.ClickPipePostgresTableMappingModel.ObjectValue, types.SetValue)
 		stateSource.Postgres = stateModel.ObjectValue()
 	case !stateSource.MySQL.IsNull() && !planSource.MySQL.IsNull():
 		var stateModel, planModel models.ClickPipeMySQLSourceModel
@@ -350,7 +359,7 @@ func withPlannedResyncVersions(ctx context.Context, state, plan models.ClickPipe
 		}
 		stateModel.TableMappings = copyResyncVersions(ctx, &diagnostics, stateModel.TableMappings, planModel.TableMappings, key,
 			func(m *models.ClickPipeMySQLTableMappingModel) *types.Int64 { return &m.ResyncVersion },
-			models.ClickPipeMySQLTableMappingModel.ObjectValue)
+			models.ClickPipeMySQLTableMappingModel.ObjectValue, types.SetValue)
 		stateSource.MySQL = stateModel.ObjectValue()
 	case !stateSource.MongoDB.IsNull() && !planSource.MongoDB.IsNull():
 		var stateModel, planModel models.ClickPipeMongoDBSourceModel
@@ -361,8 +370,19 @@ func withPlannedResyncVersions(ctx context.Context, state, plan models.ClickPipe
 		}
 		stateModel.TableMappings = copyResyncVersions(ctx, &diagnostics, stateModel.TableMappings, planModel.TableMappings, mongoDBTableMappingKey,
 			func(m *models.ClickPipeMongoDBTableMappingModel) *types.Int64 { return &m.ResyncVersion },
-			models.ClickPipeMongoDBTableMappingModel.ObjectValue)
+			models.ClickPipeMongoDBTableMappingModel.ObjectValue, types.SetValue)
 		stateSource.MongoDB = stateModel.ObjectValue()
+	case !stateSource.BigQuery.IsNull() && !planSource.BigQuery.IsNull():
+		var stateModel, planModel models.ClickPipeBigQuerySourceModel
+		diagnostics.Append(stateSource.BigQuery.As(ctx, &stateModel, basetypes.ObjectAsOptions{})...)
+		diagnostics.Append(planSource.BigQuery.As(ctx, &planModel, basetypes.ObjectAsOptions{})...)
+		if diagnostics.HasError() {
+			return state, diagnostics
+		}
+		stateModel.TableMappings = copyResyncVersions(ctx, &diagnostics, stateModel.TableMappings, planModel.TableMappings, bigQueryTableMappingKey,
+			func(m *models.ClickPipeBigQueryTableMappingModel) *types.Int64 { return &m.ResyncVersion },
+			models.ClickPipeBigQueryTableMappingModel.ObjectValue, types.ListValue)
+		stateSource.BigQuery = stateModel.ObjectValue()
 	default:
 		return state, diagnostics
 	}
@@ -374,8 +394,9 @@ func withPlannedResyncVersions(ctx context.Context, state, plan models.ClickPipe
 }
 
 // copyResyncVersions sets the resync_version of each mapping in stateSet to
-// the one planned for the same table.
-func copyResyncVersions[M any](ctx context.Context, diagnostics *diag.Diagnostics, stateSet, planSet types.Set, key func(M) string, version func(*M) *types.Int64, value func(M) types.Object) types.Set {
+// the one planned for the same table. build makes the collection, a set or a
+// list, from the updated mappings.
+func copyResyncVersions[M any, C mappingCollection](ctx context.Context, diagnostics *diag.Diagnostics, stateSet, planSet C, key func(M) string, version func(*M) *types.Int64, value func(M) types.Object, build func(attr.Type, []attr.Value) (C, diag.Diagnostics)) C {
 	if stateSet.IsNull() || stateSet.IsUnknown() || planSet.IsNull() || planSet.IsUnknown() {
 		return stateSet
 	}
@@ -396,7 +417,7 @@ func copyResyncVersions[M any](ctx context.Context, diagnostics *diag.Diagnostic
 		}
 		elements[i] = value(stateMappings[i])
 	}
-	set, diags := types.SetValue(stateSet.ElementType(ctx), elements)
+	set, diags := build(stateSet.ElementType(ctx), elements)
 	diagnostics.Append(diags...)
 	if diagnostics.HasError() {
 		return stateSet

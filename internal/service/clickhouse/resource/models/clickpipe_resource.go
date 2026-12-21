@@ -637,6 +637,7 @@ type ClickPipeBigQuerySettingsModel struct {
 	ReplicationMode                types.String `tfsdk:"replication_mode"`
 	ReplicationMethod              types.String `tfsdk:"replication_method"`
 	SyncIntervalSeconds            types.Int64  `tfsdk:"sync_interval_seconds"`
+	SyncCron                       types.String `tfsdk:"sync_cron"`
 	QueryCDCPullSyncParallelism    types.Int64  `tfsdk:"query_cdc_pull_sync_parallelism"`
 	SyncDelaySeconds               types.Int64  `tfsdk:"sync_delay_seconds"`
 	PullWindowSizeSeconds          types.Int64  `tfsdk:"pull_window_size_seconds"`
@@ -652,6 +653,7 @@ func (m ClickPipeBigQuerySettingsModel) ObjectType() types.ObjectType {
 			"replication_mode":                   types.StringType,
 			"replication_method":                 types.StringType,
 			"sync_interval_seconds":              types.Int64Type,
+			"sync_cron":                          types.StringType,
 			"query_cdc_pull_sync_parallelism":    types.Int64Type,
 			"sync_delay_seconds":                 types.Int64Type,
 			"pull_window_size_seconds":           types.Int64Type,
@@ -668,6 +670,7 @@ func (m ClickPipeBigQuerySettingsModel) ObjectValue() types.Object {
 		"replication_mode":                   m.ReplicationMode,
 		"replication_method":                 m.ReplicationMethod,
 		"sync_interval_seconds":              m.SyncIntervalSeconds,
+		"sync_cron":                          m.SyncCron,
 		"query_cdc_pull_sync_parallelism":    m.QueryCDCPullSyncParallelism,
 		"sync_delay_seconds":                 m.SyncDelaySeconds,
 		"pull_window_size_seconds":           m.PullWindowSizeSeconds,
@@ -689,6 +692,7 @@ type ClickPipeBigQueryTableMappingModel struct {
 
 	QueryCDCWatermarkColumn types.String `tfsdk:"query_cdc_watermark_column"`
 	EventsFunction          types.String `tfsdk:"events_function"`
+	ResyncVersion           types.Int64  `tfsdk:"resync_version"`
 }
 
 func (m ClickPipeBigQueryTableMappingModel) ObjectType() types.ObjectType {
@@ -704,6 +708,7 @@ func (m ClickPipeBigQueryTableMappingModel) ObjectType() types.ObjectType {
 
 			"query_cdc_watermark_column": types.StringType,
 			"events_function":            types.StringType,
+			"resync_version":             types.Int64Type,
 		},
 	}
 }
@@ -720,6 +725,7 @@ func (m ClickPipeBigQueryTableMappingModel) ObjectValue() types.Object {
 
 		"query_cdc_watermark_column": m.QueryCDCWatermarkColumn,
 		"events_function":            m.EventsFunction,
+		"resync_version":             m.ResyncVersion,
 	})
 }
 

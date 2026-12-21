@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -184,4 +185,67 @@ func useJsonNativeFormatRequiresReplace() planmodifier.Bool {
 		"Requires replacement if the value changes, except from unset to false (the API default).",
 		"Requires replacement if the value changes, except from unset to `false` (the API default).",
 	)
+}
+
+// requiresReplaceIfBigQuerySnapshot replaces a BigQuery pipe whose
+// table_mappings change in snapshot replication mode: the API only adds,
+// removes and resyncs tables of CDC pipes.
+func requiresReplaceIfBigQuerySnapshot() planmodifier.List {
+	return listplanmodifier.RequiresReplaceIf(
+		func(ctx context.Context, req planmodifier.ListRequest, resp *listplanmodifier.RequiresReplaceIfFuncResponse) {
+			var replicationMode types.String
+			resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, req.Path.ParentPath().AtName("settings").AtName("replication_mode"), &replicationMode)...)
+			resp.RequiresReplace = replicationMode.ValueString() == api.ClickPipeReplicationModeSnapshot
+		},
+		"Requires replacement if table_mappings change in snapshot replication mode.",
+		"Requires replacement if `table_mappings` change in `snapshot` replication mode.",
+	)
+}
+
+// bigQueryDefaultSyncIntervalSeconds is the sync interval the API gives a
+// BigQuery CDC pipe when none is set.
+const bigQueryDefaultSyncIntervalSeconds = 60
+
+// bigQuerySyncIntervalPlanModifier plans an unconfigured BigQuery
+// sync_interval_seconds. The API reads it back as null while sync_cron is
+// set, and only clears sync_cron when sync_interval_seconds is sent, so:
+//   - with sync_cron configured, it is null;
+//   - with sync_cron removed, it goes back to the default, which Update sends;
+//   - otherwise it keeps its state value, as UseStateForUnknown does.
+type bigQuerySyncIntervalPlanModifier struct{}
+
+func (m bigQuerySyncIntervalPlanModifier) Description(_ context.Context) string {
+	return "Null while sync_cron is set, the default once sync_cron is removed, otherwise the prior state value."
+}
+
+func (m bigQuerySyncIntervalPlanModifier) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (m bigQuerySyncIntervalPlanModifier) PlanModifyInt64(ctx context.Context, req planmodifier.Int64Request, resp *planmodifier.Int64Response) {
+	if !req.ConfigValue.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	cronPath := req.Path.ParentPath().AtName("sync_cron")
+	var syncCron types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, cronPath, &syncCron)...)
+	if resp.Diagnostics.HasError() || syncCron.IsUnknown() {
+		return
+	}
+	if !syncCron.IsNull() {
+		resp.PlanValue = types.Int64Null()
+		return
+	}
+	if req.State.Raw.IsNull() {
+		return
+	}
+	if !req.StateValue.IsNull() {
+		resp.PlanValue = req.StateValue
+		return
+	}
+	var priorSyncCron types.String
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, cronPath, &priorSyncCron)...)
+	if !priorSyncCron.IsNull() {
+		resp.PlanValue = types.Int64Value(bigQueryDefaultSyncIntervalSeconds)
+	}
 }

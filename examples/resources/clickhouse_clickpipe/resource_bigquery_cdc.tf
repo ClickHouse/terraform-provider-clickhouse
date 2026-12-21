@@ -26,6 +26,11 @@ resource "clickhouse_clickpipe" "bigquery_cdc_query_based_clickpipe" {
         source_table               = "test_table"
         target_table               = "test_table_cdc"
         query_cdc_watermark_column = "updated_at"
+
+        # Optional: Change this value to resync the table from a fresh snapshot.
+        # Setting it for the first time resyncs nothing. Changing other settings
+        # of an existing mapping requires changing it too.
+        # resync_version = 1
       }]
     }
   }
@@ -54,6 +59,8 @@ resource "clickhouse_clickpipe" "bigquery_cdc_events_based_clickpipe" {
         # `cdc_only` skips the initial snapshot and only replicates new changes.
         replication_mode   = "cdc_only"
         replication_method = "events_based"
+        # Sync every hour sharp instead of every sync_interval_seconds.
+        sync_cron = "0 * * * *"
       }
 
       table_mappings = [{
