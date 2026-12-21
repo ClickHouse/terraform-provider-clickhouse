@@ -69,6 +69,9 @@ type Postgres struct {
 	IpAccessList     []PostgresIpAccess `json:"ipAccessList"`
 	// DeletionProtection is omitted by organizations without the feature.
 	DeletionProtection *bool `json:"deletionProtection,omitempty"`
+	// MCPEnabled is omitted by API versions without the field. A read replica
+	// reports its primary's value.
+	MCPEnabled *bool `json:"mcpEnabled,omitempty"`
 }
 
 type PostgresIpAccess struct {
@@ -105,6 +108,9 @@ type PostgresListItem struct {
 	Tags            []Tag  `json:"tags,omitempty"`
 	// DeletionProtection is omitted by organizations without the feature.
 	DeletionProtection *bool `json:"deletionProtection,omitempty"`
+	// MCPEnabled is omitted by API versions without the field. A read replica
+	// reports its primary's value.
+	MCPEnabled *bool `json:"mcpEnabled,omitempty"`
 }
 
 // PostgresCreate is the POST /postgres request body (PostgresInstancePostRequestV1).
@@ -143,6 +149,8 @@ type PostgresUpdate struct {
 	// DeletionProtection can only be set by PATCH: the create, restore and
 	// read-replica requests do not accept it.
 	DeletionProtection *bool `json:"deletionProtection,omitempty"`
+	// MCPEnabled can only be set by PATCH, like DeletionProtection.
+	MCPEnabled *bool `json:"mcpEnabled,omitempty"`
 }
 
 // PostgresRestoreRequest is the POST /postgres/{id}/restoredService body. Same
