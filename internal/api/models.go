@@ -94,6 +94,8 @@ type Service struct {
 	Tags                            []Tag                         `json:"tags,omitempty"`
 	EnableCoreDumps                 *bool                         `json:"enableCoreDumps,omitempty"`
 	DeletionProtection              *bool                         `json:"deletionProtection,omitempty"`
+	// MCPEnabled is read-only here: the create request does not accept it, so only ServiceUpdate sets it.
+	MCPEnabled *bool `json:"mcpEnabled,omitempty"`
 }
 
 type ServiceUpdate struct {
@@ -105,6 +107,7 @@ type ServiceUpdate struct {
 	Tags               *TagUpdate                `json:"tags,omitempty"`
 	EnableCoreDumps    *bool                     `json:"enableCoreDumps,omitempty"`
 	DeletionProtection *bool                     `json:"deletionProtection,omitempty"`
+	MCPEnabled         *bool                     `json:"mcpEnabled,omitempty"`
 }
 
 type ServiceKeyRotation struct {

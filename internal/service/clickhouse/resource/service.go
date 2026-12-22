@@ -652,6 +652,14 @@ func (r *ServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 					internalplanmodifier.UseStateWhenConfigNull(),
 				},
 			},
+			"mcp_enabled": schema.BoolAttribute{
+				Description: "Allow remote MCP clients to reach the service. While `false`, MCP requests to the service are refused. Removing the attribute from configuration leaves the current setting unchanged. The API does not accept this setting on create, so the provider sends it with an update once the new service is running. Changing it needs the `control-plane:service:manage-mcp` permission on the service.",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.Bool{
+					internalplanmodifier.UseStateWhenConfigNull(),
+				},
+			},
 		},
 		MarkdownDescription: serviceResourceDescription,
 		Version:             1,
@@ -1988,6 +1996,24 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 		}
 	}
 
+	// MCP access is not accepted on create, so send it now that the service is running.
+	plannedMCP := plan.MCPEnabled
+	var sentMCP, reportedMCP *bool
+	if !plannedMCP.IsNull() && !plannedMCP.IsUnknown() {
+		sentMCP = plannedMCP.ValueBoolPointer()
+		updated, err := r.client.UpdateService(ctx, s.Id, api.ServiceUpdate{MCPEnabled: sentMCP})
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error setting service MCP access",
+				"Created service "+s.Id+" but could not set MCP access: "+err.Error(),
+			)
+			return
+		}
+		if updated != nil {
+			reportedMCP = updated.MCPEnabled
+		}
+	}
+
 	// Map response body to schema and populate Computed attribute values
 	plan.ID = types.StringValue(s.Id)
 	plannedProtection := plan.DeletionProtection
@@ -2001,6 +2027,9 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 	if detail := settleAppliedProtection(plannedProtection, service.DeletionProtection, s.DeletionProtection, &plan); detail != "" {
 		resp.Diagnostics.AddError("ClickHouse Service Deletion Protection Not Applied", detail+" Terraform marks the new service as tainted, so run terraform untaint on it before applying again, or the next apply replaces it.")
+	}
+	if detail := settleAppliedMCPEnabled(plannedMCP, sentMCP, reportedMCP, &plan); detail != "" {
+		resp.Diagnostics.AddError("ClickHouse Service MCP Access Not Applied", detail+" Terraform marks the new service as tainted, so run terraform untaint on it before applying again, or the next apply replaces it.")
 	}
 
 	// Set state to fully populated data
@@ -2194,8 +2223,13 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 		service.DeletionProtection = plan.DeletionProtection.ValueBoolPointer()
 	}
 
+	if !plan.MCPEnabled.IsNull() && !plan.MCPEnabled.IsUnknown() && !plan.MCPEnabled.Equal(state.MCPEnabled) {
+		serviceChange = true
+		service.MCPEnabled = plan.MCPEnabled.ValueBoolPointer()
+	}
+
 	// Update existing service
-	var reportedProtection *bool
+	var reportedProtection, reportedMCP *bool
 	if serviceChange {
 		updated, err := r.client.UpdateService(ctx, serviceId, service)
 		if err != nil {
@@ -2207,6 +2241,7 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 		}
 		if updated != nil {
 			reportedProtection = updated.DeletionProtection
+			reportedMCP = updated.MCPEnabled
 		}
 	}
 
@@ -2512,6 +2547,7 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	plannedProtection := plan.DeletionProtection
+	plannedMCP := plan.MCPEnabled
 	err := r.syncServiceState(ctx, &plan, true)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -2522,6 +2558,9 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 	if detail := settleAppliedProtection(plannedProtection, service.DeletionProtection, reportedProtection, &plan); detail != "" {
 		resp.Diagnostics.AddError("ClickHouse Service Deletion Protection Not Applied", detail)
+	}
+	if detail := settleAppliedMCPEnabled(plannedMCP, service.MCPEnabled, reportedMCP, &plan); detail != "" {
+		resp.Diagnostics.AddError("ClickHouse Service MCP Access Not Applied", detail)
 	}
 
 	// CMEK->TDE migration.
@@ -3166,12 +3205,25 @@ func (r *ServiceResource) syncServiceState(ctx context.Context, state *models.Se
 	}
 
 	state.DeletionProtection = deletionProtectionFromAPI(state.DeletionProtection, service.DeletionProtection)
+	state.MCPEnabled = mcpEnabledFromAPI(state.MCPEnabled, service.MCPEnabled)
 
 	return nil
 }
 
 // deletionProtectionFromAPI reads an omitted field as off (the API always reports a protected service) and never turns an unset value into false, so organizations without the feature see no drift.
 func deletionProtectionFromAPI(current types.Bool, apiValue *bool) types.Bool {
+	switch {
+	case apiValue != nil && *apiValue:
+		return types.BoolValue(true)
+	case current.IsNull() || current.IsUnknown():
+		return types.BoolNull()
+	default:
+		return types.BoolValue(false)
+	}
+}
+
+// mcpEnabledFromAPI reads an omitted field as off and never turns an unset value into false, so API versions without the field and services that never turned MCP on see no drift.
+func mcpEnabledFromAPI(current types.Bool, apiValue *bool) types.Bool {
 	switch {
 	case apiValue != nil && *apiValue:
 		return types.BoolValue(true)
@@ -3198,6 +3250,26 @@ func settleAppliedProtection(planned types.Bool, sent, reported *bool, state *mo
 		return fmt.Sprintf("ClickHouse Cloud returned deletion_protection = %t after the provider sent %t. Apply again, or check the setting in the ClickHouse Cloud console.", *reported, *sent)
 	default:
 		state.DeletionProtection = types.BoolValue(*sent)
+		return ""
+	}
+}
+
+// settleAppliedMCPEnabled sets the value to record after an apply, and returns an error detail when the API didn't confirm a sent value, replacing Terraform's "inconsistent result after apply" failure.
+func settleAppliedMCPEnabled(planned types.Bool, sent, reported *bool, state *models.ServiceResourceModel) string {
+	switch {
+	case sent == nil:
+		if !planned.IsUnknown() {
+			state.MCPEnabled = planned
+		}
+		return ""
+	case reported == nil && *sent:
+		state.MCPEnabled = types.BoolNull()
+		return "ClickHouse Cloud did not confirm mcp_enabled = true, so remote MCP clients may not reach the service. Check that the API key has the control-plane:service:manage-mcp permission, then apply again."
+	case reported != nil && *reported != *sent:
+		state.MCPEnabled = types.BoolValue(*reported)
+		return fmt.Sprintf("ClickHouse Cloud returned mcp_enabled = %t after the provider sent %t. Apply again, or check the setting in the ClickHouse Cloud console.", *reported, *sent)
+	default:
+		state.MCPEnabled = types.BoolValue(*sent)
 		return ""
 	}
 }

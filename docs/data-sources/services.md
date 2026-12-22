@@ -70,6 +70,7 @@ Read-Only:
 - `max_replica_memory_gb` (Number) Maximum memory per replica, in GB.
 - `max_replicas` (Number) Maximum number of replicas (horizontal autoscaling).
 - `max_total_memory_gb` (Number) Maximum total memory across all replicas, in GB.
+- `mcp_enabled` (Boolean) Whether remote MCP clients can reach the service. `false` and unset both mean MCP access is off.
 - `min_replica_memory_gb` (Number) Minimum memory per replica, in GB.
 - `min_replicas` (Number) Minimum number of replicas (horizontal autoscaling).
 - `min_total_memory_gb` (Number) Minimum total memory across all replicas, in GB.

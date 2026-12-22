@@ -76,6 +76,7 @@ func serviceObjectType() types.ObjectType {
 		"encryption_role_id":                 types.StringType,
 		"enable_core_dumps":                  types.BoolType,
 		"deletion_protection":                types.BoolType,
+		"mcp_enabled":                        types.BoolType,
 		"endpoints":                          types.ListType{ElemType: endpointObjectType()},
 		"tags":                               types.MapType{ElemType: types.StringType},
 	}}
@@ -208,6 +209,7 @@ func serviceToObjectValue(ctx context.Context, svc api.Service) (types.Object, d
 		"encryption_role_id":                 strOrNull(svc.EncryptionRoleID),
 		"enable_core_dumps":                  boolPtrOrNull(svc.EnableCoreDumps),
 		"deletion_protection":                boolPtrOrNull(svc.DeletionProtection),
+		"mcp_enabled":                        boolPtrOrNull(svc.MCPEnabled),
 		"endpoints":                          endpoints,
 		"tags":                               tags,
 	})
@@ -258,6 +260,7 @@ func serviceComputedAttributes() map[string]schema.Attribute {
 		"encryption_role_id":                 schema.StringAttribute{Description: "Role ID used for encryption, if any.", Computed: true},
 		"enable_core_dumps":                  schema.BoolAttribute{Description: "Whether core dumps are enabled for debugging.", Computed: true},
 		"deletion_protection":                schema.BoolAttribute{Description: "Whether the service is protected from deletion. `false` and unset both mean it is not protected; ClickHouse Cloud leaves the field out for an unprotected service when the feature is not enabled for the organization.", Computed: true},
+		"mcp_enabled":                        schema.BoolAttribute{Description: "Whether remote MCP clients can reach the service. `false` and unset both mean MCP access is off.", Computed: true},
 		"endpoints": schema.ListNestedAttribute{Description: "Network endpoints exposed by the service.", Computed: true, NestedObject: schema.NestedAttributeObject{
 			Attributes: map[string]schema.Attribute{
 				"protocol": schema.StringAttribute{Description: "Endpoint protocol (e.g. 'nativesecure', 'https', 'mysql').", Computed: true},
@@ -355,6 +358,7 @@ type serviceDataSourceModel struct {
 	EncryptionRoleID               types.String `tfsdk:"encryption_role_id"`
 	EnableCoreDumps                types.Bool   `tfsdk:"enable_core_dumps"`
 	DeletionProtection             types.Bool   `tfsdk:"deletion_protection"`
+	MCPEnabled                     types.Bool   `tfsdk:"mcp_enabled"`
 	Endpoints                      types.List   `tfsdk:"endpoints"`
 	Tags                           types.Map    `tfsdk:"tags"`
 }

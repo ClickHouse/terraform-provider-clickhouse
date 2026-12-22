@@ -33,6 +33,7 @@ func TestServiceToObjectValue_MapsScalarsAndNulls(t *testing.T) {
 		IdleScaling:        true,
 		IAMRole:            "arn:aws:iam::123:role/x",
 		DeletionProtection: ptrBool(true),
+		MCPEnabled:         ptrBool(true),
 		Endpoints: []api.Endpoint{
 			{Protocol: "nativesecure", Host: "h1", Port: 9440, Enabled: true},
 		},
@@ -61,6 +62,9 @@ func TestServiceToObjectValue_MapsScalarsAndNulls(t *testing.T) {
 	}
 	if got := attrs["deletion_protection"].(types.Bool).ValueBool(); got != true {
 		t.Errorf("deletion_protection = %v; want true", got)
+	}
+	if got := attrs["mcp_enabled"].(types.Bool).ValueBool(); got != true {
+		t.Errorf("mcp_enabled = %v; want true", got)
 	}
 	// nil pointers -> null
 	if !attrs["byoc_id"].(types.String).IsNull() {
@@ -175,6 +179,9 @@ func TestServiceObjectRoundTripsToModel(t *testing.T) {
 	}
 	if !m.DeletionProtection.IsNull() {
 		t.Errorf("DeletionProtection = %v; want null when the API omits it", m.DeletionProtection)
+	}
+	if !m.MCPEnabled.IsNull() {
+		t.Errorf("MCPEnabled = %v; want null when the API omits it", m.MCPEnabled)
 	}
 }
 

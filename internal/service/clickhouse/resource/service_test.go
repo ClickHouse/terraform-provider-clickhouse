@@ -818,6 +818,7 @@ func getInitialState() models.ServiceResourceModel {
 		Tags:               tags,
 		EnableCoreDumps:    types.BoolNull(),
 		DeletionProtection: types.BoolNull(),
+		MCPEnabled:         types.BoolNull(),
 	}
 
 	return state

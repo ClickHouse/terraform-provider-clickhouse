@@ -292,6 +292,7 @@ type ServiceResourceModel struct {
 	Tags                            types.Map    `tfsdk:"tags"`
 	EnableCoreDumps                 types.Bool   `tfsdk:"enable_core_dumps"`
 	DeletionProtection              types.Bool   `tfsdk:"deletion_protection"`
+	MCPEnabled                      types.Bool   `tfsdk:"mcp_enabled"`
 }
 
 func (m *ServiceResourceModel) Equals(b ServiceResourceModel) bool {
@@ -334,7 +335,8 @@ func (m *ServiceResourceModel) Equals(b ServiceResourceModel) bool {
 		!m.ReplicaAwareRouting.Equal(b.ReplicaAwareRouting) ||
 		!m.Tags.Equal(b.Tags) ||
 		!m.EnableCoreDumps.Equal(b.EnableCoreDumps) ||
-		!m.DeletionProtection.Equal(b.DeletionProtection) {
+		!m.DeletionProtection.Equal(b.DeletionProtection) ||
+		!m.MCPEnabled.Equal(b.MCPEnabled) {
 		return false
 	}
 
