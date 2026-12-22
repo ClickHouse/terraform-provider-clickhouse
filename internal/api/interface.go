@@ -38,6 +38,8 @@ type Client interface {
 	GetUpgradeWindow(ctx context.Context, serviceId string) (*UpgradeWindow, error)
 	UpdateUpgradeWindow(ctx context.Context, serviceId string, u UpgradeWindowUpdate) (*UpgradeWindow, error)
 	DeleteUpgradeWindow(ctx context.Context, serviceId string) error
+	GetWarehouse(ctx context.Context, warehouseID string) (*Warehouse, error)
+	UpdateWarehouse(ctx context.Context, warehouseID string, u WarehouseUpdate) (*Warehouse, error)
 	ListServiceClickhouseSettings(ctx context.Context, serviceId string) (map[string]string, error)
 	UpdateServiceClickhouseSettings(ctx context.Context, serviceId string, settings map[string]any, resetSettings []string) (*ServiceClickhouseSettingsUpdateResult, error)
 	DeleteServiceClickhouseSetting(ctx context.Context, serviceId string, settingName string) error
