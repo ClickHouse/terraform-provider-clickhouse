@@ -50,6 +50,7 @@ func postgresServiceSummaryObjectType() types.ObjectType {
 			"created_at":          types.StringType,
 			"is_primary":          types.BoolType,
 			"deletion_protection": types.BoolType,
+			"mcp_enabled":         types.BoolType,
 		},
 	}
 }
@@ -97,6 +98,7 @@ func (d *postgresServicesDataSource) Schema(_ context.Context, _ datasource.Sche
 						"created_at":          schema.StringAttribute{Computed: true},
 						"is_primary":          schema.BoolAttribute{Computed: true},
 						"deletion_protection": schema.BoolAttribute{Description: deletionProtectionDescription, Computed: true},
+						"mcp_enabled":         schema.BoolAttribute{Description: mcpEnabledDescription, Computed: true},
 					},
 				},
 			},
@@ -131,6 +133,7 @@ func (d *postgresServicesDataSource) Read(ctx context.Context, req datasource.Re
 			"created_at":          types.StringValue(it.CreatedAt),
 			"is_primary":          types.BoolValue(it.IsPrimary),
 			"deletion_protection": boolPtrOrNull(it.DeletionProtection),
+			"mcp_enabled":         boolPtrOrNull(it.MCPEnabled),
 		})
 		resp.Diagnostics.Append(diags...)
 		if resp.Diagnostics.HasError() {
