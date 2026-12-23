@@ -29,6 +29,7 @@ func TestClickPipeResource_syncClickPipeState_KafkaSchemaRegistryImport(t *testi
 	ctx := context.Background()
 
 	state := models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("test-service-id"),
 		Source:    types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes),
@@ -143,6 +144,7 @@ func buildPostgresPlanWithCredentials(credentials types.Object) models.ClickPipe
 		MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 	}
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-pg-pipe"),
@@ -272,6 +274,7 @@ func buildMySQLPlanWithCredentials(credentials types.Object) models.ClickPipeRes
 		MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 	}
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-mysql-pipe"),
@@ -561,7 +564,8 @@ func TestGetStateCheckFunc_AcceptsPausedAndStopped(t *testing.T) {
 	// Minimal plan: only `stopped` matters for the early-return branch of
 	// getStateCheckFunc. Source can be entirely null.
 	plan := models.ClickPipeResourceModel{
-		Stopped: types.BoolValue(true),
+		Timeouts: clickPipeTimeouts("", ""),
+		Stopped:  types.BoolValue(true),
 		Source: models.ClickPipeSourceModel{
 			Kafka:         types.ObjectNull(models.ClickPipeKafkaSourceModel{}.ObjectType().AttrTypes),
 			ObjectStorage: types.ObjectNull(models.ClickPipeObjectStorageSourceModel{}.ObjectType().AttrTypes),

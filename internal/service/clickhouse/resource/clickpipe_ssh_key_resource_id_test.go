@@ -47,6 +47,7 @@ func buildKafkaSSHKeyResourcePlan(sshKeyResourceID types.String) models.ClickPip
 		MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 	}
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-kafka-ssh"),
@@ -128,6 +129,7 @@ func buildMongoDBSSHKeyResourcePlan(sshKeyResourceID types.String) models.ClickP
 		MongoDB:       types.ObjectValueMust(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes, mongoAttrs),
 	}
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-mongodb-ssh"),
@@ -215,6 +217,7 @@ func buildPostgresSSHKeyResourcePlan(sshKeyResourceID types.String) models.Click
 		types.ObjectNull(models.ClickPipeMySQLSourceModel{}.ObjectType().AttrTypes),
 	)
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-postgres-ssh"),
@@ -294,6 +297,7 @@ func buildMySQLSSHKeyResourcePlan(sshKeyResourceID types.String) models.ClickPip
 		types.ObjectValueMust(models.ClickPipeMySQLSourceModel{}.ObjectType().AttrTypes, mysqlAttrs),
 	)
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-mysql-ssh"),

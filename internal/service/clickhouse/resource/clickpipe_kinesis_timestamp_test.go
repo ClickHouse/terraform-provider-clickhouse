@@ -193,6 +193,7 @@ func TestClickPipeResource_syncClickPipeState_KinesisTimestamp(t *testing.T) {
 	// pipe created in the console with AT_TIMESTAMP could not be read.
 	t.Run("imported pipe gets the documented format", func(t *testing.T) {
 		state := models.ClickPipeResourceModel{
+			Timeouts:  clickPipeTimeouts("", ""),
 			ID:        types.StringValue("test-pipe-id"),
 			ServiceID: types.StringValue("service-123"),
 			Source:    types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes),

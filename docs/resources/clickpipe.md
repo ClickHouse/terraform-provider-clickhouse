@@ -116,6 +116,7 @@ resource "clickhouse_clickpipe" "kafka_clickpipe" {
 - `scaling` (Attributes) (see [below for nested schema](#nestedatt--scaling))
 - `settings` (Dynamic) Advanced configuration options for the ClickPipe. These settings are specific to each pipe. For the complete list of available options, see the OpenAPI documentation at https://clickhouse.com/docs/cloud/manage/api/swagger (search for the ClickPipes settings endpoint). Terraform manages only the settings set here: any other setting the ClickPipe has, such as a default the service picks, is not tracked and never shows up as a change. Settings cannot be unset, so removing one from the configuration leaves it at its current value on the ClickPipe and only stops Terraform from tracking it.
 - `stopped` (Boolean) Whether the ClickPipe should be stopped. Default is `false`. For streaming and object-storage ClickPipes, set to `true` to create the pipe without starting ingestion, then set to `false` and apply to start it. Database ClickPipes cannot be created stopped. This is the configured intent; `state` reports the live status.
+- `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `trigger_resync` (Boolean) Set to `true` to trigger a resync operation. Only applicable for Postgres pipes. Automatically resets to `false` after the resync is triggered. **Note:** This will always show a diff in `terraform plan` after setting to `true` since it resets to `false` in state.
 
 ### Read-Only
@@ -720,6 +721,15 @@ Optional:
 - `replica_cpu_millicores` (Number) The CPU allocation per replica in millicores. Must be between 125 and 2000.
 - `replica_memory_gb` (Number) The memory allocation per replica in GB. Must be between 0.5 and 8.0.
 - `replicas` (Number) The number of desired replicas for the ClickPipe. Default is 1. The maximum value is 10.
+
+
+<a id="nestedatt--timeouts"></a>
+### Nested Schema for `timeouts`
+
+Optional:
+
+- `create` (String) How long to wait for the ClickPipe to reach its desired state after it is created, as a duration such as `90s`, `10m` or `1h`. Defaults to `2m`.
+- `update` (String) How long to wait for the ClickPipe to reach its desired state after an update, as a duration such as `90s`, `10m` or `1h`. Also applies, separately, to pausing the ClickPipe when an edit requires it. Defaults to `2m`.
 
 ## Import
 
