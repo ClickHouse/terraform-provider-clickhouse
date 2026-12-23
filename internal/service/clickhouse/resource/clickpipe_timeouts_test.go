@@ -115,3 +115,30 @@ func TestClickPipeResource_Create_InterruptedWaitKeepsPipeInState(t *testing.T) 
 	assert.Equal(t, "test-pipe-id", id.ValueString())
 	assert.Equal(t, plan.ServiceID, serviceID)
 }
+
+// Interrupting the pause before an edit must still resume the pipe, although
+// the interrupt has cancelled the context of the update.
+func TestClickPipeResource_Update_InterruptedPauseResumesPipe(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	state := postgresUpdateModel(ctx, t, "users")
+	plan := postgresUpdateModel(ctx, t, "users", "orders")
+
+	mock := api.NewClientMock(minimock.NewController(t))
+	var accepted []string
+	mock.ChangeClickPipeStateMock.Set(func(ctx context.Context, _, _, command string) (*api.ClickPipe, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		accepted = append(accepted, command)
+		return nil, nil
+	})
+	mock.WaitForClickPipeStateMock.Set(func(ctx context.Context, _, _ string, _ func(string) bool, _ time.Duration) (*api.ClickPipe, error) {
+		cancel()
+		return nil, ctx.Err()
+	})
+
+	resp := driveClickPipeUpdate(ctx, t, &ClickPipeResource{client: mock}, state, plan)
+	require.True(t, resp.Diagnostics.HasError())
+	assert.Equal(t, []string{api.ClickPipeStateStop, api.ClickPipeStateStart}, accepted)
+}

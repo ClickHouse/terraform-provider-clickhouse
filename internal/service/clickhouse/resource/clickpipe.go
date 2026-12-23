@@ -77,6 +77,7 @@ const (
 const (
 	clickPipeStateChangeMaxWait               = time.Second * 60 * 2
 	clickPipesGCPWorkloadIdentityReadyTimeout = 30 * time.Second
+	clickPipeResumeTimeout                    = 30 * time.Second
 
 	// clickPipeMustBePausedError identifies the 400 the ClickPipes API returns
 	// for a pause-required edit, e.g. "BAD_REQUEST: Postgres ClickPipe must be
@@ -6554,7 +6555,11 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 	// reconciliation below issues start/stop per the plan.
 	defer func() {
 		if pausedForEdit && response.Diagnostics.HasError() && !plan.Stopped.ValueBool() {
-			if _, err := c.client.ChangeClickPipeState(ctx, state.ServiceID.ValueString(), state.ID.ValueString(), api.ClickPipeStateStart); err != nil && !api.IsBadRequestWith(err, clickPipeAlreadyRunningError) {
+			// Resume even when the failure is an interrupted apply, which has
+			// already cancelled ctx.
+			resumeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), clickPipeResumeTimeout)
+			defer cancel()
+			if _, err := c.client.ChangeClickPipeState(resumeCtx, state.ServiceID.ValueString(), state.ID.ValueString(), api.ClickPipeStateStart); err != nil && !api.IsBadRequestWith(err, clickPipeAlreadyRunningError) {
 				response.Diagnostics.AddWarning(
 					"ClickPipe may be left paused",
 					"The ClickPipe was paused to apply an edit that failed, and resuming it also failed: "+err.Error()+
