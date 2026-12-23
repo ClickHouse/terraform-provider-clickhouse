@@ -65,6 +65,7 @@ func buildBigQueryCDCPlan(settings models.ClickPipeBigQuerySettingsModel, mappin
 		MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 	}
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-bigquery"),
@@ -187,6 +188,7 @@ func TestExtractSourceFromPlan_BigQuery_SnapshotOmitsCDCFields(t *testing.T) {
 func TestClickPipeResource_syncClickPipeState_BigQueryCDC(t *testing.T) {
 	ctx := context.Background()
 	state := models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("test-service-id"),
 		Source:    types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes),
@@ -253,6 +255,7 @@ func TestClickPipeResource_syncClickPipeState_BigQueryCDC(t *testing.T) {
 func TestClickPipeResource_syncClickPipeState_BigQuerySnapshotHasNoCDCFields(t *testing.T) {
 	ctx := context.Background()
 	state := models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("test-service-id"),
 		Source:    types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes),

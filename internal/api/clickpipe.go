@@ -619,6 +619,20 @@ func (c *ClientImpl) UpdateClickPipe(ctx context.Context, serviceId string, clic
 	return &clickPipeResponse.Result, nil
 }
 
+// clickPipeWaitMaxInterval caps the time between two checks, so a long wait
+// still notices soon that the ClickPipe is ready.
+const clickPipeWaitMaxInterval = 30 * time.Second
+
+// clickPipeWaitBackOff polls for up to maxElapsedTime (at least 5 seconds), or
+// until ctx is cancelled.
+func clickPipeWaitBackOff(ctx context.Context, maxElapsedTime time.Duration) backoff.BackOff {
+	maxElapsedTime = max(maxElapsedTime, 5*time.Second)
+	return backoff.WithContext(backoff.NewExponentialBackOff(
+		backoff.WithMaxElapsedTime(maxElapsedTime),
+		backoff.WithMaxInterval(min(maxElapsedTime/5, clickPipeWaitMaxInterval)),
+	), ctx)
+}
+
 func (c *ClientImpl) waitForClickPipe(ctx context.Context, serviceId string, clickPipeId string, stateChecker func(*ClickPipe) bool, maxElapsedTime time.Duration) (clickPipe *ClickPipe, err error) {
 	checkState := func() error {
 		clickPipe, err = c.GetClickPipe(ctx, serviceId, clickPipeId)
@@ -633,11 +647,7 @@ func (c *ClientImpl) waitForClickPipe(ctx context.Context, serviceId string, cli
 		return fmt.Errorf("ClickPipe %s is in state %s", clickPipeId, clickPipe.State)
 	}
 
-	if maxElapsedTime < 5*time.Second {
-		maxElapsedTime = 5
-	}
-
-	err = backoff.Retry(checkState, backoff.NewExponentialBackOff(backoff.WithMaxElapsedTime(maxElapsedTime), backoff.WithMaxInterval(maxElapsedTime/5)))
+	err = backoff.Retry(checkState, clickPipeWaitBackOff(ctx, maxElapsedTime))
 	return
 }
 
@@ -815,10 +825,6 @@ func (c *ClientImpl) WaitForClickPipeCdcScaling(ctx context.Context, serviceId s
 			scaling.ReplicaCpuMillicores, expectedCpuMillicores, scaling.ReplicaMemoryGb, expectedMemoryGb)
 	}
 
-	if maxElapsedTime < 5*time.Second {
-		maxElapsedTime = 5 * time.Second
-	}
-
-	err = backoff.Retry(checkScaling, backoff.NewExponentialBackOff(backoff.WithMaxElapsedTime(maxElapsedTime), backoff.WithMaxInterval(maxElapsedTime/5)))
+	err = backoff.Retry(checkScaling, clickPipeWaitBackOff(ctx, maxElapsedTime))
 	return
 }

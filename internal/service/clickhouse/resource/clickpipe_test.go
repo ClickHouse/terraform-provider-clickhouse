@@ -418,6 +418,7 @@ func TestClickPipeResource_syncClickPipeState_PreservesManagedTable(t *testing.T
 // getPostgresInitialState returns a ClickPipeResourceModel with Postgres source in provisioning state
 func getPostgresInitialState() models.ClickPipeResourceModel {
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-pipe"),
@@ -572,6 +573,7 @@ func buildKafkaMutualTLSPlan(certificate, privateKey types.String) models.ClickP
 	}
 
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-mtls-pipe"),
@@ -663,6 +665,7 @@ func buildObjectStoragePlan(skipInitialLoad types.Bool, startAfter types.String)
 	}
 
 	return models.ClickPipeResourceModel{
+		Timeouts:      clickPipeTimeouts("", ""),
 		ID:            types.StringValue("test-pipe-id"),
 		ServiceID:     types.StringValue("service-123"),
 		Name:          types.StringValue("test-object-storage-pipe"),
@@ -1277,6 +1280,7 @@ func buildPostgresCredentialsPlan(password, passwordWO types.String, passwordWOV
 			MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 		}
 		return models.ClickPipeResourceModel{
+			Timeouts:  clickPipeTimeouts("", ""),
 			ID:        types.StringValue("test-pipe-id"),
 			ServiceID: types.StringValue("service-123"),
 			Name:      types.StringValue("test-pg-pipe"),
@@ -1383,6 +1387,7 @@ func buildPostgresIAMRolePlan(authentication, iamRole types.String) (plan, confi
 		MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 	}
 	model := models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-pg-pipe"),
@@ -1467,6 +1472,7 @@ func buildKafkaCredentialsPlan(password, passwordWO types.String, passwordWOVers
 			MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 		}
 		return models.ClickPipeResourceModel{
+			Timeouts:  clickPipeTimeouts("", ""),
 			ID:        types.StringValue("test-pipe-id"),
 			ServiceID: types.StringValue("service-123"),
 			Name:      types.StringValue("test-kafka-pipe"),
@@ -1570,6 +1576,7 @@ func buildKafkaSchemaRegistryCredentialsPlan(password, passwordWO types.String, 
 			MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 		}
 		return models.ClickPipeResourceModel{
+			Timeouts:  clickPipeTimeouts("", ""),
 			ID:        types.StringValue("test-pipe-id"),
 			ServiceID: types.StringValue("service-123"),
 			Name:      types.StringValue("test-kafka-sr-pipe"),
@@ -1668,6 +1675,7 @@ func buildMySQLCredentialsPlan(password, passwordWO types.String, passwordWOVers
 			MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 		}
 		return models.ClickPipeResourceModel{
+			Timeouts:  clickPipeTimeouts("", ""),
 			ID:        types.StringValue("test-pipe-id"),
 			ServiceID: types.StringValue("service-123"),
 			Name:      types.StringValue("test-mysql-pipe"),
@@ -1756,6 +1764,7 @@ func buildMongoDBCredentialsPlan(password, passwordWO types.String, passwordWOVe
 			MongoDB:       types.ObjectValueMust(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes, mongoAttrs),
 		}
 		return models.ClickPipeResourceModel{
+			Timeouts:  clickPipeTimeouts("", ""),
 			ID:        types.StringValue("test-pipe-id"),
 			ServiceID: types.StringValue("service-123"),
 			Name:      types.StringValue("test-mongodb-pipe"),
@@ -2035,6 +2044,7 @@ func TestClickPipeResource_syncClickPipeState_MongoDB(t *testing.T) {
 
 func getMongoDBInitialState() models.ClickPipeResourceModel {
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-pipe"),

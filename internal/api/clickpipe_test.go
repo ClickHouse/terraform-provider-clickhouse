@@ -422,3 +422,38 @@ func TestUpdateClickPipeSettings_PreservesKafkaReadCommittedBoolean(t *testing.T
 		})
 	}
 }
+
+func TestClickPipeWaitBackOff(t *testing.T) {
+	// The interval is randomized by up to RandomizationFactor (0.5) either way.
+	for _, tt := range []struct{ maxWait, wantCap time.Duration }{
+		{time.Minute, 12 * time.Second},
+		{2 * time.Minute, 24 * time.Second},
+		{time.Hour, 30 * time.Second},
+	} {
+		b := clickPipeWaitBackOff(context.Background(), tt.maxWait)
+		var longest time.Duration
+		for range 200 {
+			longest = max(longest, b.NextBackOff())
+		}
+		if longest > tt.wantCap*3/2 || longest < tt.wantCap/2 {
+			t.Errorf("maxWait %s: longest interval %s; want about %s", tt.maxWait, longest, tt.wantCap)
+		}
+	}
+}
+
+func TestWaitForClickPipeStateStopsWhenCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	client, _ := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"result":{"id":"pipe-1","state":"Provisioning"}}`))
+		time.AfterFunc(50*time.Millisecond, cancel)
+	})
+
+	start := time.Now()
+	_, err := client.WaitForClickPipeState(ctx, testServiceID, "pipe-1", func(s string) bool { return s == ClickPipeRunningState }, time.Hour)
+	if err == nil {
+		t.Fatal("want an error when the wait is cancelled")
+	}
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Errorf("wait took %s after cancellation", elapsed)
+	}
+}
