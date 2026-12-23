@@ -18,6 +18,10 @@ For examples on how to use this provider, see the [Github repository](https://gi
 
 To use this provider, you need a ClickHouse Cloud account. Once you have [signed up for an account](https://console.clickhouse.cloud/signUp), you can [sign in](https://clickhouse.cloud/signIn) and generate an [API key](https://clickhouse.com/docs/en/cloud/manage/openapi) for authentication.
 
+## Post-quantum key exchange
+
+Since version 3.5.3 the provider offers the X25519MLKEM768 post-quantum key exchange first on its HTTPS connections. Whether a connection uses it depends on the server, and the ClickHouse Cloud API negotiates it. Setting `GODEBUG=tlsmlkem=0` in the environment Terraform runs in turns it off, and the provider falls back to a classical key exchange. A proxy that intercepts TLS picks its own key exchange towards ClickHouse Cloud, so behind one the connection may not be post-quantum.
+
 ## Beta resources
 
 Resources that are not generally available yet emit a `Beta Resource` warning when they are created, updated or imported — the operations that bring one under management or change it. Nothing is emitted during `terraform plan`, including a plan that creates or changes a beta resource; the notice appears in the apply output instead. Beta data sources are the exception: they warn when read, which happens on every plan.
