@@ -78,15 +78,20 @@ resource "clickhouse_service" "restored_service" {
   password_hash = "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg=" # base64 encoded sha256 hash of "test"
 }
 
-# Gen 2 hardware: profile = "v2-default". Requires an organization enabled for Gen 2 and an AWS region
-# where Gen 2 is available. Gen 2 services use a fixed size (min_replica_memory_gb == max_replica_memory_gb,
-# a fixed replica count) and can't idle. Changing profile between "v1-default" and "v2-default" switches an
-# existing service between Gen 1 and Gen 2 in place; set profile = "v1-default" to switch back to Gen 1
-# (removing profile keeps the service on Gen 2), and set the memory range, idle_scaling and
-# idle_timeout_minutes in the same change to leave the fixed Gen 2 size. A BYOC service can't move to Gen 2,
-# a service on another custom profile can't switch, and a service with a
-# clickhouse_service_scheduled_scaling resource must have that resource removed first: in the same apply
-# when its service_id references this resource's id, otherwise in an earlier apply.
+# Gen 2 hardware: profile = "v2-default". Needs an AWS region where Gen 2 is available and an organization
+# enabled for Gen 2 (not needed for a new service in a region that offers only Gen 2 hardware). Gen 2
+# services use a fixed size (min_replica_memory_gb == max_replica_memory_gb, a fixed replica count) and
+# can't idle.
+#
+# To switch an existing service, change profile between "v1-default" and "v2-default". It updates in place.
+# - To Gen 2: set a fixed size and idle_scaling = false in the same change.
+# - Back to Gen 1 (where the region offers it): set profile = "v1-default"; removing profile keeps Gen 2.
+#   Size and idling stay as they are until you set a memory range, a replica range or idling.
+# - Either way, the organization must be enabled for Gen 2 at the time of the switch.
+# - BYOC services and services on other custom profiles can't switch (ask ClickHouse support).
+# - Remove any clickhouse_service_scheduled_scaling resource for this service first: in the same apply when
+#   its service_id references this resource's id, otherwise in an earlier apply. Add a schedule for the new
+#   hardware in a later apply (see the clickhouse_service_scheduled_scaling documentation).
 resource "clickhouse_service" "gen2_service" {
   name           = "My Gen 2 Service"
   cloud_provider = "aws"
