@@ -630,6 +630,7 @@ func (v bigQueryCDCValidator) ValidateResource(ctx context.Context, req resource
 		}{
 			{"replication_method", !settings.ReplicationMethod.IsNull()},
 			{"sync_interval_seconds", !settings.SyncIntervalSeconds.IsNull()},
+			{"sync_cron", !settings.SyncCron.IsNull()},
 			{"query_cdc_pull_sync_parallelism", !settings.QueryCDCPullSyncParallelism.IsNull()},
 			{"sync_delay_seconds", !settings.SyncDelaySeconds.IsNull()},
 			{"pull_window_size_seconds", !settings.PullWindowSizeSeconds.IsNull()},
@@ -662,6 +663,14 @@ func (v bigQueryCDCValidator) ValidateResource(ctx context.Context, req resource
 			}
 		}
 		return
+	}
+
+	if !settings.SyncCron.IsNull() && !settings.SyncIntervalSeconds.IsNull() {
+		resp.Diagnostics.AddAttributeError(
+			settingsPath.AtName("sync_cron"),
+			"Invalid BigQuery replication configuration",
+			"sync_cron and sync_interval_seconds cannot both be set: syncs run either on the cron schedule or every sync_interval_seconds.",
+		)
 	}
 
 	if settings.ReplicationMethod.IsNull() {

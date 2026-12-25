@@ -1725,15 +1725,24 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 										},
 									},
 									"sync_interval_seconds": schema.Int64Attribute{
-										Description: "Interval in seconds between CDC syncs. Must be omitted when replication_mode is `snapshot`. Defaults to 60 for CDC modes.",
-										Optional:    true,
-										Computed:    true,
+										MarkdownDescription: "Interval in seconds between CDC syncs. Must be omitted when replication_mode is `snapshot`, and when `sync_cron` is set, in which case it is null. Defaults to 60 for CDC modes, including when `sync_cron` is removed.",
+										Optional:            true,
+										Computed:            true,
 										Validators: []validator.Int64{
 											int64validator.AtLeast(1),
 										},
 										PlanModifiers: []planmodifier.Int64{
-											int64planmodifier.RequiresReplaceIfConfigured(),
-											int64planmodifier.UseStateForUnknown(),
+											bigQuerySyncIntervalPlanModifier{},
+										},
+									},
+									"sync_cron": schema.StringAttribute{
+										MarkdownDescription: "Standard 5-field cron expression (or a descriptor such as `@hourly`) that schedules CDC syncs, e.g. `0 * * * *` to sync every hour sharp. Evaluated in UTC unless prefixed with `CRON_TZ=<zone>`. Must not fire more than once a minute. Syncs run on this schedule instead of every `sync_interval_seconds`, so the two cannot both be set. Must be omitted when replication_mode is `snapshot`.",
+										Optional:            true,
+										Validators: []validator.String{
+											stringvalidator.RegexMatches(
+												regexp.MustCompile(`\S`),
+												"must not be empty or whitespace-only; omit the attribute instead",
+											),
 										},
 									},
 									"query_cdc_pull_sync_parallelism": schema.Int64Attribute{
@@ -1744,7 +1753,6 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 											int64validator.AtLeast(1),
 										},
 										PlanModifiers: []planmodifier.Int64{
-											int64planmodifier.RequiresReplaceIfConfigured(),
 											int64planmodifier.UseStateForUnknown(),
 										},
 									},
@@ -1756,7 +1764,6 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 											int64validator.AtLeast(0),
 										},
 										PlanModifiers: []planmodifier.Int64{
-											int64planmodifier.RequiresReplaceIfConfigured(),
 											int64planmodifier.UseStateForUnknown(),
 										},
 									},
@@ -1768,7 +1775,6 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 											int64validator.AtLeast(1),
 										},
 										PlanModifiers: []planmodifier.Int64{
-											int64planmodifier.RequiresReplaceIfConfigured(),
 											int64planmodifier.UseStateForUnknown(),
 										},
 									},
@@ -1820,10 +1826,10 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 								},
 							},
 							"table_mappings": schema.ListNestedAttribute{
-								Description: "Table mappings from BigQuery source to ClickHouse destination.",
-								Required:    true,
+								MarkdownDescription: "Table mappings from BigQuery source to ClickHouse destination. In `snapshot` replication mode, any change replaces the pipe.",
+								Required:            true,
 								PlanModifiers: []planmodifier.List{
-									listplanmodifier.RequiresReplace(),
+									requiresReplaceIfBigQuerySnapshot(),
 								},
 								NestedObject: schema.NestedAttributeObject{
 									Attributes: map[string]schema.Attribute{
@@ -1885,6 +1891,7 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 												stringvalidator.OneOf(api.ClickPipeBigQueryEventsFunctions...),
 											},
 										},
+										clickPipeResyncVersion: clickPipeResyncVersionAttribute("table"),
 									},
 								},
 							},
@@ -2979,6 +2986,10 @@ func (c *ClickPipeResource) ModifyPlan(ctx context.Context, request resource.Mod
 						}
 					}
 				}
+
+				if !planSourceModel.BigQuery.IsNull() && !stateSourceModel.BigQuery.IsNull() {
+					validateBigQueryPlan(ctx, &response.Diagnostics, planSourceModel.BigQuery, stateSourceModel.BigQuery, plan.Stopped.ValueBool())
+				}
 			}
 		}
 	}
@@ -3899,11 +3910,12 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 
 		source.PubSub = pubsub
 	} else if !sourceModel.BigQuery.IsNull() {
-		// BigQuery does not support updates
+		// Update builds the BigQuery PATCH with bigQuerySourceUpdate: this
+		// full source is only valid on create.
 		if isUpdate {
 			diagnostics.AddError(
 				"Error Updating ClickPipe",
-				"BigQuery ClickPipe sources cannot be updated. Please recreate the resource to change configuration.",
+				"The source of a ClickPipe cannot be changed to BigQuery. Please recreate the resource.",
 			)
 			return nil
 		}
@@ -3923,6 +3935,9 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 			settings.ReplicationMethod = settingsModel.ReplicationMethod.ValueStringPointer()
 		}
 		settings.SyncIntervalSeconds = knownInt64ToIntPointer(settingsModel.SyncIntervalSeconds)
+		if !settingsModel.SyncCron.IsNull() && !settingsModel.SyncCron.IsUnknown() {
+			settings.SyncCron = settingsModel.SyncCron.ValueStringPointer()
+		}
 		settings.QueryCDCPullSyncParallelism = knownInt64ToIntPointer(settingsModel.QueryCDCPullSyncParallelism)
 		settings.SyncDelaySeconds = knownInt64ToIntPointer(settingsModel.SyncDelaySeconds)
 		settings.PullWindowSizeSeconds = knownInt64ToIntPointer(settingsModel.PullWindowSizeSeconds)
@@ -3950,42 +3965,7 @@ func (c *ClickPipeResource) extractSourceFromPlan(ctx context.Context, diagnosti
 
 		tableMappings := make([]api.ClickPipeBigQueryTableMapping, len(tableMappingModels))
 		for i, mappingModel := range tableMappingModels {
-			mapping := api.ClickPipeBigQueryTableMapping{
-				SourceDatasetName: mappingModel.SourceDatasetName.ValueString(),
-				SourceTable:       mappingModel.SourceTable.ValueString(),
-				TargetTable:       mappingModel.TargetTable.ValueString(),
-			}
-
-			if !mappingModel.ExcludedColumns.IsNull() && len(mappingModel.ExcludedColumns.Elements()) > 0 {
-				excludedCols := make([]string, len(mappingModel.ExcludedColumns.Elements()))
-				diagnostics.Append(mappingModel.ExcludedColumns.ElementsAs(ctx, &excludedCols, false)...)
-				mapping.ExcludedColumns = excludedCols
-			}
-
-			if !mappingModel.UseCustomSortingKey.IsNull() {
-				val := mappingModel.UseCustomSortingKey.ValueBool()
-				mapping.UseCustomSortingKey = &val
-			}
-
-			if !mappingModel.SortingKeys.IsNull() && len(mappingModel.SortingKeys.Elements()) > 0 {
-				sortingKeys := make([]string, len(mappingModel.SortingKeys.Elements()))
-				diagnostics.Append(mappingModel.SortingKeys.ElementsAs(ctx, &sortingKeys, false)...)
-				mapping.SortingKeys = sortingKeys
-			}
-
-			if !mappingModel.TableEngine.IsNull() {
-				mapping.TableEngine = mappingModel.TableEngine.ValueStringPointer()
-			}
-
-			if !mappingModel.QueryCDCWatermarkColumn.IsNull() && !mappingModel.QueryCDCWatermarkColumn.IsUnknown() {
-				mapping.QueryCDCWatermarkColumn = mappingModel.QueryCDCWatermarkColumn.ValueStringPointer()
-			}
-
-			if !mappingModel.EventsFunction.IsNull() && !mappingModel.EventsFunction.IsUnknown() {
-				mapping.EventsFunction = mappingModel.EventsFunction.ValueStringPointer()
-			}
-
-			tableMappings[i] = mapping
+			tableMappings[i] = convertBigQueryTableMappingModelToAPI(ctx, diagnostics, mappingModel)
 		}
 
 		bigQuery := &api.ClickPipeBigQuerySource{
@@ -5865,6 +5845,7 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			ReplicationMode:             types.StringValue(clickPipe.Source.BigQuery.Settings.ReplicationMode),
 			ReplicationMethod:           nonEmptyStringValue(clickPipe.Source.BigQuery.Settings.ReplicationMethod),
 			SyncIntervalSeconds:         intPointerToInt64Value(clickPipe.Source.BigQuery.Settings.SyncIntervalSeconds),
+			SyncCron:                    nonEmptyStringValue(clickPipe.Source.BigQuery.Settings.SyncCron),
 			QueryCDCPullSyncParallelism: intPointerToInt64Value(clickPipe.Source.BigQuery.Settings.QueryCDCPullSyncParallelism),
 			SyncDelaySeconds:            intPointerToInt64Value(clickPipe.Source.BigQuery.Settings.SyncDelaySeconds),
 			PullWindowSizeSeconds:       intPointerToInt64Value(clickPipe.Source.BigQuery.Settings.PullWindowSizeSeconds),
@@ -5901,8 +5882,14 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			stateBigQueryModel.TableMappings.ElementsAs(ctx, &stateTableMappings, false)
 		}
 
-		tableMappingList := make([]attr.Value, len(clickPipe.Source.BigQuery.Mappings))
-		for i, mapping := range clickPipe.Source.BigQuery.Mappings {
+		stateMappingsByKey := make(map[string]*models.ClickPipeBigQueryTableMappingModel, len(stateTableMappings))
+		for i := range stateTableMappings {
+			stateMappingsByKey[bigQueryTableMappingKey(stateTableMappings[i])] = &stateTableMappings[i]
+		}
+
+		apiMappings := orderBigQueryMappingsByState(clickPipe.Source.BigQuery.Mappings, stateTableMappings)
+		tableMappingList := make([]attr.Value, len(apiMappings))
+		for i, mapping := range apiMappings {
 			tableMappingModel := models.ClickPipeBigQueryTableMappingModel{
 				SourceDatasetName: types.StringValue(mapping.SourceDatasetName),
 				SourceTable:       types.StringValue(mapping.SourceTable),
@@ -5910,9 +5897,12 @@ func (c *ClickPipeResource) syncClickPipeState(ctx context.Context, state *model
 			}
 
 			// Get corresponding state mapping if it exists
-			var stateMapping *models.ClickPipeBigQueryTableMappingModel
-			if i < len(stateTableMappings) {
-				stateMapping = &stateTableMappings[i]
+			stateMapping := stateMappingsByKey[mapping.SourceDatasetName+"."+mapping.SourceTable]
+
+			// resync_version is not stored by the API: keep the configured value.
+			tableMappingModel.ResyncVersion = types.Int64Null()
+			if stateMapping != nil {
+				tableMappingModel.ResyncVersion = stateMapping.ResyncVersion
 			}
 
 			if len(mapping.ExcludedColumns) > 0 {
@@ -6219,8 +6209,9 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 
 	var pipeChanged bool
 	// requiresPauseForEdit is set when the plan changes table_mappings on a CDC
-	// source (Postgres/MySQL/MongoDB). Those edits are rejected unless the pipe is
-	// paused, so the pipe is paused before the edit is issued.
+	// source (Postgres/MySQL/MongoDB), or anything on a BigQuery source. Those
+	// edits are rejected unless the pipe is paused, so the pipe is paused before
+	// the edit is issued.
 	var requiresPauseForEdit bool
 	var clickPipeUpdate api.ClickPipeUpdate
 
@@ -6372,6 +6363,13 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 						}
 					}
 				}
+			}
+		} else if !planSourceModel.BigQuery.IsNull() && !stateSourceModel.BigQuery.IsNull() {
+			// The API only edits a paused BigQuery pipe, whatever changes.
+			if bigQuery := bigQuerySourceUpdate(ctx, &response.Diagnostics, planSourceModel.BigQuery, stateSourceModel.BigQuery); bigQuery != nil {
+				pipeChanged = true
+				requiresPauseForEdit = true
+				clickPipeUpdate.Source = &api.ClickPipeSource{BigQuery: bigQuery}
 			}
 		} else {
 			// Non-DB source or type change

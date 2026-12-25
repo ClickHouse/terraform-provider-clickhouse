@@ -7,8 +7,10 @@ description: |-
   Supported source types: Kafka (Confluent, MSK, Azure Event Hubs, Redpanda, WarpStream), Object Storage (S3, GCS, Azure Blob), Kinesis, Postgres CDC, MySQL CDC, BigQuery, and MongoDB CDC.
   Known limitations:
   ClickPipe does not support table updates for managed tables. If you need to update the table schema, you will have to do that externally.Changing the source type of an existing ClickPipe will force replacement (destroy and recreate).
-  Table resync (Postgres, MySQL and MongoDB CDC pipes):
+  Table resync (Postgres, MySQL, MongoDB and BigQuery CDC pipes):
   Changing a table mapping's resync_version, e.g. incrementing it, resyncs that table: it is copied again from the source with the mapping's current settings, then replaces its current destination table. Replication of the other tables is paused until the resync completes; track its progress in the ClickHouse Cloud console.Changing any other attribute of an existing mapping, except target_table, requires changing its resync_version in the same apply. target_table cannot be changed: remove the mapping and add a new one.A resync cannot be planned while the pipe stays stopped: the API resumes the pipe to resync the table, and it cannot be stopped again until the resync completes. Set stopped = false in the same apply, or resync after resuming the pipe.Setting resync_version for the first time resyncs nothing: on a new mapping, on an existing one, or after terraform import, it only records the version that later changes are compared against. Removing it resyncs nothing either.MongoDB structured ingestion: a resynced collection keeps its current columns, unless structured_ingestion.reinfer_columns_on_resync is true, which infers them again. A resync that changes structured_ingestion.excluded_columns requires columns or reinfer_columns_on_resync, as the current columns no longer match. reinfer_columns_on_resync can be changed without a resync. A resync of the whole pipe always keeps the current columns.
+  BigQuery CDC pipes:
+  Tables can be added, removed and resynced, and sync_interval_seconds, sync_cron, query_cdc_pull_sync_parallelism, sync_delay_seconds and pull_window_size_seconds changed, without replacing the pipe. The provider pauses the pipe for the edit, and the API resumes it.Setting sync_cron switches syncs to the cron schedule, and sync_interval_seconds reads as null. Removing it switches back to sync_interval_seconds, or to its default of 60 when unset.Changing any other setting, authentication or project_id replaces the pipe, as does any table_mappings change in snapshot replication mode. snapshot_staging_path and credentials cannot be changed.
 ---
 
 # clickhouse_clickpipe (Resource)
@@ -22,13 +24,19 @@ Known limitations:
 - ClickPipe does not support table updates for managed tables. If you need to update the table schema, you will have to do that externally.
 - Changing the source type of an existing ClickPipe will force replacement (destroy and recreate).
 
-Table resync (Postgres, MySQL and MongoDB CDC pipes):
+Table resync (Postgres, MySQL, MongoDB and BigQuery CDC pipes):
 
 - Changing a table mapping's `resync_version`, e.g. incrementing it, resyncs that table: it is copied again from the source with the mapping's current settings, then replaces its current destination table. Replication of the other tables is paused until the resync completes; track its progress in the ClickHouse Cloud console.
 - Changing any other attribute of an existing mapping, except `target_table`, requires changing its `resync_version` in the same apply. `target_table` cannot be changed: remove the mapping and add a new one.
 - A resync cannot be planned while the pipe stays `stopped`: the API resumes the pipe to resync the table, and it cannot be stopped again until the resync completes. Set `stopped = false` in the same apply, or resync after resuming the pipe.
 - Setting `resync_version` for the first time resyncs nothing: on a new mapping, on an existing one, or after `terraform import`, it only records the version that later changes are compared against. Removing it resyncs nothing either.
 - MongoDB structured ingestion: a resynced collection keeps its current columns, unless `structured_ingestion.reinfer_columns_on_resync` is `true`, which infers them again. A resync that changes `structured_ingestion.excluded_columns` requires `columns` or `reinfer_columns_on_resync`, as the current columns no longer match. `reinfer_columns_on_resync` can be changed without a resync. A resync of the whole pipe always keeps the current columns.
+
+BigQuery CDC pipes:
+
+- Tables can be added, removed and resynced, and `sync_interval_seconds`, `sync_cron`, `query_cdc_pull_sync_parallelism`, `sync_delay_seconds` and `pull_window_size_seconds` changed, without replacing the pipe. The provider pauses the pipe for the edit, and the API resumes it.
+- Setting `sync_cron` switches syncs to the cron schedule, and `sync_interval_seconds` reads as null. Removing it switches back to `sync_interval_seconds`, or to its default of 60 when unset.
+- Changing any other setting, `authentication` or `project_id` replaces the pipe, as does any `table_mappings` change in `snapshot` replication mode. `snapshot_staging_path` and `credentials` cannot be changed.
 
 ## Example Usage
 
@@ -194,7 +202,7 @@ Required:
 
 - `settings` (Attributes) Settings for the BigQuery pipe. (see [below for nested schema](#nestedatt--source--bigquery--settings))
 - `snapshot_staging_path` (String) GCS bucket path for staging snapshot data (e.g., gs://my-bucket/staging/). Data will be automatically cleaned up after initial load.
-- `table_mappings` (Attributes List) Table mappings from BigQuery source to ClickHouse destination. (see [below for nested schema](#nestedatt--source--bigquery--table_mappings))
+- `table_mappings` (Attributes List) Table mappings from BigQuery source to ClickHouse destination. In `snapshot` replication mode, any change replaces the pipe. (see [below for nested schema](#nestedatt--source--bigquery--table_mappings))
 
 Optional:
 
@@ -218,8 +226,9 @@ Optional:
 - `replication_method` (String) How changes are captured from BigQuery. (`query_based`, `events_based`). `query_based` polls each table using a watermark timestamp column (see `query_cdc_watermark_column` in `table_mappings`), `events_based` reads the BigQuery change history using the `APPENDS` or `CHANGES` table function (see `events_function` in `table_mappings`). Required when `replication_mode` is `cdc` or `cdc_only`, and must be omitted for `snapshot`.
 - `snapshot_num_rows_per_partition` (Number) Number of rows to snapshot per partition.
 - `snapshot_number_of_parallel_tables` (Number) Number of parallel tables to snapshot.
+- `sync_cron` (String) Standard 5-field cron expression (or a descriptor such as `@hourly`) that schedules CDC syncs, e.g. `0 * * * *` to sync every hour sharp. Evaluated in UTC unless prefixed with `CRON_TZ=<zone>`. Must not fire more than once a minute. Syncs run on this schedule instead of every `sync_interval_seconds`, so the two cannot both be set. Must be omitted when replication_mode is `snapshot`.
 - `sync_delay_seconds` (Number) Each CDC sync reads data only up to now minus this delay, giving recently written rows time to become visible in BigQuery. Increase it if your tables are loaded via batch jobs or Google Cloud Dataflow; if set too low, late-visible rows may be skipped. Must be omitted when replication_mode is `snapshot`. Defaults to 60 for CDC modes.
-- `sync_interval_seconds` (Number) Interval in seconds between CDC syncs. Must be omitted when replication_mode is `snapshot`. Defaults to 60 for CDC modes.
+- `sync_interval_seconds` (Number) Interval in seconds between CDC syncs. Must be omitted when replication_mode is `snapshot`, and when `sync_cron` is set, in which case it is null. Defaults to 60 for CDC modes, including when `sync_cron` is removed.
 
 
 <a id="nestedatt--source--bigquery--table_mappings"></a>
@@ -236,6 +245,7 @@ Optional:
 - `events_function` (String) BigQuery table function used to read changes. (`appends`, `changes`). Required for every table when `replication_method` is `events_based`; must be omitted otherwise.
 - `excluded_columns` (Set of String) Columns to exclude from replication.
 - `query_cdc_watermark_column` (String) Source column of type `TIMESTAMP` used as the CDC watermark. Required for every table when `replication_method` is `query_based`; must be omitted otherwise.
+- `resync_version` (Number) Change this value to resync the table. See *Table resync* above.
 - `sorting_keys` (List of String) Ordered list of columns to use as sorting key for the target table. Required when use_custom_sorting_key is true.
 - `table_engine` (String) Table engine to use for the target table. (`MergeTree`, `ReplacingMergeTree`, `Null`)
 - `use_custom_sorting_key` (Boolean) Whether to use a custom sorting key for the target table.

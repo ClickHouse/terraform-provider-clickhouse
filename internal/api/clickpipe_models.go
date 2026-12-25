@@ -378,6 +378,7 @@ type ClickPipeBigQuerySettings struct {
 	ReplicationMode                string  `json:"replicationMode,omitempty"`
 	ReplicationMethod              *string `json:"replicationMethod,omitempty"`
 	SyncIntervalSeconds            *int    `json:"syncIntervalSeconds,omitempty"`
+	SyncCron                       *string `json:"syncCron,omitempty"`
 	QueryCDCPullSyncParallelism    *int    `json:"queryCdcPullSyncParallelism,omitempty"`
 	SyncDelaySeconds               *int    `json:"syncDelaySeconds,omitempty"`
 	PullWindowSizeSeconds          *int    `json:"pullWindowSizeSeconds,omitempty"`
@@ -400,14 +401,24 @@ type ClickPipeBigQueryTableMapping struct {
 	EventsFunction          *string `json:"eventsFunction,omitempty"`
 }
 
+// ClickPipeBigQueryTableRef identifies a source table: a removal sends nothing else.
+type ClickPipeBigQueryTableRef struct {
+	SourceDatasetName string `json:"sourceDatasetName"`
+	SourceTable       string `json:"sourceTable"`
+}
+
+// ClickPipeBigQuerySource is the BigQuery source of a create request and of a
+// read. A PATCH only sends Settings, with the CDC settings to change, and the
+// table mapping deltas.
 type ClickPipeBigQuerySource struct {
 	SnapshotStagingPath   string                          `json:"snapshotStagingPath,omitempty"`
 	Authentication        string                          `json:"authentication,omitempty"`
 	ProjectID             *string                         `json:"projectId,omitempty"`
-	Settings              ClickPipeBigQuerySettings       `json:"settings"`
-	Mappings              []ClickPipeBigQueryTableMapping `json:"tableMappings"`
-	TableMappingsToRemove []ClickPipeBigQueryTableMapping `json:"tableMappingsToRemove,omitempty"`
+	Settings              ClickPipeBigQuerySettings       `json:"settings,omitzero"`
+	Mappings              []ClickPipeBigQueryTableMapping `json:"tableMappings,omitempty"`
+	TableMappingsToRemove []ClickPipeBigQueryTableRef     `json:"tableMappingsToRemove,omitempty"`
 	TableMappingsToAdd    []ClickPipeBigQueryTableMapping `json:"tableMappingsToAdd,omitempty"`
+	TableMappingsToResync []ClickPipeBigQueryTableMapping `json:"tableMappingsToResync,omitempty"`
 	Credentials           *ClickPipeServiceAccount        `json:"credentials,omitempty"`
 }
 

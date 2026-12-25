@@ -303,8 +303,8 @@ func TestClickPipeResource_syncClickPipeState_BigQuerySnapshotHasNoCDCFields(t *
 }
 
 // Unconfigured computed CDC settings must keep their state value on unrelated
-// changes (rename, stop, scaling). Otherwise they plan as unknown, the source
-// diff becomes non-empty and Update rejects it as an unsupported BigQuery edit.
+// changes (rename, stop, scaling). Otherwise they plan as unknown and the
+// source diff becomes non-empty for nothing.
 func TestClickPipeResource_BigQueryCDCSettingsUseStateForUnknown(t *testing.T) {
 	ctx := context.Background()
 	schemaResponse := &resource.SchemaResponse{}
@@ -318,7 +318,8 @@ func TestClickPipeResource_BigQueryCDCSettingsUseStateForUnknown(t *testing.T) {
 	// Any non-null raw state marks the resource as existing.
 	existingState := tfsdk.State{Raw: tftypes.NewValue(tftypes.Object{}, map[string]tftypes.Value{})}
 
-	for _, name := range []string{"sync_interval_seconds", "query_cdc_pull_sync_parallelism", "sync_delay_seconds", "pull_window_size_seconds"} {
+	// sync_interval_seconds also depends on sync_cron: see TestBigQuerySyncIntervalPlanModifier.
+	for _, name := range []string{"query_cdc_pull_sync_parallelism", "sync_delay_seconds", "pull_window_size_seconds"} {
 		for _, stateValue := range []types.Int64{types.Int64Value(60), types.Int64Null()} {
 			t.Run(name+"/"+stateValue.String(), func(t *testing.T) {
 				attribute := settings.Attributes[name].(schema.Int64Attribute)
@@ -400,6 +401,32 @@ func TestClickPipeResource_ValidatesBigQueryCDCConfig(t *testing.T) {
 			method:    types.StringNull(),
 			mappings:  []bigQueryCDCTestMapping{watermark},
 			wantError: "query_cdc_watermark_column must not be set",
+		},
+		{
+			name:      "snapshot rejects sync_cron",
+			mode:      api.ClickPipeReplicationModeSnapshot,
+			method:    types.StringNull(),
+			tweak:     func(s *models.ClickPipeBigQuerySettingsModel) { s.SyncCron = types.StringValue("@hourly") },
+			mappings:  []bigQueryCDCTestMapping{plain},
+			wantError: "sync_cron must not be set",
+		},
+		{
+			name:   "sync_cron with sync_interval_seconds is rejected",
+			mode:   api.ClickPipeReplicationModeCDC,
+			method: types.StringValue(api.ClickPipeBigQueryReplicationMethodQueryBased),
+			tweak: func(s *models.ClickPipeBigQuerySettingsModel) {
+				s.SyncCron = types.StringValue("@hourly")
+				s.SyncIntervalSeconds = types.Int64Value(60)
+			},
+			mappings:  []bigQueryCDCTestMapping{watermark},
+			wantError: "sync_cron and sync_interval_seconds cannot both be set",
+		},
+		{
+			name:     "sync_cron alone is accepted",
+			mode:     api.ClickPipeReplicationModeCDC,
+			method:   types.StringValue(api.ClickPipeBigQueryReplicationMethodQueryBased),
+			tweak:    func(s *models.ClickPipeBigQuerySettingsModel) { s.SyncCron = types.StringValue("0 * * * *") },
+			mappings: []bigQueryCDCTestMapping{watermark},
 		},
 		{
 			name:      "cdc requires replication_method",
