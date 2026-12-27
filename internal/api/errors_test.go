@@ -2,8 +2,35 @@ package api
 
 import (
 	"errors"
+	"io"
+	"net/url"
+	"strings"
 	"testing"
 )
+
+func TestCreateErrorDetail(t *testing.T) {
+	cases := []struct {
+		name     string
+		err      error
+		wantHint bool
+	}{
+		{name: "500", err: errors.New("status: 500, body: internal error"), wantHint: true},
+		{name: "lost connection", err: &url.Error{Op: "Post", URL: "https://api.clickhouse.cloud", Err: io.EOF}, wantHint: true},
+		{name: "400", err: errors.New("status: 400, body: bad request")},
+		{name: "429", err: errors.New("status: 429, body: too many requests")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := CreateErrorDetail(tc.err)
+			if !strings.HasPrefix(got, tc.err.Error()) {
+				t.Errorf("CreateErrorDetail() = %q; want it to start with %q", got, tc.err)
+			}
+			if hint := strings.Contains(got, "may have been created anyway"); hint != tc.wantHint {
+				t.Errorf("CreateErrorDetail() = %q; hint = %v, want %v", got, hint, tc.wantHint)
+			}
+		})
+	}
+}
 
 func TestIsForbidden(t *testing.T) {
 	cases := []struct {

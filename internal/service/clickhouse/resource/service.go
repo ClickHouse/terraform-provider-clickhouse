@@ -1813,7 +1813,7 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error creating service",
-			"Could not create service, unexpected error: "+err.Error(),
+			"Could not create service, unexpected error: "+api.CreateErrorDetail(err),
 		)
 		return
 	}
