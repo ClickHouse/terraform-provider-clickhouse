@@ -73,6 +73,15 @@ func expandNotificationRules(rules []notificationRule, channels []string) (map[n
 	return effects, conflict
 }
 
+// conflictingNotificationRule reports a setting two rules ask different effects
+// of, which the API rejects as a whole request. Rules collide on every channel
+// alike, because the channels are a cross product over all of them, so this is
+// answered without them and the reported setting carries no channel.
+func conflictingNotificationRule(rules []notificationRule) *notificationSetting {
+	_, conflict := expandNotificationRules(rules, nil)
+	return conflict
+}
+
 // notificationSettingsRequest builds the single request that moves a member from
 // what prior declared to what desired declares. Settings prior addressed and
 // desired no longer does are handed back to the platform default, so a rule

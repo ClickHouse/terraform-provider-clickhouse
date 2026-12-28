@@ -87,7 +87,7 @@ resource "clickhouse_notification_routing" "alerts" {
 ### Required
 
 - `destination_id` (String) ID of the destination this routing is for. Use clickhouse_notification_destination for an email address, or the clickhouse_notification_slack_channel data source for a channel connected in the console.
-- `rules` (Attributes Set) Rules to apply. Each one applies its effect to every combination of the notification types and resources it names. The destination is the delivery channel, so a rule names none. (see [below for nested schema](#nestedatt--rules))
+- `rules` (Attributes Set) Rules to apply. Each one applies its effect to every combination of the notification types and resources it names, and two rules may not ask different effects of one combination. The destination is the delivery channel, so a rule names none. (see [below for nested schema](#nestedatt--rules))
 
 ### Read-Only
 

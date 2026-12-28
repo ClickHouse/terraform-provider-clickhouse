@@ -204,6 +204,7 @@ func TestNotificationRoutingReadRecordsEveryResourceOfAPartlyDriftedRule(t *test
 
 	// The configuration now asks for inherit, which the refreshed state must not
 	// already claim: svc-2 is still enabled and has to be handed back.
+	state.Rules = gotRules
 	configured := []notificationRule{{
 		Effect:        api.NotificationEffectInherit,
 		Notifications: []string{"service_backup_failed"},
@@ -214,16 +215,102 @@ func TestNotificationRoutingReadRecordsEveryResourceOfAPartlyDriftedRule(t *test
 	}
 
 	// And the update that plan produces hands both resources back.
-	request, err := notificationSettingsRequest(notificationRoutingResourceName, configured, nil, nil, nil)
-	if err != nil {
-		t.Fatalf("building the request: %v", err)
-	}
-	wantRequest := []api.NotificationSettingRule{{
+	updated := updateNotificationRouting(t, state, NotificationRoutingModel{
+		ID:            types.StringValue("d-email"),
+		DestinationID: types.StringValue("d-email"),
+		Rules: notificationRulesValue(t, notificationRuleValue(t,
+			configured[0].Effect, configured[0].Notifications, configured[0].Resources)),
+	}, []api.NotificationSettingRule{{
 		Effect:        api.NotificationEffectInherit,
 		Notifications: []string{"service_backup_failed"},
 		Resources:     []string{"svc-1", "svc-2"},
-	}}
-	if diff := cmp.Diff(wantRequest, request); diff != "" {
-		t.Errorf("request mismatch (-want +got):\n%s", diff)
+	}})
+
+	// State carries what the configuration declares once the update has run, so
+	// the next refresh checks the rule rather than the split it replaced.
+	wantState := notificationRulesValue(t, notificationRuleValue(t, api.NotificationEffectInherit, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"}))
+	if diff := cmp.Diff(wantState, updated); diff != "" {
+		t.Errorf("rules in state after the update mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// updateNotificationRouting drives the resource's Update from the given state to
+// the given plan against a client that accepts exactly wantRules, and returns the
+// rules left in state. A call with any other rules fails the test.
+func updateNotificationRouting(t *testing.T, state, plan NotificationRoutingModel, wantRules []api.NotificationSettingRule) types.Set {
+	t.Helper()
+	ctx := context.Background()
+
+	client := api.NewClientMock(minimock.NewController(t)).
+		UpdateNotificationRoutingMock.
+		Expect(ctx, plan.DestinationID.ValueString(), wantRules).
+		Return(nil, nil)
+
+	r := &NotificationRoutingResource{client: client}
+
+	schemaResp := &resource.SchemaResponse{}
+	r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building resource schema: %v", schemaResp.Diagnostics.Errors())
+	}
+
+	priorState := tfsdk.State{Schema: schemaResp.Schema}
+	if diags := priorState.Set(ctx, state); diags.HasError() {
+		t.Fatalf("seeding state: %v", diags.Errors())
+	}
+	plannedState := tfsdk.State{Schema: schemaResp.Schema}
+	if diags := plannedState.Set(ctx, plan); diags.HasError() {
+		t.Fatalf("seeding plan: %v", diags.Errors())
+	}
+
+	resp := &resource.UpdateResponse{State: tfsdk.State{Schema: schemaResp.Schema, Raw: priorState.Raw}}
+	r.Update(ctx, resource.UpdateRequest{
+		Plan:  tfsdk.Plan{Schema: schemaResp.Schema, Raw: plannedState.Raw},
+		State: priorState,
+	}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Update: %v", resp.Diagnostics.Errors())
+	}
+
+	var got NotificationRoutingModel
+	if diags := resp.State.Get(ctx, &got); diags.HasError() {
+		t.Fatalf("reading state back: %v", diags.Errors())
+	}
+	return got.Rules
+}
+
+// A configuration asking two effects of one entry can never be applied, so it is
+// refused while it is validated rather than at the apply that would build the
+// request.
+func TestNotificationRoutingValidateConfigReportsConflictingRules(t *testing.T) {
+	ctx := context.Background()
+
+	r := &NotificationRoutingResource{}
+	schemaResp := &resource.SchemaResponse{}
+	r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building resource schema: %v", schemaResp.Diagnostics.Errors())
+	}
+
+	seeded := tfsdk.State{Schema: schemaResp.Schema}
+	if diags := seeded.Set(ctx, NotificationRoutingModel{
+		ID:            types.StringValue("d-email"),
+		DestinationID: types.StringValue("d-email"),
+		Rules: notificationRulesValue(t,
+			notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"}),
+			notificationRuleValue(t, api.NotificationEffectDisabled, []string{"service_backup_failed"}, []string{"svc-2"}),
+		),
+	}); diags.HasError() {
+		t.Fatalf("seeding config: %v", diags.Errors())
+	}
+
+	resp := &resource.ValidateConfigResponse{}
+	r.ValidateConfig(ctx, resource.ValidateConfigRequest{Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: seeded.Raw}}, resp)
+
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("validation reported nothing for two rules asking different effects of svc-2")
+	}
+	if got := resp.Diagnostics.Errors()[0].Summary(); got != "Conflicting notification rules" {
+		t.Errorf("summary = %q, want %q", got, "Conflicting notification rules")
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -23,9 +24,10 @@ import (
 )
 
 var (
-	_ resource.Resource                = &NotificationSettingsResource{}
-	_ resource.ResourceWithConfigure   = &NotificationSettingsResource{}
-	_ resource.ResourceWithImportState = &NotificationSettingsResource{}
+	_ resource.Resource                   = &NotificationSettingsResource{}
+	_ resource.ResourceWithConfigure      = &NotificationSettingsResource{}
+	_ resource.ResourceWithValidateConfig = &NotificationSettingsResource{}
+	_ resource.ResourceWithImportState    = &NotificationSettingsResource{}
 )
 
 //go:embed descriptions/notification_settings.md
@@ -98,7 +100,7 @@ func (r *NotificationSettingsResource) Schema(_ context.Context, _ resource.Sche
 				},
 			},
 			"rules": schema.SetNestedAttribute{
-				Description: "Rules to apply. Each one applies its effect to every combination of the notification types and resources it names, on every channel in channels.",
+				Description: "Rules to apply. Each one applies its effect to every combination of the notification types and resources it names, on every channel in channels. Two rules may not ask different effects of one combination.",
 				Required:    true,
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
@@ -179,6 +181,16 @@ func (r *NotificationSettingsResource) Create(ctx context.Context, req resource.
 
 	plan.ID = types.StringValue(plan.UserID.ValueString())
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
+}
+
+func (r *NotificationSettingsResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var config NotificationSettingsModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.Diagnostics.Append(validateNotificationRuleConflicts(config.Rules)...)
 }
 
 func (r *NotificationSettingsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -418,6 +430,87 @@ func notificationSettingElement(addressed notificationSettingEffect) (attr.Value
 	})
 	diags.Append(d...)
 	return element, diags
+}
+
+// validateNotificationRuleConflicts reports a configuration the API would reject
+// whole: two rules asking different effects of one setting. The request builder
+// reports it too, but only when a request is built, and a refresh can leave
+// state equal to a conflicting configuration, which plans no request at all. A
+// rule naming something that does not exist yet is unknown here and is left to
+// the request builder.
+func validateNotificationRuleConflicts(declared types.Set) diag.Diagnostics {
+	var diags diag.Diagnostics
+
+	if declared.IsNull() || declared.IsUnknown() {
+		return diags
+	}
+
+	rules := make([]notificationRule, 0, len(declared.Elements()))
+	for _, element := range declared.Elements() {
+		rule, known := knownNotificationRule(element)
+		if !known {
+			continue
+		}
+		rules = append(rules, rule)
+	}
+
+	conflict := conflictingNotificationRule(rules)
+	if conflict == nil {
+		return diags
+	}
+
+	diags.AddAttributeError(
+		path.Root("rules"),
+		"Conflicting notification rules",
+		fmt.Sprintf(
+			"Two rules ask for different effects on %q for resource %q. A setting may be named by only one rule, because the request that would apply both is rejected whole. Narrow the resources or notification types one of the rules names.",
+			conflict.Notification, conflict.Resource,
+		),
+	)
+	return diags
+}
+
+// knownNotificationRule reads a rules element whose every value is known, which
+// is what a conflict can be decided on.
+func knownNotificationRule(element attr.Value) (notificationRule, bool) {
+	object, ok := element.(types.Object)
+	if !ok || object.IsNull() || object.IsUnknown() {
+		return notificationRule{}, false
+	}
+
+	attributes := object.Attributes()
+	effect, ok := attributes["effect"].(types.String)
+	if !ok || effect.IsNull() || effect.IsUnknown() {
+		return notificationRule{}, false
+	}
+	notifications, known := knownStringSet(attributes["notifications"])
+	if !known {
+		return notificationRule{}, false
+	}
+	resources, known := knownStringSet(attributes["resources"])
+	if !known {
+		return notificationRule{}, false
+	}
+
+	return notificationRule{Effect: effect.ValueString(), Notifications: notifications, Resources: resources}, true
+}
+
+// knownStringSet reads a set whose every element is a known string.
+func knownStringSet(value attr.Value) ([]string, bool) {
+	set, ok := value.(types.Set)
+	if !ok || set.IsNull() || set.IsUnknown() {
+		return nil, false
+	}
+
+	values := make([]string, 0, len(set.Elements()))
+	for _, element := range set.Elements() {
+		s, ok := element.(types.String)
+		if !ok || s.IsNull() || s.IsUnknown() {
+			return nil, false
+		}
+		values = append(values, s.ValueString())
+	}
+	return values, true
 }
 
 // readNotificationSettingsModel converts the Terraform model into the plain

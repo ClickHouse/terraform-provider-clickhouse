@@ -22,9 +22,10 @@ import (
 )
 
 var (
-	_ resource.Resource                = &NotificationRoutingResource{}
-	_ resource.ResourceWithConfigure   = &NotificationRoutingResource{}
-	_ resource.ResourceWithImportState = &NotificationRoutingResource{}
+	_ resource.Resource                   = &NotificationRoutingResource{}
+	_ resource.ResourceWithConfigure      = &NotificationRoutingResource{}
+	_ resource.ResourceWithValidateConfig = &NotificationRoutingResource{}
+	_ resource.ResourceWithImportState    = &NotificationRoutingResource{}
 )
 
 //go:embed descriptions/notification_routing.md
@@ -69,7 +70,7 @@ func (r *NotificationRoutingResource) Schema(_ context.Context, _ resource.Schem
 				},
 			},
 			"rules": schema.SetNestedAttribute{
-				Description: "Rules to apply. Each one applies its effect to every combination of the notification types and resources it names. The destination is the delivery channel, so a rule names none.",
+				Description: "Rules to apply. Each one applies its effect to every combination of the notification types and resources it names, and two rules may not ask different effects of one combination. The destination is the delivery channel, so a rule names none.",
 				Required:    true,
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
@@ -146,6 +147,16 @@ func (r *NotificationRoutingResource) Create(ctx context.Context, req resource.C
 
 	plan.ID = types.StringValue(plan.DestinationID.ValueString())
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
+}
+
+func (r *NotificationRoutingResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var config NotificationRoutingModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.Diagnostics.Append(validateNotificationRuleConflicts(config.Rules)...)
 }
 
 func (r *NotificationRoutingResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {

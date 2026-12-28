@@ -216,7 +216,7 @@ resource "clickhouse_notification_settings" "alice_services" {
 ### Required
 
 - `channels` (Set of String) Delivery channels every rule in this resource applies to, such as 'ui' or 'email'. Slack is configured for the whole organization and is never a member setting.
-- `rules` (Attributes Set) Rules to apply. Each one applies its effect to every combination of the notification types and resources it names, on every channel in channels. (see [below for nested schema](#nestedatt--rules))
+- `rules` (Attributes Set) Rules to apply. Each one applies its effect to every combination of the notification types and resources it names, on every channel in channels. Two rules may not ask different effects of one combination. (see [below for nested schema](#nestedatt--rules))
 - `user_id` (String) ID of the organization member whose settings these are. Use the clickhouse_user data source to look one up by email.
 
 ### Read-Only
