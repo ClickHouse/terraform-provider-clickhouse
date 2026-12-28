@@ -153,6 +153,31 @@ func TestBuildAndFlattenPermissionsRoundTrip(t *testing.T) {
 	}
 }
 
+func TestBuildPermissions_DenyAfterAllow(t *testing.T) {
+	t.Parallel()
+
+	models := []rolePermissionModel{
+		permModel("update", "Dashboard", "mongodb", true, nil, `{"tags":"iac"}`),
+		permModel("read", "Dashboard", "mongodb", false, nil, ""),
+		permModel("delete", "Dashboard", "mongodb", true, nil, `{"tags":"iac"}`),
+		permModel("manage", "Dashboard", "mongodb", false, nil, ""),
+	}
+
+	perms, diags := buildPermissions(context.Background(), models)
+	if diags.HasError() {
+		t.Fatalf("buildPermissions diagnostics: %s", diags)
+	}
+	want := []string{"read", "manage", "update", "delete"}
+	if len(perms) != len(want) {
+		t.Fatalf("got %d rules, want %d", len(perms), len(want))
+	}
+	for i, p := range perms {
+		if p.Action != want[i] {
+			t.Fatalf("rule %d: got %s, want order %v", i, p.Action, want)
+		}
+	}
+}
+
 func TestFlattenPermissions_Normalization(t *testing.T) {
 	t.Parallel()
 

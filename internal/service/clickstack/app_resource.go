@@ -8,14 +8,18 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
@@ -35,7 +39,8 @@ const (
 	// Limits enforced by the API, quoted in the attribute descriptions. They are
 	// not checked locally: the API is the source of truth, and its validate
 	// endpoint reports a bad value at plan time for apps being created or
-	// changed.
+	// changed. Tag limits (maxTags, maxTagLength) are the exception, checked
+	// by schema validators as on the other ClickStack resources.
 	appNameMaxLength    = 60
 	appCodeMaxLength    = 500000
 	appPurposeMaxLength = 2000
@@ -80,7 +85,8 @@ func NewAppResource() resource.Resource {
 // appResource manages a ClickStack app: a single-file React (TSX) application that
 // ClickStack renders in a sandbox on top of the team's data.
 type appResource struct {
-	client *client.Client
+	client      *client.Client
+	defaultTags []string
 }
 
 type appResourceModel struct {
@@ -88,6 +94,8 @@ type appResourceModel struct {
 	Team      types.String `tfsdk:"team"`
 	Name      types.String `tfsdk:"name"`
 	IsShared  types.Bool   `tfsdk:"is_shared"`
+	Tags      types.List   `tfsdk:"tags"`
+	TagsAll   types.Set    `tfsdk:"tags_all"`
 	Code      types.String `tfsdk:"code"`
 	Purpose   types.String `tfsdk:"purpose"`
 	VersionID types.String `tfsdk:"version_id"`
@@ -130,6 +138,23 @@ func (r *appResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 					"this, so a plan that flips it with a different API key fails. On ClickHouse Cloud an API key " +
 					"is not a user anyone signs in as, so a private app is visible to no one in the UI.",
 			},
+			tagsAttr: schema.ListAttribute{
+				ElementType: types.StringType,
+				Optional:    true,
+				Computed:    true,
+				Description: fmt.Sprintf("The app's tags: up to %d, each at most %d characters, without duplicates. "+
+					"When unset, the app keeps its current tags, including any added in the UI; set `[]` to clear "+
+					"them. Provider default tags appear in `tags_all`, not here. After upgrading from a provider "+
+					"version without app tags, run the first apply with a refresh, or tags added in the UI may be "+
+					"lost.", maxTags, maxTagLength),
+				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
+				Validators: []validator.List{
+					listvalidator.SizeAtMost(maxTags),
+					listvalidator.UniqueValues(),
+					listvalidator.ValueStringsAre(stringvalidator.LengthAtMost(maxTagLength)),
+				},
+			},
+			tagsAllAttr: tagsAllAttribute(""),
 			codeAttr: schema.StringAttribute{
 				Required: true,
 				Description: fmt.Sprintf("The app's TSX source, up to %d characters. It must default-export a React "+
@@ -173,10 +198,12 @@ func (r *appResource) Configure(_ context.Context, req resource.ConfigureRequest
 		return
 	}
 	r.client = providerData.ClickStack
+	r.defaultTags = providerData.ClickStackDefaultTags
 }
 
-// ModifyPlan fails a sharing change the caller isn't allowed to make, and has
-// the API validate an app that is being created or changed.
+// ModifyPlan plans tags_all, so a change to the provider's default tags
+// updates the app, fails a sharing change the caller isn't allowed to make, and
+// has the API validate an app that is being created or changed.
 //
 // version_id is left unknown on every update, even when code and purpose match
 // state. The API saves a new version when the sent code or purpose differs from
@@ -187,12 +214,18 @@ func (r *appResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	if req.Plan.Raw.IsNull() {
 		return // destroy
 	}
-	var plan, state appResourceModel
+	var plan, state, cfg appResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
 	hasState := !req.State.Raw.IsNull()
 	if hasState {
 		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.planTagsAll(ctx, &plan, state, cfg, hasState)...)
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root(tagsAllAttr), plan.TagsAll)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -207,6 +240,31 @@ func (r *appResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	if r.client != nil && needsAPIValidation(plan, state, hasState, replaced) {
 		resp.Diagnostics.Append(r.validateWithAPI(ctx, plan)...)
 	}
+}
+
+// planTagsAll sets the plan's tags_all to its own tags plus the provider
+// defaults, or unknown while its tags are. toClient sends [] for tags left
+// unset on create, so those are known too.
+//
+// State written before app tags existed, and not yet refreshed (as with
+// -refresh=false), has null tags and tags_all. The framework leaves the
+// computed tags null only when nothing else changes, so tags_all stays null
+// too: planning it would turn an unchanged app into an update. The next
+// refresh fills both from the server.
+func (r *appResource) planTagsAll(ctx context.Context, plan *appResourceModel, state, cfg appResourceModel, hasState bool) diag.Diagnostics {
+	if hasState && state.TagsAll.IsNull() && plan.Tags.IsNull() {
+		plan.TagsAll = types.SetNull(types.StringType)
+		return nil
+	}
+	plan.TagsAll = types.SetUnknown(types.StringType)
+	if !fullyKnown(plan.Tags) && !cfg.Tags.IsNull() {
+		return nil
+	}
+	own, diags := plan.ownTags(ctx)
+	all, d := plannedTagsAll(own, r.defaultTags)
+	diags.Append(d...)
+	plan.TagsAll = all
+	return diags
 }
 
 // planReplacesApp reports whether the plan replaces an existing app: team is
@@ -226,7 +284,8 @@ func planReplacesApp(plan, state appResourceModel, hasState bool) bool {
 func needsAPIValidation(plan, state appResourceModel, hasState, replaced bool) bool {
 	return !hasState || replaced ||
 		!plan.Code.Equal(state.Code) || !plan.Purpose.Equal(state.Purpose) ||
-		!plan.Name.Equal(state.Name) || !plan.IsShared.Equal(state.IsShared)
+		!plan.Name.Equal(state.Name) || !plan.IsShared.Equal(state.IsShared) ||
+		!plan.TagsAll.Equal(state.TagsAll)
 }
 
 // validateWithAPI has the API validate the planned body and compile its code,
@@ -234,7 +293,8 @@ func needsAPIValidation(plan, state appResourceModel, hasState, replaced bool) b
 // the code, purpose or sharing isn't known yet.
 func (r *appResource) validateWithAPI(ctx context.Context, plan appResourceModel) diag.Diagnostics {
 	var diags diag.Diagnostics
-	input, ok := plan.validateInput()
+	input, ok, d := plan.validateInput(ctx, r.defaultTags)
+	diags.Append(d...)
 	if !ok {
 		return diags
 	}
@@ -339,19 +399,19 @@ func (m *appResourceModel) validate() diag.Diagnostics {
 
 // validateInput is the /validate body for a config, and false when the code,
 // purpose or sharing isn't known yet. An unknown name is replaced by a
-// placeholder so the code can still be compiled.
-func (m *appResourceModel) validateInput() (client.AppInput, bool) {
+// placeholder so the code can still be compiled, and unknown tags by none.
+func (m *appResourceModel) validateInput(ctx context.Context, defaultTags []string) (client.AppInput, bool, diag.Diagnostics) {
 	if !known(m.Code) || m.Purpose.IsUnknown() || m.IsShared.IsUnknown() {
-		return client.AppInput{}, false
+		return client.AppInput{}, false, nil
 	}
-	input := m.toClient()
+	input, diags := m.toClient(ctx, defaultTags)
 	if !known(m.Name) {
 		input.Name = appValidateName
 	}
 	if m.IsShared.IsNull() {
 		input.IsShared = true
 	}
-	return input, true
+	return input, true, diags
 }
 
 // appValidateDiagnostics turns a /validate verdict into attribute errors.
@@ -386,11 +446,17 @@ func appValidateDiagnostics(res *client.ValidateResult, nameKnown bool) diag.Dia
 
 // appAttrForAPIPath maps a /validate error path to the attribute it concerns.
 func appAttrForAPIPath(p string) (string, bool) {
+	// An error about one tag has a path such as "tags.0".
+	if strings.HasPrefix(p, "tags.") {
+		p = "tags"
+	}
 	switch p {
 	case "name":
 		return nameAttr, true
 	case "isShared":
 		return isSharedAttr, true
+	case "tags":
+		return tagsAttr, true
 	case "code":
 		return codeAttr, true
 	case "purpose":
@@ -407,7 +473,12 @@ func (r *appResource) Create(ctx context.Context, req resource.CreateRequest, re
 		return
 	}
 
-	app, err := r.client.WithTeam(plan.Team.ValueString()).CreateApp(ctx, plan.toClient())
+	input, diags := plan.toClient(ctx, r.defaultTags)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	app, err := r.client.WithTeam(plan.Team.ValueString()).CreateApp(ctx, input)
 	if err != nil {
 		resp.Diagnostics.AddError("Error Creating App", err.Error())
 		return
@@ -418,7 +489,7 @@ func (r *appResource) Create(ctx context.Context, req resource.CreateRequest, re
 	if resp.Private != nil {
 		resp.Diagnostics.Append(recordCanChangeIsShared(ctx, resp.Private, app)...)
 	}
-	plan.applyApp(app)
+	resp.Diagnostics.Append(plan.applyApp(ctx, app, r.defaultTags)...)
 	tflog.Trace(ctx, "created app resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -445,7 +516,7 @@ func (r *appResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 	if resp.Private != nil {
 		resp.Diagnostics.Append(recordCanChangeIsShared(ctx, resp.Private, app)...)
 	}
-	state.applyApp(app)
+	resp.Diagnostics.Append(state.applyApp(ctx, app, r.defaultTags)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -457,7 +528,12 @@ func (r *appResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		return
 	}
 
-	app, err := r.client.WithTeam(plan.Team.ValueString()).UpdateApp(ctx, plan.ID.ValueString(), plan.toClient())
+	input, diags := plan.toClient(ctx, r.defaultTags)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	app, err := r.client.WithTeam(plan.Team.ValueString()).UpdateApp(ctx, plan.ID.ValueString(), input)
 	if err != nil {
 		// Removing state from Update is illegal ("Missing Resource State After
 		// Update"); prior state survives and the next refresh converges via Read.
@@ -476,7 +552,7 @@ func (r *appResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	if resp.Private != nil {
 		resp.Diagnostics.Append(recordCanChangeIsShared(ctx, resp.Private, app)...)
 	}
-	plan.applyApp(app)
+	resp.Diagnostics.Append(plan.applyApp(ctx, app, r.defaultTags)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -507,21 +583,49 @@ func (r *appResource) ImportState(ctx context.Context, req resource.ImportStateR
 
 // --- conversion helpers ---
 
+// ownTags is the app's own tags, [] when unset or when the list or any tag in
+// it is not yet known.
+func (m *appResourceModel) ownTags(ctx context.Context) ([]string, diag.Diagnostics) {
+	tags := []string{}
+	if !fullyKnown(m.Tags) {
+		return tags, nil
+	}
+	return tags, m.Tags.ElementsAs(ctx, &tags, false)
+}
+
 // toClient builds the full-replace body. Plan defaults make every field known
-// on create and update.
-func (m *appResourceModel) toClient() client.AppInput {
+// on create and update, except tags left unset on create, which are sent as
+// none. The provider default tags are added to the app's own.
+func (m *appResourceModel) toClient(ctx context.Context, defaultTags []string) (client.AppInput, diag.Diagnostics) {
+	tags, diags := m.ownTags(ctx)
 	return client.AppInput{
 		Name:     m.Name.ValueString(),
 		IsShared: m.IsShared.ValueBool(),
+		Tags:     withDefaultTags(tags, defaultTags),
 		Code:     m.Code.ValueString(),
 		Purpose:  m.Purpose.ValueString(),
-	}
+	}, diags
 }
 
 // applyApp records the server's app. An app with no version yet (created in
 // the app builder and never saved) has null code, which plans a write of the
-// configured code.
-func (m *appResourceModel) applyApp(app *client.App) {
+// configured code. The server's tags are stored minus the provider defaults
+// the app did not list itself.
+func (m *appResourceModel) applyApp(ctx context.Context, app *client.App, defaultTags []string) diag.Diagnostics {
+	own, diags := m.ownTags(ctx)
+	drop, d := tagsDropList(ctx, m.TagsAll, defaultTags)
+	diags.Append(d...)
+	server := []string{}
+	switch {
+	case app.Tags != nil:
+		server = *app.Tags
+	case len(withDefaultTags(own, defaultTags)) > 0:
+		// A server that predates app tags drops them without an error. The
+		// rest of the app is still recorded, so a create is not orphaned.
+		diags.AddAttributeError(path.Root(tagsAttr), "App tags not supported",
+			"the ClickStack server did not return app tags; setting tags or clickstack_default_tags on an "+
+				"app requires a ClickStack API that supports app tags")
+	}
 	m.ID = types.StringValue(app.ID)
 	m.Name = types.StringValue(app.Name)
 	m.IsShared = types.BoolValue(app.IsShared)
@@ -531,4 +635,9 @@ func (m *appResourceModel) applyApp(app *client.App) {
 		m.Purpose = types.StringValue(*app.Purpose)
 	}
 	m.VersionID = types.StringPointerValue(app.VersionID)
+	m.Tags, d = stringSliceToList(withoutDefaultTags(server, own, drop))
+	diags.Append(d...)
+	m.TagsAll, d = tagsSet(server)
+	diags.Append(d...)
+	return diags
 }

@@ -13,6 +13,7 @@ import (
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/service/clickstack/client"
 )
@@ -189,5 +190,82 @@ func TestDashboardReadFillsTagsAllFromAuthored(t *testing.T) {
 	resp.State.Get(ctx, &got)
 	if want, _ := tagsSet([]string{"a"}); !got.TagsAll.Equal(want) {
 		t.Errorf("tags_all = %v, want the authored tags; diags %s", got.TagsAll, resp.Diagnostics)
+	}
+}
+
+func TestAppDefaultTags(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	m := appModel("c", "")
+	m.Tags = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("a")})
+	in, _ := m.toClient(ctx, []string{"tf"})
+	if !slices.Equal(in.Tags, []string{"a", "tf"}) {
+		t.Fatalf("sent tags %v, want the default added", in.Tags)
+	}
+
+	m.TagsAll, _ = tagsSet([]string{"a", "old"})
+	m.applyApp(ctx, &client.App{Tags: &[]string{"a", "old", "tf"}}, []string{"tf"})
+	if want, _ := stringSliceToList([]string{"a"}); !m.Tags.Equal(want) {
+		t.Errorf("tags = %v, want defaults kept out", m.Tags)
+	}
+	if want, _ := tagsSet([]string{"a", "old", "tf"}); !m.TagsAll.Equal(want) {
+		t.Errorf("tags_all = %v, want the server's tags", m.TagsAll)
+	}
+}
+
+func TestAppDefaultTagsPlan(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := appTestSchema(t)
+	r := &appResource{defaultTags: []string{"tf", "team"}}
+
+	// Only the defaults changed: tags_all plans the update.
+	state := appModel("c", "")
+	state.Tags, _ = stringSliceToList([]string{"a"})
+	state.TagsAll, _ = tagsSet([]string{"a", "tf"})
+	plan := tfsdk.Plan{Schema: s, Raw: appRaw(t, state)}
+	resp := &fwresource.ModifyPlanResponse{Plan: plan}
+	r.ModifyPlan(ctx, fwresource.ModifyPlanRequest{
+		Config: tfsdk.Config{Schema: s, Raw: plan.Raw}, Plan: plan, State: tfsdk.State{Schema: s, Raw: plan.Raw},
+	}, resp)
+	var got appResourceModel
+	resp.Diagnostics.Append(resp.Plan.Get(ctx, &got)...)
+	if resp.Diagnostics.HasError() {
+		t.Fatal(resp.Diagnostics)
+	}
+	if want, _ := tagsSet([]string{"a", "tf", "team"}); !got.TagsAll.Equal(want) {
+		t.Errorf("planned tags_all = %v, want %v", got.TagsAll, want)
+	}
+
+	// A create with tags unset sends the defaults alone, so tags_all is known.
+	created := appModel("c", "")
+	created.ID, created.VersionID = types.StringUnknown(), types.StringUnknown()
+	created.Tags, created.TagsAll = types.ListUnknown(types.StringType), types.SetUnknown(types.StringType)
+	cfg := created
+	cfg.Tags = types.ListNull(types.StringType)
+	plan = tfsdk.Plan{Schema: s, Raw: appRaw(t, created)}
+	resp = &fwresource.ModifyPlanResponse{Plan: plan}
+	r.ModifyPlan(ctx, fwresource.ModifyPlanRequest{
+		Config: tfsdk.Config{Schema: s, Raw: appRaw(t, cfg)}, Plan: plan,
+		State: tfsdk.State{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(ctx), nil)},
+	}, resp)
+	resp.Diagnostics.Append(resp.Plan.Get(ctx, &got)...)
+	if resp.Diagnostics.HasError() {
+		t.Fatal(resp.Diagnostics)
+	}
+	if want, _ := tagsSet([]string{"tf", "team"}); !got.TagsAll.Equal(want) {
+		t.Errorf("planned tags_all on create = %v, want %v", got.TagsAll, want)
+	}
+
+	// Tags not known until apply leave tags_all unknown.
+	cfg.Tags = types.ListUnknown(types.StringType)
+	resp = &fwresource.ModifyPlanResponse{Plan: plan}
+	r.ModifyPlan(ctx, fwresource.ModifyPlanRequest{
+		Config: tfsdk.Config{Schema: s, Raw: appRaw(t, cfg)}, Plan: plan,
+		State: tfsdk.State{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(ctx), nil)},
+	}, resp)
+	resp.Diagnostics.Append(resp.Plan.Get(ctx, &got)...)
+	if !got.TagsAll.IsUnknown() {
+		t.Errorf("planned tags_all = %v, want unknown", got.TagsAll)
 	}
 }

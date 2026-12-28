@@ -130,7 +130,7 @@ func (r *roleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 							Optional:    true,
 							Computed:    true,
 							Default:     booldefault.StaticBool(false),
-							Description: "When true, the rule denies rather than allows the action. Defaults to false.",
+							Description: "When true, the rule denies rather than allows the action. Deny rules are sent after allow rules, so they win, except against the `read Connection` allow the API adds to roles that have none. Defaults to false.",
 						},
 						"fields": schema.ListAttribute{
 							ElementType: types.StringType,
@@ -315,6 +315,8 @@ func buildPermissions(ctx context.Context, models []rolePermissionModel) ([]clie
 		}
 		perms = append(perms, p)
 	}
+	// The API applies rules in order and the last match wins, so denies must come after allows.
+	sort.SliceStable(perms, func(i, j int) bool { return !*perms[i].Inverted && *perms[j].Inverted })
 	return perms, diags
 }
 

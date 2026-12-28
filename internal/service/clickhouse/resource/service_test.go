@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -1596,20 +1597,19 @@ func TestValidateGen2Profile(t *testing.T) {
 		return gen2(func(s *models.ServiceResourceModel) {
 			s.Profile = profile
 			s.MaxReplicaMemoryGb = types.Int64Value(64)
+			s.IdleScaling = types.BoolValue(true)
 		})
 	}
 	byoc := func(profile string) models.ServiceResourceModel {
 		return gen2(func(s *models.ServiceResourceModel) {
 			s.BYOCID = types.StringValue("byoc-1")
 			s.Profile = types.StringValue(profile)
+			s.IdleScaling = types.BoolValue(true)
 		})
 	}
-	ptr := func(m models.ServiceResourceModel) *models.ServiceResourceModel { return &m }
-
 	tests := []struct {
 		name      string
 		plan      models.ServiceResourceModel
-		state     *models.ServiceResourceModel
 		wantPath  string
 		wantError string
 	}{
@@ -1679,7 +1679,7 @@ func TestValidateGen2Profile(t *testing.T) {
 			}),
 		},
 		{
-			name: "a ranged Gen 1 service is not checked",
+			name: "a ranged service with no profile is not checked",
 			plan: gen1(types.StringNull()),
 		},
 		{
@@ -1690,76 +1690,23 @@ func TestValidateGen2Profile(t *testing.T) {
 			}),
 		},
 		{
-			name: "a ranged update of an existing Gen 2 service reports only the sizing error",
-			plan: gen2(func(s *models.ServiceResourceModel) {
-				s.MaxReplicaMemoryGb = types.Int64Value(32)
-			}),
-			state:     ptr(gen2(nil)),
-			wantPath:  "min_replica_memory_gb",
-			wantError: "min_replica_memory_gb must equal max_replica_memory_gb",
+			name: "a ranged v1-default service is not checked",
+			plan: gen1(types.StringValue("v1-default")),
 		},
 		{
-			name:      "switching a service with no profile to Gen 2 is rejected",
-			plan:      gen2(nil),
-			state:     ptr(gen1(types.StringNull())),
-			wantPath:  "profile",
-			wantError: "can't switch an existing service between Gen 1 and Gen 2 hardware",
+			name: "a ranged service on another Gen 1 profile is not checked",
+			plan: gen1(types.StringValue("v1-highmem-m")),
 		},
 		{
-			name:      "switching a v1-default service to Gen 2 is rejected",
-			plan:      gen2(nil),
-			state:     ptr(gen1(types.StringValue("v1-default"))),
-			wantPath:  "profile",
-			wantError: "can't switch an existing service between Gen 1 and Gen 2 hardware",
-		},
-		{
-			name:      "switching a Gen 2 service to a Gen 1 profile is rejected",
-			plan:      gen1(types.StringValue("v1-default")),
-			state:     ptr(gen2(nil)),
-			wantPath:  "profile",
-			wantError: "can't switch an existing service between Gen 1 and Gen 2 hardware",
-		},
-		{
-			name: "a switch to Gen 2 is rejected even when another change replaces the service",
-			plan: gen2(func(s *models.ServiceResourceModel) {
-				s.ComplianceType = types.StringValue(api.ComplianceTypeHIPAA)
-			}),
-			state:     ptr(gen1(types.StringValue("v1-default"))),
-			wantPath:  "profile",
-			wantError: "can't switch an existing service between Gen 1 and Gen 2 hardware",
-		},
-		{
-			name: "an unknown profile on an existing Gen 1 service is left to the API",
-			plan: test.NewUpdater(gen1(types.StringValue("v1-default"))).Update(func(s *models.ServiceResourceModel) {
-				s.Profile = types.StringUnknown()
-			}).Get(),
-			state: ptr(gen1(types.StringValue("v1-default"))),
-		},
-		{
-			name:  "a non-BYOC Gen 1 profile change stays in place",
-			plan:  gen1(types.StringValue("v1-highmem-m")),
-			state: ptr(gen1(types.StringValue("v1-default"))),
-		},
-		{
-			name:  "a BYOC profile change stays in place",
-			plan:  byoc("v1-highcpu-byoc-16"),
-			state: ptr(byoc("v1-standard-byoc-16")),
-		},
-		{
-			name:  "an unchanged Gen 2 service plans cleanly",
-			plan:  gen2(nil),
-			state: ptr(gen2(nil)),
+			name: "a BYOC profile is not checked",
+			plan: byoc("v1-highcpu-byoc-16"),
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var diags diag.Diagnostics
-			var state models.ServiceResourceModel
-			if tt.state != nil {
-				state = *tt.state
-			}
-			validateGen2Profile(tt.plan, state, tt.state != nil, &diags)
+			validateGen2Profile(tt.plan, &diags)
 
 			if tt.wantError == "" {
 				if diags.HasError() {
@@ -1780,13 +1727,13 @@ func TestValidateGen2Profile(t *testing.T) {
 		})
 	}
 
-	t.Run("a switch with ranged, idling Gen 2 sizing reports every rule", func(t *testing.T) {
+	t.Run("ranged, idling Gen 2 sizing reports every rule", func(t *testing.T) {
 		var diags diag.Diagnostics
 		plan := gen2(func(s *models.ServiceResourceModel) {
 			s.MaxReplicaMemoryGb = types.Int64Value(32)
 			s.IdleScaling = types.BoolValue(true)
 		})
-		validateGen2Profile(plan, gen1(types.StringValue("v1-default")), true, &diags)
+		validateGen2Profile(plan, &diags)
 
 		var got []string
 		for _, d := range diags.Errors() {
@@ -1794,7 +1741,7 @@ func TestValidateGen2Profile(t *testing.T) {
 				got = append(got, withPath.Path().String())
 			}
 		}
-		want := []string{"profile", "min_replica_memory_gb", "idle_scaling"}
+		want := []string{"min_replica_memory_gb", "idle_scaling"}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("expected errors on %v, got: %v", want, diags.Errors())
 		}
@@ -1807,7 +1754,7 @@ func TestServiceResource_ModifyPlan_gen2(t *testing.T) {
 	r := &ServiceResource{}
 	sch := buildServiceSchema(t, ctx, r)
 
-	runWithConfig := func(t *testing.T, state *models.ServiceResourceModel, config, plan models.ServiceResourceModel) diag.Diagnostics {
+	modifyPlan := func(t *testing.T, state *models.ServiceResourceModel, config, plan models.ServiceResourceModel) *resource.ModifyPlanResponse {
 		t.Helper()
 		planVal := tfsdk.Plan{Schema: sch}
 		if d := planVal.Set(ctx, &plan); d.HasError() {
@@ -1830,7 +1777,11 @@ func TestServiceResource_ModifyPlan_gen2(t *testing.T) {
 		}
 		resp := &resource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: sch, Raw: planVal.Raw}}
 		r.ModifyPlan(ctx, req, resp)
-		return resp.Diagnostics
+		return resp
+	}
+	runWithConfig := func(t *testing.T, state *models.ServiceResourceModel, config, plan models.ServiceResourceModel) diag.Diagnostics {
+		t.Helper()
+		return modifyPlan(t, state, config, plan).Diagnostics
 	}
 	run := func(t *testing.T, state *models.ServiceResourceModel, plan models.ServiceResourceModel) diag.Diagnostics {
 		t.Helper()
@@ -1873,21 +1824,101 @@ func TestServiceResource_ModifyPlan_gen2(t *testing.T) {
 		}
 	})
 
-	t.Run("switching a Gen 1 service to Gen 2 fails at plan time", func(t *testing.T) {
-		gen1 := test.NewUpdater(gen2).Update(func(s *models.ServiceResourceModel) {
-			s.Profile = types.StringValue("v1-default")
-		}).Get()
-		if !detailContains(run(t, &gen1, gen2), "can't switch an existing service between Gen 1 and Gen 2 hardware") {
-			t.Errorf("a Gen 1 to Gen 2 profile change must fail at plan time")
+	// A ranged, idling Gen 1 service: the usual starting point for a switch to Gen 2.
+	rangedGen1 := test.NewUpdater(gen2).Update(func(s *models.ServiceResourceModel) {
+		s.Profile = types.StringValue("v1-default")
+		s.MaxReplicaMemoryGb = types.Int64Value(64)
+		s.IdleScaling = types.BoolValue(true)
+		s.IdleTimeoutMinutes = types.Int64Value(5)
+	}).Get()
+
+	t.Run("switching a Gen 1 service to Gen 2 with Gen 2 sizing plans cleanly", func(t *testing.T) {
+		if diags := run(t, &rangedGen1, gen2); diags.HasError() {
+			t.Errorf("a Gen 1 to Gen 2 switch that also fixes the size and stops idling must plan cleanly; got: %v", diags.Errors())
 		}
 	})
 
-	t.Run("switching a Gen 2 service to Gen 1 fails at plan time", func(t *testing.T) {
-		gen1 := test.NewUpdater(gen2).Update(func(s *models.ServiceResourceModel) {
+	t.Run("switching a service with no profile to Gen 2 plans cleanly", func(t *testing.T) {
+		noProfile := test.NewUpdater(rangedGen1).Update(func(s *models.ServiceResourceModel) {
+			s.Profile = types.StringNull()
+		}).Get()
+		if diags := run(t, &noProfile, gen2); diags.HasError() {
+			t.Errorf("a switch to Gen 2 from a service with no stored profile must plan cleanly; got: %v", diags.Errors())
+		}
+	})
+
+	t.Run("switching a Gen 2 service to Gen 1 plans cleanly, ranged sizing included", func(t *testing.T) {
+		if diags := run(t, &gen2, rangedGen1); diags.HasError() {
+			t.Errorf("a Gen 2 to Gen 1 switch must plan cleanly; got: %v", diags.Errors())
+		}
+	})
+
+	t.Run("switching a Gen 2 service to idling Gen 1 without idle_timeout_minutes fails at plan time", func(t *testing.T) {
+		noTimeout := test.NewUpdater(rangedGen1).Update(func(s *models.ServiceResourceModel) {
+			s.IdleTimeoutMinutes = types.Int64Null()
+		}).Get()
+		if !detailContains(runWithConfig(t, &gen2, noTimeout, rangedGen1), "idle_timeout_minutes must be defined if idle_scaling is enabled") {
+			t.Errorf("a switch to an idling Gen 1 service must require idle_timeout_minutes")
+		}
+	})
+
+	t.Run("ModifyPlan leaves a state-carried Gen 2 sizing untouched on a profile-only switch to Gen 1", func(t *testing.T) {
+		// The plan holds what the attributes' UseStateForUnknown carries from state for the fields the config leaves out.
+		profileOnly := test.NewUpdater(gen2).Update(func(s *models.ServiceResourceModel) {
 			s.Profile = types.StringValue("v1-default")
 		}).Get()
-		if !detailContains(run(t, &gen2, gen1), "can't switch an existing service between Gen 1 and Gen 2 hardware") {
-			t.Errorf("a Gen 2 to Gen 1 profile change must fail at plan time")
+		config := test.NewUpdater(profileOnly).Update(func(s *models.ServiceResourceModel) {
+			s.NumReplicas = types.Int64Null()
+			s.MinReplicaMemoryGb = types.Int64Null()
+			s.MaxReplicaMemoryGb = types.Int64Null()
+			s.IdleScaling = types.BoolNull()
+		}).Get()
+		resp := modifyPlan(t, &gen2, config, profileOnly)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("a profile-only switch to Gen 1 must plan cleanly; got: %v", resp.Diagnostics.Errors())
+		}
+		var planned models.ServiceResourceModel
+		if d := resp.Plan.Get(ctx, &planned); d.HasError() {
+			t.Fatalf("decoding plan failed: %v", d.Errors())
+		}
+		if planned.MinReplicaMemoryGb.ValueInt64() != 16 || planned.MaxReplicaMemoryGb.ValueInt64() != 16 || planned.NumReplicas.ValueInt64() != 3 ||
+			!planned.IdleScaling.Equal(types.BoolValue(false)) {
+			t.Errorf("planned sizing = %v/%v x%v idle=%v, want the Gen 2 16/16 x3 without idling kept",
+				planned.MinReplicaMemoryGb, planned.MaxReplicaMemoryGb, planned.NumReplicas, planned.IdleScaling)
+		}
+	})
+
+	t.Run("ModifyPlan does not rewrite a state-carried v2-default when the config omits profile", func(t *testing.T) {
+		config := test.NewUpdater(gen2).Update(func(s *models.ServiceResourceModel) {
+			s.Profile = types.StringNull()
+		}).Get()
+		resp := modifyPlan(t, &gen2, config, gen2)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("expected no errors, got: %v", resp.Diagnostics.Errors())
+		}
+		var planned models.ServiceResourceModel
+		if d := resp.Plan.Get(ctx, &planned); d.HasError() {
+			t.Fatalf("decoding plan failed: %v", d.Errors())
+		}
+		if planned.Profile.ValueString() != api.ProfileGen2 {
+			t.Errorf("planned profile = %v, want %q", planned.Profile, api.ProfileGen2)
+		}
+	})
+
+	t.Run("a switch to Gen 2 that keeps the Gen 1 sizing fails only on the Gen 2 rules", func(t *testing.T) {
+		keepsGen1Sizing := test.NewUpdater(rangedGen1).Update(func(s *models.ServiceResourceModel) {
+			s.Profile = types.StringValue(api.ProfileGen2)
+		}).Get()
+		diags := run(t, &rangedGen1, keepsGen1Sizing)
+		var got []string
+		for _, d := range diags.Errors() {
+			if withPath, ok := d.(diag.DiagnosticWithPath); ok {
+				got = append(got, withPath.Path().String())
+			}
+		}
+		want := []string{"min_replica_memory_gb", "idle_scaling"}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("expected errors on %v, got: %v", want, diags.Errors())
 		}
 	})
 
@@ -1963,7 +1994,7 @@ func TestServiceResource_ModifyPlan_gen2(t *testing.T) {
 		}
 	})
 
-	t.Run("a switch from horizontal Gen 1 reports only the profile error, not the replica band carried from state", func(t *testing.T) {
+	t.Run("a switch from horizontal Gen 1 to a fixed replica count plans cleanly, ignoring the band carried from state", func(t *testing.T) {
 		horizontalGen1 := test.NewUpdater(gen2).Update(func(s *models.ServiceResourceModel) {
 			s.Profile = types.StringValue("v1-default")
 			s.AutoscalingMode = types.StringValue(api.AutoscalingModeHorizontal)
@@ -1973,18 +2004,50 @@ func TestServiceResource_ModifyPlan_gen2(t *testing.T) {
 		}).Get()
 		config := test.NewUpdater(gen2).Update(func(s *models.ServiceResourceModel) {
 			s.AutoscalingMode = types.StringNull()
-			s.ComplianceType = types.StringValue(api.ComplianceTypeHIPAA)
 		}).Get()
 		plan := test.NewUpdater(config).Update(func(s *models.ServiceResourceModel) {
 			s.AutoscalingMode = types.StringValue(api.AutoscalingModeHorizontal)
 			s.MinReplicas = types.Int64Value(3)
 			s.MaxReplicas = types.Int64Value(10)
 		}).Get()
-		diags := runWithConfig(t, &horizontalGen1, config, plan)
-		if len(diags.Errors()) != 1 || !detailContains(diags, "can't switch an existing service between Gen 1 and Gen 2 hardware") {
-			t.Errorf("expected only the generation-switch error, got: %v", diags.Errors())
+		if diags := runWithConfig(t, &horizontalGen1, config, plan); diags.HasError() {
+			t.Errorf("the replica band carried from the horizontal Gen 1 state must not fail the switch; got: %v", diags.Errors())
 		}
 	})
+}
+
+// profile is Optional+Computed and keeps its state value when the config leaves it out, so removing it from
+// a Gen 2 service's config plans no change instead of a switch back to Gen 1.
+func TestServiceResource_profileOmittedKeepsState(t *testing.T) {
+	ctx := context.Background()
+	sch := buildServiceSchema(t, ctx, &ServiceResource{})
+	attr, ok := sch.Attributes["profile"].(schema.StringAttribute)
+	if !ok {
+		t.Fatalf("profile is not a string attribute: %T", sch.Attributes["profile"])
+	}
+
+	gen2State := test.NewUpdater(encodableInitialState()).Update(func(s *models.ServiceResourceModel) {
+		s.Profile = types.StringValue(api.ProfileGen2)
+	}).Get()
+	state := tfsdk.State{Schema: sch}
+	if d := state.Set(ctx, &gen2State); d.HasError() {
+		t.Fatalf("encoding state failed: %v", d.Errors())
+	}
+
+	req := planmodifier.StringRequest{
+		Path:        path.Root("profile"),
+		ConfigValue: types.StringNull(),
+		StateValue:  types.StringValue(api.ProfileGen2),
+		PlanValue:   types.StringUnknown(),
+		State:       state,
+	}
+	resp := &planmodifier.StringResponse{PlanValue: req.PlanValue}
+	for _, m := range attr.PlanModifiers {
+		m.PlanModifyString(ctx, req, resp)
+	}
+	if !resp.PlanValue.Equal(types.StringValue(api.ProfileGen2)) {
+		t.Errorf("planned profile = %v, want %q carried from state", resp.PlanValue, api.ProfileGen2)
+	}
 }
 
 // On an in-place mode switch the Computed scaling fields are pinned by UseStateForUnknown, so the plan pins
@@ -2997,6 +3060,28 @@ func TestServiceResource_Update_profile(t *testing.T) {
 	enterprisePlan := test.NewUpdater(enterpriseState).Update(func(s *models.ServiceResourceModel) {
 		s.Profile = types.StringValue("v1-highmem-m")
 	}).Get()
+	rangedGen1State := test.NewUpdater(encodableInitialState()).Update(func(s *models.ServiceResourceModel) {
+		s.Tier = types.StringValue(api.TierPPv2)
+		s.Profile = types.StringValue("v1-default")
+		s.IdleScaling = types.BoolValue(true)
+		s.IdleTimeoutMinutes = types.Int64Value(5)
+		s.NumReplicas = types.Int64Value(3)
+		s.MinReplicaMemoryGb = types.Int64Value(16)
+		s.MaxReplicaMemoryGb = types.Int64Value(64)
+		s.MinTotalMemoryGb = types.Int64Null()
+		s.MaxTotalMemoryGb = types.Int64Null()
+	}).Get()
+	gen2State := test.NewUpdater(rangedGen1State).Update(func(s *models.ServiceResourceModel) {
+		s.Profile = types.StringValue(api.ProfileGen2)
+		s.IdleScaling = types.BoolValue(false)
+		s.IdleTimeoutMinutes = types.Int64Null()
+		s.NumReplicas = types.Int64Value(4)
+		s.MinReplicaMemoryGb = types.Int64Value(32)
+		s.MaxReplicaMemoryGb = types.Int64Value(32)
+	}).Get()
+	profileOnlyGen1State := test.NewUpdater(gen2State).Update(func(s *models.ServiceResourceModel) {
+		s.Profile = types.StringValue("v1-default")
+	}).Get()
 
 	responseWithProfile := func(profile string, memoryGb *int) *api.Service {
 		return test.NewUpdater(getBaseResponse(encodableInitialState().ID.ValueString())).Update(func(src *api.Service) {
@@ -3004,6 +3089,26 @@ func TestServiceResource_Update_profile(t *testing.T) {
 			src.Profile = &profile
 			src.MinReplicaMemoryGb = memoryGb
 			src.MaxReplicaMemoryGb = memoryGb
+		}).GetPtr()
+	}
+	// The read after a switch returns what was planned, so the post-apply state can be compared with the plan.
+	responseMatching := func(m models.ServiceResourceModel) *api.Service {
+		return test.NewUpdater(getBaseResponse(encodableInitialState().ID.ValueString())).Update(func(src *api.Service) {
+			profile := m.Profile.ValueString()
+			minMemory := int(m.MinReplicaMemoryGb.ValueInt64())
+			maxMemory := int(m.MaxReplicaMemoryGb.ValueInt64())
+			replicas := int(m.NumReplicas.ValueInt64())
+			src.Tier = api.TierPPv2
+			src.Profile = &profile
+			src.MinReplicaMemoryGb = &minMemory
+			src.MaxReplicaMemoryGb = &maxMemory
+			src.NumReplicas = &replicas
+			src.IdleScaling = m.IdleScaling.ValueBool()
+			src.IdleTimeoutMinutes = nil
+			if !m.IdleTimeoutMinutes.IsNull() {
+				timeout := int(m.IdleTimeoutMinutes.ValueInt64())
+				src.IdleTimeoutMinutes = &timeout
+			}
 		}).GetPtr()
 	}
 	memory48 := 48
@@ -3015,6 +3120,7 @@ func TestServiceResource_Update_profile(t *testing.T) {
 		response    *api.Service
 		wantPatch   bool
 		wantProfile string
+		wantSizing  bool
 		check       func(t *testing.T, u api.ReplicaScalingUpdate)
 	}{
 		{
@@ -3046,6 +3152,95 @@ func TestServiceResource_Update_profile(t *testing.T) {
 				}
 				if u.MinReplicaMemoryGb != nil || u.MaxReplicaMemoryGb != nil {
 					t.Errorf("memory must not be sent when it is not configured: minMem=%v maxMem=%v", u.MinReplicaMemoryGb, u.MaxReplicaMemoryGb)
+				}
+			},
+		},
+		{
+			name:        "a Gen 1 to Gen 2 switch sends the profile, size, replica count and idling in one PATCH",
+			state:       rangedGen1State,
+			plan:        gen2State,
+			response:    responseMatching(gen2State),
+			wantPatch:   true,
+			wantProfile: api.ProfileGen2,
+			wantSizing:  true,
+			check: func(t *testing.T, u api.ReplicaScalingUpdate) {
+				if u.Profile == nil || *u.Profile != api.ProfileGen2 {
+					t.Errorf("profile not sent: %v", u.Profile)
+				}
+				if u.MinReplicaMemoryGb == nil || *u.MinReplicaMemoryGb != 32 || u.MaxReplicaMemoryGb == nil || *u.MaxReplicaMemoryGb != 32 {
+					t.Errorf("fixed Gen 2 memory not sent: minMem=%v maxMem=%v", u.MinReplicaMemoryGb, u.MaxReplicaMemoryGb)
+				}
+				if u.NumReplicas == nil || *u.NumReplicas != 4 {
+					t.Errorf("replica count not sent: %v", u.NumReplicas)
+				}
+				if u.IdleScaling == nil || *u.IdleScaling {
+					t.Errorf("idle_scaling = false not sent: %v", u.IdleScaling)
+				}
+			},
+		},
+		{
+			name:        "a Gen 2 to ranged, idling Gen 1 switch sends v1-default, the memory range and idling in one PATCH",
+			state:       gen2State,
+			plan:        rangedGen1State,
+			response:    responseMatching(rangedGen1State),
+			wantPatch:   true,
+			wantProfile: "v1-default",
+			wantSizing:  true,
+			check: func(t *testing.T, u api.ReplicaScalingUpdate) {
+				if u.Profile == nil || *u.Profile != "v1-default" {
+					t.Errorf("profile not sent: %v", u.Profile)
+				}
+				if u.MinReplicaMemoryGb == nil || *u.MinReplicaMemoryGb != 16 || u.MaxReplicaMemoryGb == nil || *u.MaxReplicaMemoryGb != 64 {
+					t.Errorf("Gen 1 memory range not sent: minMem=%v maxMem=%v", u.MinReplicaMemoryGb, u.MaxReplicaMemoryGb)
+				}
+				if u.IdleScaling == nil || !*u.IdleScaling {
+					t.Errorf("idle_scaling = true not sent: %v", u.IdleScaling)
+				}
+				if u.IdleTimeoutMinutes == nil || *u.IdleTimeoutMinutes != 5 {
+					t.Errorf("idle_timeout_minutes not sent: %v", u.IdleTimeoutMinutes)
+				}
+				if u.NumReplicas == nil || *u.NumReplicas != 3 {
+					t.Errorf("replica count not sent: %v", u.NumReplicas)
+				}
+			},
+		},
+		{
+			name:        "a switch to Gen 2 from a service with no stored profile sends the profile",
+			state:       test.NewUpdater(rangedGen1State).Update(func(s *models.ServiceResourceModel) { s.Profile = types.StringNull() }).Get(),
+			plan:        gen2State,
+			response:    responseMatching(gen2State),
+			wantPatch:   true,
+			wantProfile: api.ProfileGen2,
+			wantSizing:  true,
+			check: func(t *testing.T, u api.ReplicaScalingUpdate) {
+				if u.Profile == nil || *u.Profile != api.ProfileGen2 {
+					t.Errorf("profile not sent: %v", u.Profile)
+				}
+				if u.MinReplicaMemoryGb == nil || *u.MinReplicaMemoryGb != 32 || u.MaxReplicaMemoryGb == nil || *u.MaxReplicaMemoryGb != 32 {
+					t.Errorf("fixed Gen 2 memory not sent: minMem=%v maxMem=%v", u.MinReplicaMemoryGb, u.MaxReplicaMemoryGb)
+				}
+				if u.IdleScaling == nil || *u.IdleScaling {
+					t.Errorf("idle_scaling = false not sent: %v", u.IdleScaling)
+				}
+			},
+		},
+		{
+			name:        "a Gen 2 to Gen 1 switch that changes only profile sends v1-default and keeps the Gen 2 sizing",
+			state:       gen2State,
+			plan:        profileOnlyGen1State,
+			response:    responseMatching(profileOnlyGen1State),
+			wantPatch:   true,
+			wantProfile: "v1-default",
+			wantSizing:  true,
+			check: func(t *testing.T, u api.ReplicaScalingUpdate) {
+				if u.Profile == nil || *u.Profile != "v1-default" {
+					t.Errorf("profile not sent: %v", u.Profile)
+				}
+				if u.IdleScaling != nil && *u.IdleScaling {
+					t.Errorf("idle_scaling = true sent for a profile-only switch")
+				}
+				if u.MinReplicaMemoryGb == nil || *u.MinReplicaMemoryGb != 32 || u.MaxReplicaMemoryGb == nil || *u.MaxReplicaMemoryGb != 32 {
+					t.Errorf("unchanged Gen 2 memory not sent with the profile: minMem=%v maxMem=%v", u.MinReplicaMemoryGb, u.MaxReplicaMemoryGb)
 				}
 			},
 		},
@@ -3105,6 +3300,14 @@ func TestServiceResource_Update_profile(t *testing.T) {
 			}
 			if out.Profile.ValueString() != tt.wantProfile {
 				t.Errorf("post-apply profile = %v, want %q", out.Profile, tt.wantProfile)
+			}
+			if tt.wantSizing {
+				if !out.NumReplicas.Equal(tt.plan.NumReplicas) || !out.MinReplicaMemoryGb.Equal(tt.plan.MinReplicaMemoryGb) ||
+					!out.MaxReplicaMemoryGb.Equal(tt.plan.MaxReplicaMemoryGb) || !out.IdleScaling.Equal(tt.plan.IdleScaling) ||
+					!out.IdleTimeoutMinutes.Equal(tt.plan.IdleTimeoutMinutes) {
+					t.Errorf("post-apply sizing differs from the plan: replicas=%v minMem=%v maxMem=%v idle=%v idleTimeout=%v",
+						out.NumReplicas, out.MinReplicaMemoryGb, out.MaxReplicaMemoryGb, out.IdleScaling, out.IdleTimeoutMinutes)
+				}
 			}
 		})
 	}

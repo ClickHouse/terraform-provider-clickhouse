@@ -361,6 +361,7 @@ func replicaUpdateForbidden(plan, state models.PostgresServiceResourceModel) dia
 	forbid("standby_count", plan.StandbyCount, state.StandbyCount)
 	forbid("tags", plan.Tags, state.Tags)
 	forbid("deletion_protection", plan.DeletionProtection, state.DeletionProtection)
+	forbid("mcp_enabled", plan.MCPEnabled, state.MCPEnabled)
 	return diags
 }
 
@@ -379,6 +380,25 @@ func forbidDeletionProtectionOnReplicaCreate(config models.PostgresServiceResour
 		path.Root("deletion_protection"),
 		"Deletion protection not available for a read replica",
 		"`deletion_protection = true` cannot be set on a read replica: the provider applies it with an update after create, and the server rejects direct modifications to a read replica. Omit it or set it to false.",
+	)
+	return diags
+}
+
+// forbidMCPEnabledOnReplicaCreate rejects mcp_enabled = true on a new read
+// replica: the setting is applied with a PATCH after create, and the server
+// rejects any direct PATCH to a read replica. Unknown values defer.
+func forbidMCPEnabledOnReplicaCreate(config models.PostgresServiceResourceModel) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if config.ReadReplicaOf.IsNull() || config.ReadReplicaOf.IsUnknown() {
+		return diags
+	}
+	if config.MCPEnabled.IsUnknown() || !config.MCPEnabled.ValueBool() {
+		return diags
+	}
+	diags.AddAttributeError(
+		path.Root("mcp_enabled"),
+		"MCP access not available for a read replica",
+		"`mcp_enabled = true` cannot be set on a read replica: a read replica follows its primary's MCP setting, and the server rejects direct modifications to a read replica. Omit it and set it on the primary.",
 	)
 	return diags
 }
@@ -492,6 +512,15 @@ func (r *PostgresServiceResource) Schema(_ context.Context, _ resource.SchemaReq
 
 			"deletion_protection": schema.BoolAttribute{
 				Description: "Prevent the Postgres service from being deleted. While `true`, `terraform destroy` and any change that replaces the service fail. To delete the service, first set this to `false` in its own apply. Removing the attribute from configuration leaves the current setting unchanged. The API does not accept this setting on create, so the provider turns it on with an update once the new service is running. Only available for organizations with deletion protection enabled. Cannot be set on a live read replica (the server rejects direct modifications to replicas).",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.Bool{
+					internalplanmodifier.UseStateWhenConfigNull(),
+				},
+			},
+
+			"mcp_enabled": schema.BoolAttribute{
+				Description: "Allow remote MCP clients to reach the Postgres service. While `false`, MCP requests to the service are refused. Removing the attribute from configuration leaves the current setting unchanged. The API does not accept this setting on create, so the provider turns it on with an update once the new service is running. A read replica reports its primary's setting and cannot be set directly (the server rejects direct modifications to replicas).",
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.Bool{
@@ -769,6 +798,34 @@ func (r *PostgresServiceResource) Create(ctx context.Context, req resource.Creat
 		}
 	}
 
+	// MCP access is not accepted on create, so turn it on now, before deletion
+	// protection, so a failure here never leaves a protected service.
+	var sentMCP, reportedMCP *bool
+	if !plan.MCPEnabled.IsNull() && !plan.MCPEnabled.IsUnknown() && plan.MCPEnabled.ValueBool() {
+		sentMCP = plan.MCPEnabled.ValueBoolPointer()
+		body := api.PostgresUpdate{MCPEnabled: sentMCP}
+		// The server treats tags as PUT-like on PATCH, so re-assert them.
+		tags, d := planTagsToAPI(ctx, plan.Tags)
+		resp.Diagnostics.Append(d...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if tags != nil && len(*tags) > 0 {
+			body.Tags = tags
+		}
+		updated, err := r.client.UpdatePostgres(ctx, pg.Id, body)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error enabling Postgres MCP access",
+				"Provisioned Postgres service "+pg.Id+" but could not turn on MCP access: "+err.Error(),
+			)
+			return
+		}
+		if updated != nil {
+			reportedMCP = updated.MCPEnabled
+		}
+	}
+
 	// Deletion protection is not accepted on create, so turn it on now. Done
 	// last so a failure in an earlier step never leaves a protected service
 	// that Terraform has to clean up.
@@ -819,6 +876,12 @@ func (r *PostgresServiceResource) Create(ctx context.Context, req resource.Creat
 	}
 	if detail := settlePostgresProtection(plan.DeletionProtection, sentProtection, reportedProtection, &model); detail != "" {
 		resp.Diagnostics.AddError("Postgres Deletion Protection Not Applied", detail+" Terraform marks the new service as tainted, so run terraform untaint on it before applying again, or the next apply replaces it.")
+	}
+	if reportedMCP == nil {
+		reportedMCP = final.MCPEnabled
+	}
+	if detail := settlePostgresMCPEnabled(plan.MCPEnabled, sentMCP, reportedMCP, &model); detail != "" {
+		resp.Diagnostics.AddError("Postgres MCP Access Not Applied", detail+" Terraform marks the new service as tainted, so run terraform untaint on it before applying again, or the next apply replaces it.")
 	}
 	// postgres_version is Optional+Computed; on a replica/restore create the plan
 	// value is unknown unless planInheritedAttributes pinned it, and syncPostgresState
@@ -930,16 +993,17 @@ func (r *PostgresServiceResource) Update(ctx context.Context, req resource.Updat
 	rotateValue, rotate := decidePasswordRotationOnUpdate(plan, state, config)
 	ipAccessChanged := !plan.IpAccessList.IsNull() && !plan.IpAccessList.IsUnknown() && !plan.IpAccessList.Equal(state.IpAccessList)
 
-	// An unknown standby_count (state written before the attribute existed)
-	// needs the read below to resolve it.
-	if updatePlan.Body == nil && !configUpdate.Changed && !rotate && !ipAccessChanged && !plan.StandbyCount.IsUnknown() {
+	// An unknown standby_count (state written before the attribute existed) or
+	// mcp_enabled (a replica following its primary) needs the read below to resolve it.
+	if updatePlan.Body == nil && !configUpdate.Changed && !rotate && !ipAccessChanged && !plan.StandbyCount.IsUnknown() && !plan.MCPEnabled.IsUnknown() {
 		resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 		return
 	}
 
-	// Instance-level PATCH (size / ha_type / standby_count / tags / deletion_protection).
+	// Instance-level PATCH (size / ha_type / standby_count / tags / deletion_protection / mcp_enabled).
 	plannedProtection := plan.DeletionProtection
-	var sentProtection, reportedProtection *bool
+	plannedMCP := plan.MCPEnabled
+	var sentProtection, reportedProtection, sentMCP, reportedMCP *bool
 	if updatePlan.Body != nil {
 		updated, err := r.client.UpdatePostgres(ctx, state.ID.ValueString(), *updatePlan.Body)
 		if err != nil {
@@ -950,8 +1014,10 @@ func (r *PostgresServiceResource) Update(ctx context.Context, req resource.Updat
 			return
 		}
 		sentProtection = updatePlan.Body.DeletionProtection
+		sentMCP = updatePlan.Body.MCPEnabled
 		if updated != nil {
 			reportedProtection = updated.DeletionProtection
+			reportedMCP = updated.MCPEnabled
 		}
 		if updatePlan.TransitionExpected {
 			// Field-aware wait: poll until the server reflects the PATCHed
@@ -1028,6 +1094,12 @@ func (r *PostgresServiceResource) Update(ctx context.Context, req resource.Updat
 	}
 	if detail := settlePostgresProtection(plannedProtection, sentProtection, reportedProtection, &plan); detail != "" {
 		resp.Diagnostics.AddError("Postgres Deletion Protection Not Applied", detail)
+	}
+	if pg.MCPEnabled != nil {
+		reportedMCP = pg.MCPEnabled
+	}
+	if detail := settlePostgresMCPEnabled(plannedMCP, sentMCP, reportedMCP, &plan); detail != "" {
+		resp.Diagnostics.AddError("Postgres MCP Access Not Applied", detail)
 	}
 	cfg, err := r.client.GetPostgresConfig(ctx, state.ID.ValueString())
 	if err != nil {
@@ -1123,6 +1195,7 @@ func (r *PostgresServiceResource) ModifyPlan(ctx context.Context, req resource.M
 		resp.Diagnostics.Append(requireDeclaredCredential(config)...)
 		resp.Diagnostics.Append(forbidEmptyConfigOnCreate(config)...)
 		resp.Diagnostics.Append(forbidDeletionProtectionOnReplicaCreate(config)...)
+		resp.Diagnostics.Append(forbidMCPEnabledOnReplicaCreate(config)...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -1169,6 +1242,7 @@ func (r *PostgresServiceResource) ModifyPlan(ctx context.Context, req resource.M
 	if originSourceChanged(config, state) {
 		resp.Diagnostics.Append(forbidEmptyConfigOnCreate(config)...)
 		resp.Diagnostics.Append(forbidDeletionProtectionOnReplicaCreate(config)...)
+		resp.Diagnostics.Append(forbidMCPEnabledOnReplicaCreate(config)...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -1202,6 +1276,20 @@ func (r *PostgresServiceResource) ModifyPlan(ctx context.Context, req resource.M
 			return
 		}
 	}
+
+	planReplicaMCPEnabled(ctx, config, state, req, resp)
+}
+
+// planReplicaMCPEnabled leaves an omitted mcp_enabled unknown when a live read
+// replica is updated: unlike deletion protection (the replica's own setting),
+// a replica reports its primary's MCP setting, which the same apply may change,
+// so the post-update read fills it. A replica with no other change keeps its
+// value, so the plan stays empty.
+func planReplicaMCPEnabled(ctx context.Context, config, state models.PostgresServiceResourceModel, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if state.IsPrimary.IsNull() || state.IsPrimary.ValueBool() || !config.MCPEnabled.IsNull() || resp.Plan.Raw.Equal(req.State.Raw) {
+		return
+	}
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("mcp_enabled"), types.BoolUnknown())...)
 }
 
 // planInheritedAttributes handles a read-replica / point-in-time-restore create:
@@ -1453,9 +1541,13 @@ func buildPostgresUpdate(ctx context.Context, plan, state models.PostgresService
 		transitionExpected = true
 	}
 
-	// Not a transition: the flag flips without changing the instance.
+	// Not a transition: the flags flip without changing the instance.
 	if !plan.DeletionProtection.IsNull() && !plan.DeletionProtection.IsUnknown() && !plan.DeletionProtection.Equal(state.DeletionProtection) {
 		update.DeletionProtection = plan.DeletionProtection.ValueBoolPointer()
+		changed = true
+	}
+	if !plan.MCPEnabled.IsNull() && !plan.MCPEnabled.IsUnknown() && !plan.MCPEnabled.Equal(state.MCPEnabled) {
+		update.MCPEnabled = plan.MCPEnabled.ValueBoolPointer()
 		changed = true
 	}
 
@@ -1468,7 +1560,7 @@ func buildPostgresUpdate(ctx context.Context, plan, state models.PostgresService
 		update.Tags = mappedFromPlan
 		changed = true
 	} else if changed {
-		// Tags unchanged but size/ha_type/standby_count/deletion_protection changing — re-assert state tags so
+		// Tags unchanged but size/ha_type/standby_count/deletion_protection/mcp_enabled changing — re-assert state tags so
 		// the server's PUT-like tag semantics don't wipe them.
 		preserved, d := planTagsToAPI(ctx, state.Tags)
 		diags.Append(d...)
@@ -1645,6 +1737,7 @@ func syncPostgresState(ctx context.Context, pg *api.Postgres, state *models.Post
 	}
 	out.IpAccessList = ipAccess
 	out.DeletionProtection = postgresDeletionProtectionFromAPI(state.DeletionProtection, pg.DeletionProtection)
+	out.MCPEnabled = postgresMCPEnabledFromAPI(state.MCPEnabled, pg.MCPEnabled)
 
 	*state = out
 	return diags
@@ -1700,6 +1793,43 @@ func settlePostgresProtection(planned types.Bool, sent, reported *bool, state *m
 		return fmt.Sprintf("ClickHouse Cloud returned deletion_protection = %t after the provider sent %t. Apply again, or check the setting in the ClickHouse Cloud console.", *reported, *sent)
 	default:
 		state.DeletionProtection = types.BoolValue(*sent)
+		return ""
+	}
+}
+
+// postgresMCPEnabledFromAPI reads an omitted field as off and never turns an
+// unset value into false, so API versions without the field and services that
+// never turned MCP on see no drift. A read replica reports its primary's value.
+func postgresMCPEnabledFromAPI(current types.Bool, apiValue *bool) types.Bool {
+	switch {
+	case apiValue != nil && *apiValue:
+		return types.BoolValue(true)
+	case current.IsNull() || current.IsUnknown():
+		return types.BoolNull()
+	default:
+		return types.BoolValue(false)
+	}
+}
+
+// settlePostgresMCPEnabled sets the mcp_enabled value to record after an
+// apply, and returns an error detail when the API did not confirm the sent
+// value (instead of Terraform's generic "inconsistent result after apply").
+// sent is nil when no value was sent.
+func settlePostgresMCPEnabled(planned types.Bool, sent, reported *bool, state *models.PostgresServiceResourceModel) string {
+	switch {
+	case sent == nil:
+		if !planned.IsUnknown() {
+			state.MCPEnabled = planned
+		}
+		return ""
+	case reported == nil && *sent:
+		state.MCPEnabled = types.BoolNull()
+		return "ClickHouse Cloud did not confirm mcp_enabled = true, so MCP access may still be off. Apply again, or check the setting in the ClickHouse Cloud console."
+	case reported != nil && *reported != *sent:
+		state.MCPEnabled = types.BoolValue(*reported)
+		return fmt.Sprintf("ClickHouse Cloud returned mcp_enabled = %t after the provider sent %t. Apply again, or check the setting in the ClickHouse Cloud console.", *reported, *sent)
+	default:
+		state.MCPEnabled = types.BoolValue(*sent)
 		return ""
 	}
 }

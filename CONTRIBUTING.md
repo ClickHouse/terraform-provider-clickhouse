@@ -35,7 +35,7 @@ All commands are exposed through the [`Makefile`](Makefile) so that local runs m
 | `make cover`            | Run tests and enforce coverage thresholds (`.testcoverage.yml`). |
 | `make docs`             | Regenerate registry documentation with `tfplugindocs`.         |
 | `make docs-check`       | Fail if generated docs are out of date.                        |
-| `make goreleaser-check` | Validate the release config and run a snapshot build.          |
+| `make goreleaser-check` | Validate the release config, snapshot build and its PQ TLS.    |
 | `make adr`              | Create a new ADR (`title="..." statement="..."`).              |
 | `make mock`             | Regenerate the Cloud API client mock.                          |
 

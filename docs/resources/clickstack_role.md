@@ -83,7 +83,7 @@ Optional:
 - `conditions` (String) Optional JSON-encoded conditions object constraining the permission.
 - `fields` (List of String) Optional list of fields the permission is restricted to.
 - `integration` (String) Integration the permission applies to: `mongodb` (API) or `clickhouse` (data RBAC). Defaults to `mongodb`.
-- `inverted` (Boolean) When true, the rule denies rather than allows the action. Defaults to false.
+- `inverted` (Boolean) When true, the rule denies rather than allows the action. Deny rules are sent after allow rules, so they win, except against the `read Connection` allow the API adds to roles that have none. Defaults to false.
 
 ## Import
 

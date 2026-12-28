@@ -101,7 +101,7 @@ func (p *clickhouseProvider) Schema(_ context.Context, _ provider.SchemaRequest,
 				Optional:    true,
 			},
 			"clickstack_default_tags": schema.ListAttribute{
-				Description: "Tags added to every clickhouse_clickstack_dashboard and clickhouse_clickstack_saved_search, " +
+				Description: "Tags added to every clickhouse_clickstack_app, clickhouse_clickstack_dashboard and clickhouse_clickstack_saved_search, " +
 					"and to every clickhouse_clickstack_alert that sets `tags`, e.g. `[\"terraform-managed\"]`. " +
 					"They appear in each resource's `tags_all`, not in its own tags, and changing them updates every " +
 					"affected resource. An alert without `tags` copies its parent's tags, so it picks up a change to " +

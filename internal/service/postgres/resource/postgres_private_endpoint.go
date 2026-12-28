@@ -54,18 +54,21 @@ type PostgresPrivateEndpointResource struct {
 	client api.Client
 }
 
+// computedStringAttribute is a server-set string that keeps its value across
+// plans.
+func computedStringAttribute(description string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Description:   description,
+		Computed:      true,
+		PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+	}
+}
+
 func (r *PostgresPrivateEndpointResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_postgres_private_endpoint"
 }
 
 func (r *PostgresPrivateEndpointResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	computed := func(description string) schema.StringAttribute {
-		return schema.StringAttribute{
-			Description:   description,
-			Computed:      true,
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		}
-	}
 	resp.Schema = schema.Schema{
 		MarkdownDescription: postgresPrivateEndpointResourceDescription,
 		Attributes: map[string]schema.Attribute{
@@ -75,9 +78,9 @@ func (r *PostgresPrivateEndpointResource) Schema(_ context.Context, _ resource.S
 				Validators:    postgresIDValidators,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
-			"state":                 computed("State of the private endpoint service, such as `available`."),
-			"endpoint_service_name": computed("AWS endpoint service name. Use it as the `service_name` of an `aws_vpc_endpoint`."),
-			"private_hostname":      computed("Hostname for connecting to the Postgres service through an allowed VPC endpoint."),
+			"state":                 computedStringAttribute("State of the private endpoint service, such as `available`."),
+			"endpoint_service_name": computedStringAttribute("AWS endpoint service name. Use it as the `service_name` of an `aws_vpc_endpoint`."),
+			"private_hostname":      computedStringAttribute("Hostname for connecting to the Postgres service through an allowed VPC endpoint."),
 		},
 	}
 }

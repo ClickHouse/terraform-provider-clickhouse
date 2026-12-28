@@ -115,7 +115,7 @@ func (r *ClickPipeSSHKeyResource) Schema(ctx context.Context, req resource.Schem
 			"key_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "Algorithm of the generated keypair: `ed25519` (the server default), `ecdsa` (ECDSA on NIST P-256) or `ecdsa-p384` (ECDSA on NIST P-384). Use `ecdsa` or `ecdsa-p384` for bastions running in FIPS mode, which reject Ed25519 keys. Read from `public_key`, so existing and imported keys report their type. Immutable; changing it forces resource replacement, which generates a new keypair.",
+				MarkdownDescription: "Algorithm of the generated keypair: `ed25519` (the server default), `ecdsa` (ECDSA on NIST P-256), `ecdsa-p384` (ECDSA on NIST P-384) or `mldsa44-ed25519` (post-quantum composite of ML-DSA-44 and Ed25519). Use `ecdsa` or `ecdsa-p384` for bastions running in FIPS mode, which reject Ed25519 keys; `mldsa44-ed25519` keys contain an Ed25519 key too, so don't use them there either. `mldsa44-ed25519` needs a bastion running OpenSSH 10.6 or later. Read from `public_key`, so existing and imported keys report their type. Immutable; changing it forces resource replacement, which generates a new keypair. Set it explicitly to keep a type other than `ed25519`: when it is omitted, a replacement forced by another attribute generates an Ed25519 key.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 					stringplanmodifier.UseStateForUnknown(),
@@ -185,6 +185,8 @@ func sshKeyTypeFromPublicKey(publicKey string) (string, bool) {
 		return api.SSHKeyTypeECDSA, true
 	case "ecdsa-sha2-nistp384":
 		return api.SSHKeyTypeECDSAP384, true
+	case "ssh-mldsa44-ed25519":
+		return api.SSHKeyTypeMLDSA44Ed25519, true
 	default:
 		return "", false
 	}

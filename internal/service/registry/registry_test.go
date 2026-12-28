@@ -43,7 +43,7 @@ func TestServicePackages(t *testing.T) {
 	// Bump these numbers deliberately when a group gains or loses a
 	// resource/data source.
 	const (
-		wantResources   = 40 // 27 clickhouse + 3 postgres + 10 clickstack
+		wantResources   = 42 // 28 clickhouse + 4 postgres + 10 clickstack
 		wantDataSources = 20 // 14 clickhouse + 3 postgres + 3 clickstack
 	)
 	if len(resTypes) != wantResources {

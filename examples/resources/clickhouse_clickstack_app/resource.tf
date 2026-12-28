@@ -7,6 +7,7 @@
 resource "clickhouse_clickstack_app" "checkout_errors" {
   name    = "Checkout errors"
   purpose = "Shows checkout errors by service for on-call engineers."
+  tags    = ["checkout", "on-call"]
   code = replace(file("${path.module}/App.tsx"), "'__CONFIG__'", jsonencode({
     sourceId = clickhouse_clickstack_source.logs.id
     heading  = "Bob's checkout errors"

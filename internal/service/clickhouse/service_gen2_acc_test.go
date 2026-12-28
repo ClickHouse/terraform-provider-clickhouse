@@ -15,7 +15,7 @@ import (
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/api"
 )
 
-// TestAccServiceGen2 needs a development organization enabled for Gen 2 hardware and scheduled scaling;
+// TestAccServiceGen2 needs a development organization enabled for Gen 2 hardware, Gen 1 / Gen 2 switches and scheduled scaling;
 // it runs only when CLICKHOUSE_TEST_GEN2_REGION names an AWS region where Gen 2 is available.
 func TestAccServiceGen2(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
@@ -45,8 +45,11 @@ func TestAccServiceGen2(t *testing.T) {
 	scheduledConfig := with(func(a *serviceGen2AccArgs) {
 		a.replicas, a.minMemory, a.maxMemory, a.withSchedule = 4, 32, 32, true
 	})
-	switchConfig := with(func(a *serviceGen2AccArgs) {
+	blockedSwitchConfig := with(func(a *serviceGen2AccArgs) {
 		a.profile, a.replicas, a.minMemory, a.maxMemory, a.withSchedule = "v1-default", 4, 32, 32, true
+	})
+	gen1Config := with(func(a *serviceGen2AccArgs) {
+		a.profile, a.replicas, a.minMemory, a.maxMemory, a.idleScaling = "v1-default", 4, 16, 32, true
 	})
 
 	resource.Test(t, resource.TestCase{
@@ -94,9 +97,40 @@ func TestAccServiceGen2(t *testing.T) {
 				PlanOnly: true,
 			},
 			{
-				Config:      switchConfig,
-				PlanOnly:    true,
-				ExpectError: regexp.MustCompile(`Gen 1 and Gen 2`),
+				Config:      blockedSwitchConfig,
+				ExpectError: regexp.MustCompile(`Delete this service's schedule entries`),
+			},
+			{
+				// The separate-applies flow: remove the schedule here; the next steps switch to Gen 1, back to Gen 2, then re-add the schedule.
+				Config: resizedConfig,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "profile", api.ProfileGen2),
+				),
+			},
+			{
+				Config: gen1Config,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "profile", "v1-default"),
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "min_replica_memory_gb", "16"),
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "max_replica_memory_gb", "32"),
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "idle_scaling", "true"),
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "idle_timeout_minutes", "5"),
+				),
+			},
+			{
+				Config: resizedConfig,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "profile", api.ProfileGen2),
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "min_replica_memory_gb", "32"),
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "max_replica_memory_gb", "32"),
+					resource.TestCheckResourceAttr("clickhouse_service.gen2", "idle_scaling", "false"),
+				),
+			},
+			{
+				Config: scheduledConfig,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("clickhouse_service_scheduled_scaling.gen2", "entries.#", "1"),
+				),
 			},
 		},
 	})
@@ -109,19 +143,25 @@ type serviceGen2AccArgs struct {
 	replicas     int
 	minMemory    int
 	maxMemory    int
+	idleScaling  bool
 	withSchedule bool
 	passwordHash string
 }
 
 func serviceGen2AccConfig(args serviceGen2AccArgs) string {
+	// The provider requires a timeout when idling is on and rejects one when it's off.
+	idleTimeout := ""
+	if args.idleScaling {
+		idleTimeout = "  idle_timeout_minutes = 5\n"
+	}
 	config := fmt.Sprintf(`
 resource "clickhouse_service" "gen2" {
   name           = %q
   cloud_provider = "aws"
   region         = %q
   profile        = %q
-  idle_scaling   = false
-
+  idle_scaling   = %t
+%s
   ip_access = [
     {
       source      = "192.0.2.1/32"
@@ -135,7 +175,7 @@ resource "clickhouse_service" "gen2" {
 
   password_hash = %q
 }
-`, args.name, args.region, args.profile, args.replicas, args.minMemory, args.maxMemory, args.passwordHash)
+`, args.name, args.region, args.profile, args.idleScaling, idleTimeout, args.replicas, args.minMemory, args.maxMemory, args.passwordHash)
 	if !args.withSchedule {
 		return config
 	}

@@ -25,6 +25,7 @@ Manages a ClickStack app: a single-file React (TSX) application that ClickStack 
 resource "clickhouse_clickstack_app" "checkout_errors" {
   name    = "Checkout errors"
   purpose = "Shows checkout errors by service for on-call engineers."
+  tags    = ["checkout", "on-call"]
   code = replace(file("${path.module}/App.tsx"), "'__CONFIG__'", jsonencode({
     sourceId = clickhouse_clickstack_source.logs.id
     heading  = "Bob's checkout errors"
@@ -47,11 +48,13 @@ resource "clickhouse_clickstack_app" "checkout_errors" {
 
 - `is_shared` (Boolean) Whether the whole team can see and edit the app. Defaults to `true`. When `false`, only the app's creator — the user the API key belongs to — can see it. Only the creator can change this, so a plan that flips it with a different API key fails. On ClickHouse Cloud an API key is not a user anyone signs in as, so a private app is visible to no one in the UI.
 - `purpose` (String) What the app is for, who it helps, and how to use it, up to 2000 characters. Shown on the app's About page and used as context when the app is edited in the app builder. Defaults to empty.
+- `tags` (List of String) The app's tags: up to 50, each at most 32 characters, without duplicates. When unset, the app keeps its current tags, including any added in the UI; set `[]` to clear them. Provider default tags appear in `tags_all`, not here. After upgrading from a provider version without app tags, run the first apply with a refresh, or tags added in the UI may be lost.
 - `team` (String) Team ID to manage this app under (`x-hdx-team`). Self-hosted only. Changing this forces the app to be replaced.
 
 ### Read-Only
 
 - `id` (String) Identifier of the app.
+- `tags_all` (Set of String) All tags on the resource: its own tags plus the provider's `clickstack_default_tags`.
 - `version_id` (String) ID of the app's current version. Changes whenever `code` or `purpose` changes, so it can be used to trigger dependent resources.
 
 ## Import

@@ -7,7 +7,9 @@ resource "clickhouse_clickpipes_ssh_key" "bastion" {
   username    = "clickpipes"
 
   # Optional. Defaults to ed25519; use ecdsa (P-256) or ecdsa-p384 (P-384)
-  # for bastions running in FIPS mode.
+  # for bastions running in FIPS mode, or mldsa44-ed25519 (post-quantum) for
+  # bastions running OpenSSH 10.6 or later. Set it explicitly: when omitted, a
+  # replacement generates an ed25519 key.
   key_type = "ecdsa-p384"
 }
 

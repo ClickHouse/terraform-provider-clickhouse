@@ -14,6 +14,17 @@ A Gen 2 service (`profile = "v2-default"` on `clickhouse_service`) uses a fixed 
 
 This resource can't see the service's profile, so these rules are checked by the API when the schedule is applied, and a rejected entry fails the apply with the API's error message.
 
+## Switching a service between Gen 1 and Gen 2
+
+A service with a schedule can't switch between Gen 1 and Gen 2 hardware (changing `profile` on `clickhouse_service` to or from `v2-default`): the apply fails with the API's error asking you to delete the schedule first. To switch a service that has a schedule:
+
+1. Remove the `clickhouse_service_scheduled_scaling` resource and change `profile` on `clickhouse_service` in the same apply. When the schedule's `service_id` references the service resource (`service_id = clickhouse_service.<name>.id`), Terraform deletes the schedule before it updates the service.
+2. In a later apply, add a `clickhouse_service_scheduled_scaling` resource with entries for the new hardware.
+
+When the schedule doesn't depend on the service resource (for example, `service_id` is a fixed ID or a variable that isn't set from `clickhouse_service.<name>.id`), Terraform has no order to follow and may update the service first. In that case, remove the schedule in one apply and change `profile` in the next.
+
+If the API refuses the switch for another reason (for example, the organization isn't enabled for Gen 2), the schedule has already been deleted in that apply. Add it back, or fix the cause and apply the profile change again.
+
 ## Hour ranges
 
 Hour ranges are asymmetric:

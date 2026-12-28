@@ -82,6 +82,13 @@ type ClientMock struct {
 	beforeCreatePostgresCounter uint64
 	CreatePostgresMock          mClientMockCreatePostgres
 
+	funcCreatePostgresJWTProvider          func(ctx context.Context, postgresID string, body PostgresJWTProviderCreate) (pp1 *PostgresJWTProvider, err error)
+	funcCreatePostgresJWTProviderOrigin    string
+	inspectFuncCreatePostgresJWTProvider   func(ctx context.Context, postgresID string, body PostgresJWTProviderCreate)
+	afterCreatePostgresJWTProviderCounter  uint64
+	beforeCreatePostgresJWTProviderCounter uint64
+	CreatePostgresJWTProviderMock          mClientMockCreatePostgresJWTProvider
+
 	funcCreatePostgresPrivateEndpoint          func(ctx context.Context, postgresId string) (pp1 *PostgresPrivateEndpoint, err error)
 	funcCreatePostgresPrivateEndpointOrigin    string
 	inspectFuncCreatePostgresPrivateEndpoint   func(ctx context.Context, postgresId string)
@@ -207,6 +214,13 @@ type ClientMock struct {
 	afterDeletePostgresCounter  uint64
 	beforeDeletePostgresCounter uint64
 	DeletePostgresMock          mClientMockDeletePostgres
+
+	funcDeletePostgresJWTProvider          func(ctx context.Context, postgresID string, providerID string) (err error)
+	funcDeletePostgresJWTProviderOrigin    string
+	inspectFuncDeletePostgresJWTProvider   func(ctx context.Context, postgresID string, providerID string)
+	afterDeletePostgresJWTProviderCounter  uint64
+	beforeDeletePostgresJWTProviderCounter uint64
+	DeletePostgresJWTProviderMock          mClientMockDeletePostgresJWTProvider
 
 	funcDeletePostgresPrivateEndpoint          func(ctx context.Context, postgresId string) (err error)
 	funcDeletePostgresPrivateEndpointOrigin    string
@@ -432,6 +446,13 @@ type ClientMock struct {
 	beforeGetPostgresConfigCounter uint64
 	GetPostgresConfigMock          mClientMockGetPostgresConfig
 
+	funcGetPostgresJWTProvider          func(ctx context.Context, postgresID string, providerID string) (pp1 *PostgresJWTProvider, err error)
+	funcGetPostgresJWTProviderOrigin    string
+	inspectFuncGetPostgresJWTProvider   func(ctx context.Context, postgresID string, providerID string)
+	afterGetPostgresJWTProviderCounter  uint64
+	beforeGetPostgresJWTProviderCounter uint64
+	GetPostgresJWTProviderMock          mClientMockGetPostgresJWTProvider
+
 	funcGetPostgresPrivateEndpoint          func(ctx context.Context, postgresId string) (pp1 *PostgresPrivateEndpoint, err error)
 	funcGetPostgresPrivateEndpointOrigin    string
 	inspectFuncGetPostgresPrivateEndpoint   func(ctx context.Context, postgresId string)
@@ -558,6 +579,13 @@ type ClientMock struct {
 	beforeGetUpgradeWindowCounter uint64
 	GetUpgradeWindowMock          mClientMockGetUpgradeWindow
 
+	funcGetWarehouse          func(ctx context.Context, warehouseID string) (wp1 *Warehouse, err error)
+	funcGetWarehouseOrigin    string
+	inspectFuncGetWarehouse   func(ctx context.Context, warehouseID string)
+	afterGetWarehouseCounter  uint64
+	beforeGetWarehouseCounter uint64
+	GetWarehouseMock          mClientMockGetWarehouse
+
 	funcListMemberNotificationSettings          func(ctx context.Context, userID string) (na1 []NotificationSetting, err error)
 	funcListMemberNotificationSettingsOrigin    string
 	inspectFuncListMemberNotificationSettings   func(ctx context.Context, userID string)
@@ -599,6 +627,13 @@ type ClientMock struct {
 	afterListPostgresCounter  uint64
 	beforeListPostgresCounter uint64
 	ListPostgresMock          mClientMockListPostgres
+
+	funcListPostgresJWTProviders          func(ctx context.Context, postgresID string) (pa1 []PostgresJWTProvider, err error)
+	funcListPostgresJWTProvidersOrigin    string
+	inspectFuncListPostgresJWTProviders   func(ctx context.Context, postgresID string)
+	afterListPostgresJWTProvidersCounter  uint64
+	beforeListPostgresJWTProvidersCounter uint64
+	ListPostgresJWTProvidersMock          mClientMockListPostgresJWTProviders
 
 	funcListReversePrivateEndpoints          func(ctx context.Context, serviceId string) (rpa1 []*ReversePrivateEndpoint, err error)
 	funcListReversePrivateEndpointsOrigin    string
@@ -768,6 +803,13 @@ type ClientMock struct {
 	beforeUpdatePostgresCounter uint64
 	UpdatePostgresMock          mClientMockUpdatePostgres
 
+	funcUpdatePostgresJWTProvider          func(ctx context.Context, postgresID string, providerID string, body PostgresJWTProviderUpdate) (pp1 *PostgresJWTProvider, err error)
+	funcUpdatePostgresJWTProviderOrigin    string
+	inspectFuncUpdatePostgresJWTProvider   func(ctx context.Context, postgresID string, providerID string, body PostgresJWTProviderUpdate)
+	afterUpdatePostgresJWTProviderCounter  uint64
+	beforeUpdatePostgresJWTProviderCounter uint64
+	UpdatePostgresJWTProviderMock          mClientMockUpdatePostgresJWTProvider
+
 	funcUpdatePostgresPrivateEndpoint          func(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate) (pp1 *PostgresPrivateEndpoint, err error)
 	funcUpdatePostgresPrivateEndpointOrigin    string
 	inspectFuncUpdatePostgresPrivateEndpoint   func(ctx context.Context, postgresId string, body PostgresPrivateEndpointUpdate)
@@ -851,6 +893,13 @@ type ClientMock struct {
 	afterUpdateUpgradeWindowCounter  uint64
 	beforeUpdateUpgradeWindowCounter uint64
 	UpdateUpgradeWindowMock          mClientMockUpdateUpgradeWindow
+
+	funcUpdateWarehouse          func(ctx context.Context, warehouseID string, u WarehouseUpdate) (wp1 *Warehouse, err error)
+	funcUpdateWarehouseOrigin    string
+	inspectFuncUpdateWarehouse   func(ctx context.Context, warehouseID string, u WarehouseUpdate)
+	afterUpdateWarehouseCounter  uint64
+	beforeUpdateWarehouseCounter uint64
+	UpdateWarehouseMock          mClientMockUpdateWarehouse
 
 	funcUploadUDFArchive          func(ctx context.Context, uploadURL string, archive []byte) (err error)
 	funcUploadUDFArchiveOrigin    string
@@ -979,6 +1028,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.CreatePostgresMock = mClientMockCreatePostgres{mock: m}
 	m.CreatePostgresMock.callArgs = []*ClientMockCreatePostgresParams{}
 
+	m.CreatePostgresJWTProviderMock = mClientMockCreatePostgresJWTProvider{mock: m}
+	m.CreatePostgresJWTProviderMock.callArgs = []*ClientMockCreatePostgresJWTProviderParams{}
+
 	m.CreatePostgresPrivateEndpointMock = mClientMockCreatePostgresPrivateEndpoint{mock: m}
 	m.CreatePostgresPrivateEndpointMock.callArgs = []*ClientMockCreatePostgresPrivateEndpointParams{}
 
@@ -1032,6 +1084,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.DeletePostgresMock = mClientMockDeletePostgres{mock: m}
 	m.DeletePostgresMock.callArgs = []*ClientMockDeletePostgresParams{}
+
+	m.DeletePostgresJWTProviderMock = mClientMockDeletePostgresJWTProvider{mock: m}
+	m.DeletePostgresJWTProviderMock.callArgs = []*ClientMockDeletePostgresJWTProviderParams{}
 
 	m.DeletePostgresPrivateEndpointMock = mClientMockDeletePostgresPrivateEndpoint{mock: m}
 	m.DeletePostgresPrivateEndpointMock.callArgs = []*ClientMockDeletePostgresPrivateEndpointParams{}
@@ -1129,6 +1184,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.GetPostgresConfigMock = mClientMockGetPostgresConfig{mock: m}
 	m.GetPostgresConfigMock.callArgs = []*ClientMockGetPostgresConfigParams{}
 
+	m.GetPostgresJWTProviderMock = mClientMockGetPostgresJWTProvider{mock: m}
+	m.GetPostgresJWTProviderMock.callArgs = []*ClientMockGetPostgresJWTProviderParams{}
+
 	m.GetPostgresPrivateEndpointMock = mClientMockGetPostgresPrivateEndpoint{mock: m}
 	m.GetPostgresPrivateEndpointMock.callArgs = []*ClientMockGetPostgresPrivateEndpointParams{}
 
@@ -1183,6 +1241,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.GetUpgradeWindowMock = mClientMockGetUpgradeWindow{mock: m}
 	m.GetUpgradeWindowMock.callArgs = []*ClientMockGetUpgradeWindowParams{}
 
+	m.GetWarehouseMock = mClientMockGetWarehouse{mock: m}
+	m.GetWarehouseMock.callArgs = []*ClientMockGetWarehouseParams{}
+
 	m.ListMemberNotificationSettingsMock = mClientMockListMemberNotificationSettings{mock: m}
 	m.ListMemberNotificationSettingsMock.callArgs = []*ClientMockListMemberNotificationSettingsParams{}
 
@@ -1200,6 +1261,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.ListPostgresMock = mClientMockListPostgres{mock: m}
 	m.ListPostgresMock.callArgs = []*ClientMockListPostgresParams{}
+
+	m.ListPostgresJWTProvidersMock = mClientMockListPostgresJWTProviders{mock: m}
+	m.ListPostgresJWTProvidersMock.callArgs = []*ClientMockListPostgresJWTProvidersParams{}
 
 	m.ListReversePrivateEndpointsMock = mClientMockListReversePrivateEndpoints{mock: m}
 	m.ListReversePrivateEndpointsMock.callArgs = []*ClientMockListReversePrivateEndpointsParams{}
@@ -1273,6 +1337,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.UpdatePostgresMock = mClientMockUpdatePostgres{mock: m}
 	m.UpdatePostgresMock.callArgs = []*ClientMockUpdatePostgresParams{}
 
+	m.UpdatePostgresJWTProviderMock = mClientMockUpdatePostgresJWTProvider{mock: m}
+	m.UpdatePostgresJWTProviderMock.callArgs = []*ClientMockUpdatePostgresJWTProviderParams{}
+
 	m.UpdatePostgresPrivateEndpointMock = mClientMockUpdatePostgresPrivateEndpoint{mock: m}
 	m.UpdatePostgresPrivateEndpointMock.callArgs = []*ClientMockUpdatePostgresPrivateEndpointParams{}
 
@@ -1308,6 +1375,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.UpdateUpgradeWindowMock = mClientMockUpdateUpgradeWindow{mock: m}
 	m.UpdateUpgradeWindowMock.callArgs = []*ClientMockUpdateUpgradeWindowParams{}
+
+	m.UpdateWarehouseMock = mClientMockUpdateWarehouse{mock: m}
+	m.UpdateWarehouseMock.callArgs = []*ClientMockUpdateWarehouseParams{}
 
 	m.UploadUDFArchiveMock = mClientMockUploadUDFArchive{mock: m}
 	m.UploadUDFArchiveMock.callArgs = []*ClientMockUploadUDFArchiveParams{}
@@ -4655,6 +4725,380 @@ func (m *ClientMock) MinimockCreatePostgresInspect() {
 	if !m.CreatePostgresMock.invocationsDone() && afterCreatePostgresCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.CreatePostgres at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.CreatePostgresMock.expectedInvocations), m.CreatePostgresMock.expectedInvocationsOrigin, afterCreatePostgresCounter)
+	}
+}
+
+type mClientMockCreatePostgresJWTProvider struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockCreatePostgresJWTProviderExpectation
+	expectations       []*ClientMockCreatePostgresJWTProviderExpectation
+
+	callArgs []*ClientMockCreatePostgresJWTProviderParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockCreatePostgresJWTProviderExpectation specifies expectation struct of the Client.CreatePostgresJWTProvider
+type ClientMockCreatePostgresJWTProviderExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockCreatePostgresJWTProviderParams
+	paramPtrs          *ClientMockCreatePostgresJWTProviderParamPtrs
+	expectationOrigins ClientMockCreatePostgresJWTProviderExpectationOrigins
+	results            *ClientMockCreatePostgresJWTProviderResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockCreatePostgresJWTProviderParams contains parameters of the Client.CreatePostgresJWTProvider
+type ClientMockCreatePostgresJWTProviderParams struct {
+	ctx        context.Context
+	postgresID string
+	body       PostgresJWTProviderCreate
+}
+
+// ClientMockCreatePostgresJWTProviderParamPtrs contains pointers to parameters of the Client.CreatePostgresJWTProvider
+type ClientMockCreatePostgresJWTProviderParamPtrs struct {
+	ctx        *context.Context
+	postgresID *string
+	body       *PostgresJWTProviderCreate
+}
+
+// ClientMockCreatePostgresJWTProviderResults contains results of the Client.CreatePostgresJWTProvider
+type ClientMockCreatePostgresJWTProviderResults struct {
+	pp1 *PostgresJWTProvider
+	err error
+}
+
+// ClientMockCreatePostgresJWTProviderOrigins contains origins of expectations of the Client.CreatePostgresJWTProvider
+type ClientMockCreatePostgresJWTProviderExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresID string
+	originBody       string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) Optional() *mClientMockCreatePostgresJWTProvider {
+	mmCreatePostgresJWTProvider.optional = true
+	return mmCreatePostgresJWTProvider
+}
+
+// Expect sets up expected params for Client.CreatePostgresJWTProvider
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) Expect(ctx context.Context, postgresID string, body PostgresJWTProviderCreate) *mClientMockCreatePostgresJWTProvider {
+	if mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProvider != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation == nil {
+		mmCreatePostgresJWTProvider.defaultExpectation = &ClientMockCreatePostgresJWTProviderExpectation{}
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by ExpectParams functions")
+	}
+
+	mmCreatePostgresJWTProvider.defaultExpectation.params = &ClientMockCreatePostgresJWTProviderParams{ctx, postgresID, body}
+	mmCreatePostgresJWTProvider.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmCreatePostgresJWTProvider.expectations {
+		if minimock.Equal(e.params, mmCreatePostgresJWTProvider.defaultExpectation.params) {
+			mmCreatePostgresJWTProvider.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmCreatePostgresJWTProvider.defaultExpectation.params)
+		}
+	}
+
+	return mmCreatePostgresJWTProvider
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.CreatePostgresJWTProvider
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) ExpectCtxParam1(ctx context.Context) *mClientMockCreatePostgresJWTProvider {
+	if mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProvider != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation == nil {
+		mmCreatePostgresJWTProvider.defaultExpectation = &ClientMockCreatePostgresJWTProviderExpectation{}
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation.params != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockCreatePostgresJWTProviderParamPtrs{}
+	}
+	mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs.ctx = &ctx
+	mmCreatePostgresJWTProvider.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmCreatePostgresJWTProvider
+}
+
+// ExpectPostgresIDParam2 sets up expected param postgresID for Client.CreatePostgresJWTProvider
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) ExpectPostgresIDParam2(postgresID string) *mClientMockCreatePostgresJWTProvider {
+	if mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProvider != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation == nil {
+		mmCreatePostgresJWTProvider.defaultExpectation = &ClientMockCreatePostgresJWTProviderExpectation{}
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation.params != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockCreatePostgresJWTProviderParamPtrs{}
+	}
+	mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs.postgresID = &postgresID
+	mmCreatePostgresJWTProvider.defaultExpectation.expectationOrigins.originPostgresID = minimock.CallerInfo(1)
+
+	return mmCreatePostgresJWTProvider
+}
+
+// ExpectBodyParam3 sets up expected param body for Client.CreatePostgresJWTProvider
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) ExpectBodyParam3(body PostgresJWTProviderCreate) *mClientMockCreatePostgresJWTProvider {
+	if mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProvider != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation == nil {
+		mmCreatePostgresJWTProvider.defaultExpectation = &ClientMockCreatePostgresJWTProviderExpectation{}
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation.params != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockCreatePostgresJWTProviderParamPtrs{}
+	}
+	mmCreatePostgresJWTProvider.defaultExpectation.paramPtrs.body = &body
+	mmCreatePostgresJWTProvider.defaultExpectation.expectationOrigins.originBody = minimock.CallerInfo(1)
+
+	return mmCreatePostgresJWTProvider
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.CreatePostgresJWTProvider
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) Inspect(f func(ctx context.Context, postgresID string, body PostgresJWTProviderCreate)) *mClientMockCreatePostgresJWTProvider {
+	if mmCreatePostgresJWTProvider.mock.inspectFuncCreatePostgresJWTProvider != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("Inspect function is already set for ClientMock.CreatePostgresJWTProvider")
+	}
+
+	mmCreatePostgresJWTProvider.mock.inspectFuncCreatePostgresJWTProvider = f
+
+	return mmCreatePostgresJWTProvider
+}
+
+// Return sets up results that will be returned by Client.CreatePostgresJWTProvider
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) Return(pp1 *PostgresJWTProvider, err error) *ClientMock {
+	if mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProvider != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmCreatePostgresJWTProvider.defaultExpectation == nil {
+		mmCreatePostgresJWTProvider.defaultExpectation = &ClientMockCreatePostgresJWTProviderExpectation{mock: mmCreatePostgresJWTProvider.mock}
+	}
+	mmCreatePostgresJWTProvider.defaultExpectation.results = &ClientMockCreatePostgresJWTProviderResults{pp1, err}
+	mmCreatePostgresJWTProvider.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmCreatePostgresJWTProvider.mock
+}
+
+// Set uses given function f to mock the Client.CreatePostgresJWTProvider method
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) Set(f func(ctx context.Context, postgresID string, body PostgresJWTProviderCreate) (pp1 *PostgresJWTProvider, err error)) *ClientMock {
+	if mmCreatePostgresJWTProvider.defaultExpectation != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("Default expectation is already set for the Client.CreatePostgresJWTProvider method")
+	}
+
+	if len(mmCreatePostgresJWTProvider.expectations) > 0 {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("Some expectations are already set for the Client.CreatePostgresJWTProvider method")
+	}
+
+	mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProvider = f
+	mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProviderOrigin = minimock.CallerInfo(1)
+	return mmCreatePostgresJWTProvider.mock
+}
+
+// When sets expectation for the Client.CreatePostgresJWTProvider which will trigger the result defined by the following
+// Then helper
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) When(ctx context.Context, postgresID string, body PostgresJWTProviderCreate) *ClientMockCreatePostgresJWTProviderExpectation {
+	if mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProvider != nil {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("ClientMock.CreatePostgresJWTProvider mock is already set by Set")
+	}
+
+	expectation := &ClientMockCreatePostgresJWTProviderExpectation{
+		mock:               mmCreatePostgresJWTProvider.mock,
+		params:             &ClientMockCreatePostgresJWTProviderParams{ctx, postgresID, body},
+		expectationOrigins: ClientMockCreatePostgresJWTProviderExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmCreatePostgresJWTProvider.expectations = append(mmCreatePostgresJWTProvider.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.CreatePostgresJWTProvider return parameters for the expectation previously defined by the When method
+func (e *ClientMockCreatePostgresJWTProviderExpectation) Then(pp1 *PostgresJWTProvider, err error) *ClientMock {
+	e.results = &ClientMockCreatePostgresJWTProviderResults{pp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.CreatePostgresJWTProvider should be invoked
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) Times(n uint64) *mClientMockCreatePostgresJWTProvider {
+	if n == 0 {
+		mmCreatePostgresJWTProvider.mock.t.Fatalf("Times of ClientMock.CreatePostgresJWTProvider mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmCreatePostgresJWTProvider.expectedInvocations, n)
+	mmCreatePostgresJWTProvider.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmCreatePostgresJWTProvider
+}
+
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) invocationsDone() bool {
+	if len(mmCreatePostgresJWTProvider.expectations) == 0 && mmCreatePostgresJWTProvider.defaultExpectation == nil && mmCreatePostgresJWTProvider.mock.funcCreatePostgresJWTProvider == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmCreatePostgresJWTProvider.mock.afterCreatePostgresJWTProviderCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmCreatePostgresJWTProvider.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// CreatePostgresJWTProvider implements Client
+func (mmCreatePostgresJWTProvider *ClientMock) CreatePostgresJWTProvider(ctx context.Context, postgresID string, body PostgresJWTProviderCreate) (pp1 *PostgresJWTProvider, err error) {
+	mm_atomic.AddUint64(&mmCreatePostgresJWTProvider.beforeCreatePostgresJWTProviderCounter, 1)
+	defer mm_atomic.AddUint64(&mmCreatePostgresJWTProvider.afterCreatePostgresJWTProviderCounter, 1)
+
+	mmCreatePostgresJWTProvider.t.Helper()
+
+	if mmCreatePostgresJWTProvider.inspectFuncCreatePostgresJWTProvider != nil {
+		mmCreatePostgresJWTProvider.inspectFuncCreatePostgresJWTProvider(ctx, postgresID, body)
+	}
+
+	mm_params := ClientMockCreatePostgresJWTProviderParams{ctx, postgresID, body}
+
+	// Record call args
+	mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.mutex.Lock()
+	mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.callArgs = append(mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.callArgs, &mm_params)
+	mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.mutex.Unlock()
+
+	for _, e := range mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.pp1, e.results.err
+		}
+	}
+
+	if mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation.Counter, 1)
+		mm_want := mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation.params
+		mm_want_ptrs := mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockCreatePostgresJWTProviderParams{ctx, postgresID, body}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmCreatePostgresJWTProvider.t.Errorf("ClientMock.CreatePostgresJWTProvider got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresID != nil && !minimock.Equal(*mm_want_ptrs.postgresID, mm_got.postgresID) {
+				mmCreatePostgresJWTProvider.t.Errorf("ClientMock.CreatePostgresJWTProvider got unexpected parameter postgresID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originPostgresID, *mm_want_ptrs.postgresID, mm_got.postgresID, minimock.Diff(*mm_want_ptrs.postgresID, mm_got.postgresID))
+			}
+
+			if mm_want_ptrs.body != nil && !minimock.Equal(*mm_want_ptrs.body, mm_got.body) {
+				mmCreatePostgresJWTProvider.t.Errorf("ClientMock.CreatePostgresJWTProvider got unexpected parameter body, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originBody, *mm_want_ptrs.body, mm_got.body, minimock.Diff(*mm_want_ptrs.body, mm_got.body))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmCreatePostgresJWTProvider.t.Errorf("ClientMock.CreatePostgresJWTProvider got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmCreatePostgresJWTProvider.CreatePostgresJWTProviderMock.defaultExpectation.results
+		if mm_results == nil {
+			mmCreatePostgresJWTProvider.t.Fatal("No results are set for the ClientMock.CreatePostgresJWTProvider")
+		}
+		return (*mm_results).pp1, (*mm_results).err
+	}
+	if mmCreatePostgresJWTProvider.funcCreatePostgresJWTProvider != nil {
+		return mmCreatePostgresJWTProvider.funcCreatePostgresJWTProvider(ctx, postgresID, body)
+	}
+	mmCreatePostgresJWTProvider.t.Fatalf("Unexpected call to ClientMock.CreatePostgresJWTProvider. %v %v %v", ctx, postgresID, body)
+	return
+}
+
+// CreatePostgresJWTProviderAfterCounter returns a count of finished ClientMock.CreatePostgresJWTProvider invocations
+func (mmCreatePostgresJWTProvider *ClientMock) CreatePostgresJWTProviderAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreatePostgresJWTProvider.afterCreatePostgresJWTProviderCounter)
+}
+
+// CreatePostgresJWTProviderBeforeCounter returns a count of ClientMock.CreatePostgresJWTProvider invocations
+func (mmCreatePostgresJWTProvider *ClientMock) CreatePostgresJWTProviderBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreatePostgresJWTProvider.beforeCreatePostgresJWTProviderCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.CreatePostgresJWTProvider.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmCreatePostgresJWTProvider *mClientMockCreatePostgresJWTProvider) Calls() []*ClientMockCreatePostgresJWTProviderParams {
+	mmCreatePostgresJWTProvider.mutex.RLock()
+
+	argCopy := make([]*ClientMockCreatePostgresJWTProviderParams, len(mmCreatePostgresJWTProvider.callArgs))
+	copy(argCopy, mmCreatePostgresJWTProvider.callArgs)
+
+	mmCreatePostgresJWTProvider.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockCreatePostgresJWTProviderDone returns true if the count of the CreatePostgresJWTProvider invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockCreatePostgresJWTProviderDone() bool {
+	if m.CreatePostgresJWTProviderMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.CreatePostgresJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.CreatePostgresJWTProviderMock.invocationsDone()
+}
+
+// MinimockCreatePostgresJWTProviderInspect logs each unmet expectation
+func (m *ClientMock) MinimockCreatePostgresJWTProviderInspect() {
+	for _, e := range m.CreatePostgresJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.CreatePostgresJWTProvider at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterCreatePostgresJWTProviderCounter := mm_atomic.LoadUint64(&m.afterCreatePostgresJWTProviderCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.CreatePostgresJWTProviderMock.defaultExpectation != nil && afterCreatePostgresJWTProviderCounter < 1 {
+		if m.CreatePostgresJWTProviderMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.CreatePostgresJWTProvider at\n%s", m.CreatePostgresJWTProviderMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.CreatePostgresJWTProvider at\n%s with params: %#v", m.CreatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.origin, *m.CreatePostgresJWTProviderMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcCreatePostgresJWTProvider != nil && afterCreatePostgresJWTProviderCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.CreatePostgresJWTProvider at\n%s", m.funcCreatePostgresJWTProviderOrigin)
+	}
+
+	if !m.CreatePostgresJWTProviderMock.invocationsDone() && afterCreatePostgresJWTProviderCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.CreatePostgresJWTProvider at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.CreatePostgresJWTProviderMock.expectedInvocations), m.CreatePostgresJWTProviderMock.expectedInvocationsOrigin, afterCreatePostgresJWTProviderCounter)
 	}
 }
 
@@ -11072,6 +11516,379 @@ func (m *ClientMock) MinimockDeletePostgresInspect() {
 	if !m.DeletePostgresMock.invocationsDone() && afterDeletePostgresCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.DeletePostgres at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.DeletePostgresMock.expectedInvocations), m.DeletePostgresMock.expectedInvocationsOrigin, afterDeletePostgresCounter)
+	}
+}
+
+type mClientMockDeletePostgresJWTProvider struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockDeletePostgresJWTProviderExpectation
+	expectations       []*ClientMockDeletePostgresJWTProviderExpectation
+
+	callArgs []*ClientMockDeletePostgresJWTProviderParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockDeletePostgresJWTProviderExpectation specifies expectation struct of the Client.DeletePostgresJWTProvider
+type ClientMockDeletePostgresJWTProviderExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockDeletePostgresJWTProviderParams
+	paramPtrs          *ClientMockDeletePostgresJWTProviderParamPtrs
+	expectationOrigins ClientMockDeletePostgresJWTProviderExpectationOrigins
+	results            *ClientMockDeletePostgresJWTProviderResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockDeletePostgresJWTProviderParams contains parameters of the Client.DeletePostgresJWTProvider
+type ClientMockDeletePostgresJWTProviderParams struct {
+	ctx        context.Context
+	postgresID string
+	providerID string
+}
+
+// ClientMockDeletePostgresJWTProviderParamPtrs contains pointers to parameters of the Client.DeletePostgresJWTProvider
+type ClientMockDeletePostgresJWTProviderParamPtrs struct {
+	ctx        *context.Context
+	postgresID *string
+	providerID *string
+}
+
+// ClientMockDeletePostgresJWTProviderResults contains results of the Client.DeletePostgresJWTProvider
+type ClientMockDeletePostgresJWTProviderResults struct {
+	err error
+}
+
+// ClientMockDeletePostgresJWTProviderOrigins contains origins of expectations of the Client.DeletePostgresJWTProvider
+type ClientMockDeletePostgresJWTProviderExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresID string
+	originProviderID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) Optional() *mClientMockDeletePostgresJWTProvider {
+	mmDeletePostgresJWTProvider.optional = true
+	return mmDeletePostgresJWTProvider
+}
+
+// Expect sets up expected params for Client.DeletePostgresJWTProvider
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) Expect(ctx context.Context, postgresID string, providerID string) *mClientMockDeletePostgresJWTProvider {
+	if mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProvider != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation == nil {
+		mmDeletePostgresJWTProvider.defaultExpectation = &ClientMockDeletePostgresJWTProviderExpectation{}
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by ExpectParams functions")
+	}
+
+	mmDeletePostgresJWTProvider.defaultExpectation.params = &ClientMockDeletePostgresJWTProviderParams{ctx, postgresID, providerID}
+	mmDeletePostgresJWTProvider.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeletePostgresJWTProvider.expectations {
+		if minimock.Equal(e.params, mmDeletePostgresJWTProvider.defaultExpectation.params) {
+			mmDeletePostgresJWTProvider.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeletePostgresJWTProvider.defaultExpectation.params)
+		}
+	}
+
+	return mmDeletePostgresJWTProvider
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.DeletePostgresJWTProvider
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) ExpectCtxParam1(ctx context.Context) *mClientMockDeletePostgresJWTProvider {
+	if mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProvider != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation == nil {
+		mmDeletePostgresJWTProvider.defaultExpectation = &ClientMockDeletePostgresJWTProviderExpectation{}
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation.params != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockDeletePostgresJWTProviderParamPtrs{}
+	}
+	mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeletePostgresJWTProvider.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeletePostgresJWTProvider
+}
+
+// ExpectPostgresIDParam2 sets up expected param postgresID for Client.DeletePostgresJWTProvider
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) ExpectPostgresIDParam2(postgresID string) *mClientMockDeletePostgresJWTProvider {
+	if mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProvider != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation == nil {
+		mmDeletePostgresJWTProvider.defaultExpectation = &ClientMockDeletePostgresJWTProviderExpectation{}
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation.params != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockDeletePostgresJWTProviderParamPtrs{}
+	}
+	mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs.postgresID = &postgresID
+	mmDeletePostgresJWTProvider.defaultExpectation.expectationOrigins.originPostgresID = minimock.CallerInfo(1)
+
+	return mmDeletePostgresJWTProvider
+}
+
+// ExpectProviderIDParam3 sets up expected param providerID for Client.DeletePostgresJWTProvider
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) ExpectProviderIDParam3(providerID string) *mClientMockDeletePostgresJWTProvider {
+	if mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProvider != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation == nil {
+		mmDeletePostgresJWTProvider.defaultExpectation = &ClientMockDeletePostgresJWTProviderExpectation{}
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation.params != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockDeletePostgresJWTProviderParamPtrs{}
+	}
+	mmDeletePostgresJWTProvider.defaultExpectation.paramPtrs.providerID = &providerID
+	mmDeletePostgresJWTProvider.defaultExpectation.expectationOrigins.originProviderID = minimock.CallerInfo(1)
+
+	return mmDeletePostgresJWTProvider
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.DeletePostgresJWTProvider
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) Inspect(f func(ctx context.Context, postgresID string, providerID string)) *mClientMockDeletePostgresJWTProvider {
+	if mmDeletePostgresJWTProvider.mock.inspectFuncDeletePostgresJWTProvider != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("Inspect function is already set for ClientMock.DeletePostgresJWTProvider")
+	}
+
+	mmDeletePostgresJWTProvider.mock.inspectFuncDeletePostgresJWTProvider = f
+
+	return mmDeletePostgresJWTProvider
+}
+
+// Return sets up results that will be returned by Client.DeletePostgresJWTProvider
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) Return(err error) *ClientMock {
+	if mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProvider != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmDeletePostgresJWTProvider.defaultExpectation == nil {
+		mmDeletePostgresJWTProvider.defaultExpectation = &ClientMockDeletePostgresJWTProviderExpectation{mock: mmDeletePostgresJWTProvider.mock}
+	}
+	mmDeletePostgresJWTProvider.defaultExpectation.results = &ClientMockDeletePostgresJWTProviderResults{err}
+	mmDeletePostgresJWTProvider.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeletePostgresJWTProvider.mock
+}
+
+// Set uses given function f to mock the Client.DeletePostgresJWTProvider method
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) Set(f func(ctx context.Context, postgresID string, providerID string) (err error)) *ClientMock {
+	if mmDeletePostgresJWTProvider.defaultExpectation != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("Default expectation is already set for the Client.DeletePostgresJWTProvider method")
+	}
+
+	if len(mmDeletePostgresJWTProvider.expectations) > 0 {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("Some expectations are already set for the Client.DeletePostgresJWTProvider method")
+	}
+
+	mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProvider = f
+	mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProviderOrigin = minimock.CallerInfo(1)
+	return mmDeletePostgresJWTProvider.mock
+}
+
+// When sets expectation for the Client.DeletePostgresJWTProvider which will trigger the result defined by the following
+// Then helper
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) When(ctx context.Context, postgresID string, providerID string) *ClientMockDeletePostgresJWTProviderExpectation {
+	if mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProvider != nil {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("ClientMock.DeletePostgresJWTProvider mock is already set by Set")
+	}
+
+	expectation := &ClientMockDeletePostgresJWTProviderExpectation{
+		mock:               mmDeletePostgresJWTProvider.mock,
+		params:             &ClientMockDeletePostgresJWTProviderParams{ctx, postgresID, providerID},
+		expectationOrigins: ClientMockDeletePostgresJWTProviderExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeletePostgresJWTProvider.expectations = append(mmDeletePostgresJWTProvider.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.DeletePostgresJWTProvider return parameters for the expectation previously defined by the When method
+func (e *ClientMockDeletePostgresJWTProviderExpectation) Then(err error) *ClientMock {
+	e.results = &ClientMockDeletePostgresJWTProviderResults{err}
+	return e.mock
+}
+
+// Times sets number of times Client.DeletePostgresJWTProvider should be invoked
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) Times(n uint64) *mClientMockDeletePostgresJWTProvider {
+	if n == 0 {
+		mmDeletePostgresJWTProvider.mock.t.Fatalf("Times of ClientMock.DeletePostgresJWTProvider mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeletePostgresJWTProvider.expectedInvocations, n)
+	mmDeletePostgresJWTProvider.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeletePostgresJWTProvider
+}
+
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) invocationsDone() bool {
+	if len(mmDeletePostgresJWTProvider.expectations) == 0 && mmDeletePostgresJWTProvider.defaultExpectation == nil && mmDeletePostgresJWTProvider.mock.funcDeletePostgresJWTProvider == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeletePostgresJWTProvider.mock.afterDeletePostgresJWTProviderCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeletePostgresJWTProvider.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeletePostgresJWTProvider implements Client
+func (mmDeletePostgresJWTProvider *ClientMock) DeletePostgresJWTProvider(ctx context.Context, postgresID string, providerID string) (err error) {
+	mm_atomic.AddUint64(&mmDeletePostgresJWTProvider.beforeDeletePostgresJWTProviderCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeletePostgresJWTProvider.afterDeletePostgresJWTProviderCounter, 1)
+
+	mmDeletePostgresJWTProvider.t.Helper()
+
+	if mmDeletePostgresJWTProvider.inspectFuncDeletePostgresJWTProvider != nil {
+		mmDeletePostgresJWTProvider.inspectFuncDeletePostgresJWTProvider(ctx, postgresID, providerID)
+	}
+
+	mm_params := ClientMockDeletePostgresJWTProviderParams{ctx, postgresID, providerID}
+
+	// Record call args
+	mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.mutex.Lock()
+	mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.callArgs = append(mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.callArgs, &mm_params)
+	mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.mutex.Unlock()
+
+	for _, e := range mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation.params
+		mm_want_ptrs := mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockDeletePostgresJWTProviderParams{ctx, postgresID, providerID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeletePostgresJWTProvider.t.Errorf("ClientMock.DeletePostgresJWTProvider got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresID != nil && !minimock.Equal(*mm_want_ptrs.postgresID, mm_got.postgresID) {
+				mmDeletePostgresJWTProvider.t.Errorf("ClientMock.DeletePostgresJWTProvider got unexpected parameter postgresID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originPostgresID, *mm_want_ptrs.postgresID, mm_got.postgresID, minimock.Diff(*mm_want_ptrs.postgresID, mm_got.postgresID))
+			}
+
+			if mm_want_ptrs.providerID != nil && !minimock.Equal(*mm_want_ptrs.providerID, mm_got.providerID) {
+				mmDeletePostgresJWTProvider.t.Errorf("ClientMock.DeletePostgresJWTProvider got unexpected parameter providerID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originProviderID, *mm_want_ptrs.providerID, mm_got.providerID, minimock.Diff(*mm_want_ptrs.providerID, mm_got.providerID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeletePostgresJWTProvider.t.Errorf("ClientMock.DeletePostgresJWTProvider got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeletePostgresJWTProvider.DeletePostgresJWTProviderMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeletePostgresJWTProvider.t.Fatal("No results are set for the ClientMock.DeletePostgresJWTProvider")
+		}
+		return (*mm_results).err
+	}
+	if mmDeletePostgresJWTProvider.funcDeletePostgresJWTProvider != nil {
+		return mmDeletePostgresJWTProvider.funcDeletePostgresJWTProvider(ctx, postgresID, providerID)
+	}
+	mmDeletePostgresJWTProvider.t.Fatalf("Unexpected call to ClientMock.DeletePostgresJWTProvider. %v %v %v", ctx, postgresID, providerID)
+	return
+}
+
+// DeletePostgresJWTProviderAfterCounter returns a count of finished ClientMock.DeletePostgresJWTProvider invocations
+func (mmDeletePostgresJWTProvider *ClientMock) DeletePostgresJWTProviderAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeletePostgresJWTProvider.afterDeletePostgresJWTProviderCounter)
+}
+
+// DeletePostgresJWTProviderBeforeCounter returns a count of ClientMock.DeletePostgresJWTProvider invocations
+func (mmDeletePostgresJWTProvider *ClientMock) DeletePostgresJWTProviderBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeletePostgresJWTProvider.beforeDeletePostgresJWTProviderCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.DeletePostgresJWTProvider.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeletePostgresJWTProvider *mClientMockDeletePostgresJWTProvider) Calls() []*ClientMockDeletePostgresJWTProviderParams {
+	mmDeletePostgresJWTProvider.mutex.RLock()
+
+	argCopy := make([]*ClientMockDeletePostgresJWTProviderParams, len(mmDeletePostgresJWTProvider.callArgs))
+	copy(argCopy, mmDeletePostgresJWTProvider.callArgs)
+
+	mmDeletePostgresJWTProvider.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeletePostgresJWTProviderDone returns true if the count of the DeletePostgresJWTProvider invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockDeletePostgresJWTProviderDone() bool {
+	if m.DeletePostgresJWTProviderMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeletePostgresJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeletePostgresJWTProviderMock.invocationsDone()
+}
+
+// MinimockDeletePostgresJWTProviderInspect logs each unmet expectation
+func (m *ClientMock) MinimockDeletePostgresJWTProviderInspect() {
+	for _, e := range m.DeletePostgresJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.DeletePostgresJWTProvider at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeletePostgresJWTProviderCounter := mm_atomic.LoadUint64(&m.afterDeletePostgresJWTProviderCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeletePostgresJWTProviderMock.defaultExpectation != nil && afterDeletePostgresJWTProviderCounter < 1 {
+		if m.DeletePostgresJWTProviderMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.DeletePostgresJWTProvider at\n%s", m.DeletePostgresJWTProviderMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.DeletePostgresJWTProvider at\n%s with params: %#v", m.DeletePostgresJWTProviderMock.defaultExpectation.expectationOrigins.origin, *m.DeletePostgresJWTProviderMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeletePostgresJWTProvider != nil && afterDeletePostgresJWTProviderCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.DeletePostgresJWTProvider at\n%s", m.funcDeletePostgresJWTProviderOrigin)
+	}
+
+	if !m.DeletePostgresJWTProviderMock.invocationsDone() && afterDeletePostgresJWTProviderCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.DeletePostgresJWTProvider at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeletePostgresJWTProviderMock.expectedInvocations), m.DeletePostgresJWTProviderMock.expectedInvocationsOrigin, afterDeletePostgresJWTProviderCounter)
 	}
 }
 
@@ -22287,6 +23104,380 @@ func (m *ClientMock) MinimockGetPostgresConfigInspect() {
 	}
 }
 
+type mClientMockGetPostgresJWTProvider struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockGetPostgresJWTProviderExpectation
+	expectations       []*ClientMockGetPostgresJWTProviderExpectation
+
+	callArgs []*ClientMockGetPostgresJWTProviderParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockGetPostgresJWTProviderExpectation specifies expectation struct of the Client.GetPostgresJWTProvider
+type ClientMockGetPostgresJWTProviderExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockGetPostgresJWTProviderParams
+	paramPtrs          *ClientMockGetPostgresJWTProviderParamPtrs
+	expectationOrigins ClientMockGetPostgresJWTProviderExpectationOrigins
+	results            *ClientMockGetPostgresJWTProviderResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockGetPostgresJWTProviderParams contains parameters of the Client.GetPostgresJWTProvider
+type ClientMockGetPostgresJWTProviderParams struct {
+	ctx        context.Context
+	postgresID string
+	providerID string
+}
+
+// ClientMockGetPostgresJWTProviderParamPtrs contains pointers to parameters of the Client.GetPostgresJWTProvider
+type ClientMockGetPostgresJWTProviderParamPtrs struct {
+	ctx        *context.Context
+	postgresID *string
+	providerID *string
+}
+
+// ClientMockGetPostgresJWTProviderResults contains results of the Client.GetPostgresJWTProvider
+type ClientMockGetPostgresJWTProviderResults struct {
+	pp1 *PostgresJWTProvider
+	err error
+}
+
+// ClientMockGetPostgresJWTProviderOrigins contains origins of expectations of the Client.GetPostgresJWTProvider
+type ClientMockGetPostgresJWTProviderExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresID string
+	originProviderID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) Optional() *mClientMockGetPostgresJWTProvider {
+	mmGetPostgresJWTProvider.optional = true
+	return mmGetPostgresJWTProvider
+}
+
+// Expect sets up expected params for Client.GetPostgresJWTProvider
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) Expect(ctx context.Context, postgresID string, providerID string) *mClientMockGetPostgresJWTProvider {
+	if mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProvider != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation == nil {
+		mmGetPostgresJWTProvider.defaultExpectation = &ClientMockGetPostgresJWTProviderExpectation{}
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation.paramPtrs != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by ExpectParams functions")
+	}
+
+	mmGetPostgresJWTProvider.defaultExpectation.params = &ClientMockGetPostgresJWTProviderParams{ctx, postgresID, providerID}
+	mmGetPostgresJWTProvider.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetPostgresJWTProvider.expectations {
+		if minimock.Equal(e.params, mmGetPostgresJWTProvider.defaultExpectation.params) {
+			mmGetPostgresJWTProvider.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetPostgresJWTProvider.defaultExpectation.params)
+		}
+	}
+
+	return mmGetPostgresJWTProvider
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.GetPostgresJWTProvider
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) ExpectCtxParam1(ctx context.Context) *mClientMockGetPostgresJWTProvider {
+	if mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProvider != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation == nil {
+		mmGetPostgresJWTProvider.defaultExpectation = &ClientMockGetPostgresJWTProviderExpectation{}
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation.params != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmGetPostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockGetPostgresJWTProviderParamPtrs{}
+	}
+	mmGetPostgresJWTProvider.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetPostgresJWTProvider.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetPostgresJWTProvider
+}
+
+// ExpectPostgresIDParam2 sets up expected param postgresID for Client.GetPostgresJWTProvider
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) ExpectPostgresIDParam2(postgresID string) *mClientMockGetPostgresJWTProvider {
+	if mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProvider != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation == nil {
+		mmGetPostgresJWTProvider.defaultExpectation = &ClientMockGetPostgresJWTProviderExpectation{}
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation.params != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmGetPostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockGetPostgresJWTProviderParamPtrs{}
+	}
+	mmGetPostgresJWTProvider.defaultExpectation.paramPtrs.postgresID = &postgresID
+	mmGetPostgresJWTProvider.defaultExpectation.expectationOrigins.originPostgresID = minimock.CallerInfo(1)
+
+	return mmGetPostgresJWTProvider
+}
+
+// ExpectProviderIDParam3 sets up expected param providerID for Client.GetPostgresJWTProvider
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) ExpectProviderIDParam3(providerID string) *mClientMockGetPostgresJWTProvider {
+	if mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProvider != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation == nil {
+		mmGetPostgresJWTProvider.defaultExpectation = &ClientMockGetPostgresJWTProviderExpectation{}
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation.params != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmGetPostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockGetPostgresJWTProviderParamPtrs{}
+	}
+	mmGetPostgresJWTProvider.defaultExpectation.paramPtrs.providerID = &providerID
+	mmGetPostgresJWTProvider.defaultExpectation.expectationOrigins.originProviderID = minimock.CallerInfo(1)
+
+	return mmGetPostgresJWTProvider
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.GetPostgresJWTProvider
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) Inspect(f func(ctx context.Context, postgresID string, providerID string)) *mClientMockGetPostgresJWTProvider {
+	if mmGetPostgresJWTProvider.mock.inspectFuncGetPostgresJWTProvider != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("Inspect function is already set for ClientMock.GetPostgresJWTProvider")
+	}
+
+	mmGetPostgresJWTProvider.mock.inspectFuncGetPostgresJWTProvider = f
+
+	return mmGetPostgresJWTProvider
+}
+
+// Return sets up results that will be returned by Client.GetPostgresJWTProvider
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) Return(pp1 *PostgresJWTProvider, err error) *ClientMock {
+	if mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProvider != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmGetPostgresJWTProvider.defaultExpectation == nil {
+		mmGetPostgresJWTProvider.defaultExpectation = &ClientMockGetPostgresJWTProviderExpectation{mock: mmGetPostgresJWTProvider.mock}
+	}
+	mmGetPostgresJWTProvider.defaultExpectation.results = &ClientMockGetPostgresJWTProviderResults{pp1, err}
+	mmGetPostgresJWTProvider.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetPostgresJWTProvider.mock
+}
+
+// Set uses given function f to mock the Client.GetPostgresJWTProvider method
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) Set(f func(ctx context.Context, postgresID string, providerID string) (pp1 *PostgresJWTProvider, err error)) *ClientMock {
+	if mmGetPostgresJWTProvider.defaultExpectation != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("Default expectation is already set for the Client.GetPostgresJWTProvider method")
+	}
+
+	if len(mmGetPostgresJWTProvider.expectations) > 0 {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("Some expectations are already set for the Client.GetPostgresJWTProvider method")
+	}
+
+	mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProvider = f
+	mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProviderOrigin = minimock.CallerInfo(1)
+	return mmGetPostgresJWTProvider.mock
+}
+
+// When sets expectation for the Client.GetPostgresJWTProvider which will trigger the result defined by the following
+// Then helper
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) When(ctx context.Context, postgresID string, providerID string) *ClientMockGetPostgresJWTProviderExpectation {
+	if mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProvider != nil {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("ClientMock.GetPostgresJWTProvider mock is already set by Set")
+	}
+
+	expectation := &ClientMockGetPostgresJWTProviderExpectation{
+		mock:               mmGetPostgresJWTProvider.mock,
+		params:             &ClientMockGetPostgresJWTProviderParams{ctx, postgresID, providerID},
+		expectationOrigins: ClientMockGetPostgresJWTProviderExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetPostgresJWTProvider.expectations = append(mmGetPostgresJWTProvider.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.GetPostgresJWTProvider return parameters for the expectation previously defined by the When method
+func (e *ClientMockGetPostgresJWTProviderExpectation) Then(pp1 *PostgresJWTProvider, err error) *ClientMock {
+	e.results = &ClientMockGetPostgresJWTProviderResults{pp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.GetPostgresJWTProvider should be invoked
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) Times(n uint64) *mClientMockGetPostgresJWTProvider {
+	if n == 0 {
+		mmGetPostgresJWTProvider.mock.t.Fatalf("Times of ClientMock.GetPostgresJWTProvider mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetPostgresJWTProvider.expectedInvocations, n)
+	mmGetPostgresJWTProvider.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetPostgresJWTProvider
+}
+
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) invocationsDone() bool {
+	if len(mmGetPostgresJWTProvider.expectations) == 0 && mmGetPostgresJWTProvider.defaultExpectation == nil && mmGetPostgresJWTProvider.mock.funcGetPostgresJWTProvider == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetPostgresJWTProvider.mock.afterGetPostgresJWTProviderCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetPostgresJWTProvider.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetPostgresJWTProvider implements Client
+func (mmGetPostgresJWTProvider *ClientMock) GetPostgresJWTProvider(ctx context.Context, postgresID string, providerID string) (pp1 *PostgresJWTProvider, err error) {
+	mm_atomic.AddUint64(&mmGetPostgresJWTProvider.beforeGetPostgresJWTProviderCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetPostgresJWTProvider.afterGetPostgresJWTProviderCounter, 1)
+
+	mmGetPostgresJWTProvider.t.Helper()
+
+	if mmGetPostgresJWTProvider.inspectFuncGetPostgresJWTProvider != nil {
+		mmGetPostgresJWTProvider.inspectFuncGetPostgresJWTProvider(ctx, postgresID, providerID)
+	}
+
+	mm_params := ClientMockGetPostgresJWTProviderParams{ctx, postgresID, providerID}
+
+	// Record call args
+	mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.mutex.Lock()
+	mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.callArgs = append(mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.callArgs, &mm_params)
+	mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.mutex.Unlock()
+
+	for _, e := range mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.pp1, e.results.err
+		}
+	}
+
+	if mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation.params
+		mm_want_ptrs := mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockGetPostgresJWTProviderParams{ctx, postgresID, providerID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetPostgresJWTProvider.t.Errorf("ClientMock.GetPostgresJWTProvider got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresID != nil && !minimock.Equal(*mm_want_ptrs.postgresID, mm_got.postgresID) {
+				mmGetPostgresJWTProvider.t.Errorf("ClientMock.GetPostgresJWTProvider got unexpected parameter postgresID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation.expectationOrigins.originPostgresID, *mm_want_ptrs.postgresID, mm_got.postgresID, minimock.Diff(*mm_want_ptrs.postgresID, mm_got.postgresID))
+			}
+
+			if mm_want_ptrs.providerID != nil && !minimock.Equal(*mm_want_ptrs.providerID, mm_got.providerID) {
+				mmGetPostgresJWTProvider.t.Errorf("ClientMock.GetPostgresJWTProvider got unexpected parameter providerID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation.expectationOrigins.originProviderID, *mm_want_ptrs.providerID, mm_got.providerID, minimock.Diff(*mm_want_ptrs.providerID, mm_got.providerID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetPostgresJWTProvider.t.Errorf("ClientMock.GetPostgresJWTProvider got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetPostgresJWTProvider.GetPostgresJWTProviderMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetPostgresJWTProvider.t.Fatal("No results are set for the ClientMock.GetPostgresJWTProvider")
+		}
+		return (*mm_results).pp1, (*mm_results).err
+	}
+	if mmGetPostgresJWTProvider.funcGetPostgresJWTProvider != nil {
+		return mmGetPostgresJWTProvider.funcGetPostgresJWTProvider(ctx, postgresID, providerID)
+	}
+	mmGetPostgresJWTProvider.t.Fatalf("Unexpected call to ClientMock.GetPostgresJWTProvider. %v %v %v", ctx, postgresID, providerID)
+	return
+}
+
+// GetPostgresJWTProviderAfterCounter returns a count of finished ClientMock.GetPostgresJWTProvider invocations
+func (mmGetPostgresJWTProvider *ClientMock) GetPostgresJWTProviderAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPostgresJWTProvider.afterGetPostgresJWTProviderCounter)
+}
+
+// GetPostgresJWTProviderBeforeCounter returns a count of ClientMock.GetPostgresJWTProvider invocations
+func (mmGetPostgresJWTProvider *ClientMock) GetPostgresJWTProviderBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPostgresJWTProvider.beforeGetPostgresJWTProviderCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.GetPostgresJWTProvider.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetPostgresJWTProvider *mClientMockGetPostgresJWTProvider) Calls() []*ClientMockGetPostgresJWTProviderParams {
+	mmGetPostgresJWTProvider.mutex.RLock()
+
+	argCopy := make([]*ClientMockGetPostgresJWTProviderParams, len(mmGetPostgresJWTProvider.callArgs))
+	copy(argCopy, mmGetPostgresJWTProvider.callArgs)
+
+	mmGetPostgresJWTProvider.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetPostgresJWTProviderDone returns true if the count of the GetPostgresJWTProvider invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockGetPostgresJWTProviderDone() bool {
+	if m.GetPostgresJWTProviderMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetPostgresJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetPostgresJWTProviderMock.invocationsDone()
+}
+
+// MinimockGetPostgresJWTProviderInspect logs each unmet expectation
+func (m *ClientMock) MinimockGetPostgresJWTProviderInspect() {
+	for _, e := range m.GetPostgresJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.GetPostgresJWTProvider at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetPostgresJWTProviderCounter := mm_atomic.LoadUint64(&m.afterGetPostgresJWTProviderCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetPostgresJWTProviderMock.defaultExpectation != nil && afterGetPostgresJWTProviderCounter < 1 {
+		if m.GetPostgresJWTProviderMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.GetPostgresJWTProvider at\n%s", m.GetPostgresJWTProviderMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.GetPostgresJWTProvider at\n%s with params: %#v", m.GetPostgresJWTProviderMock.defaultExpectation.expectationOrigins.origin, *m.GetPostgresJWTProviderMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetPostgresJWTProvider != nil && afterGetPostgresJWTProviderCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.GetPostgresJWTProvider at\n%s", m.funcGetPostgresJWTProviderOrigin)
+	}
+
+	if !m.GetPostgresJWTProviderMock.invocationsDone() && afterGetPostgresJWTProviderCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.GetPostgresJWTProvider at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetPostgresJWTProviderMock.expectedInvocations), m.GetPostgresJWTProviderMock.expectedInvocationsOrigin, afterGetPostgresJWTProviderCounter)
+	}
+}
+
 type mClientMockGetPostgresPrivateEndpoint struct {
 	optional           bool
 	mock               *ClientMock
@@ -28614,6 +29805,349 @@ func (m *ClientMock) MinimockGetUpgradeWindowInspect() {
 	}
 }
 
+type mClientMockGetWarehouse struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockGetWarehouseExpectation
+	expectations       []*ClientMockGetWarehouseExpectation
+
+	callArgs []*ClientMockGetWarehouseParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockGetWarehouseExpectation specifies expectation struct of the Client.GetWarehouse
+type ClientMockGetWarehouseExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockGetWarehouseParams
+	paramPtrs          *ClientMockGetWarehouseParamPtrs
+	expectationOrigins ClientMockGetWarehouseExpectationOrigins
+	results            *ClientMockGetWarehouseResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockGetWarehouseParams contains parameters of the Client.GetWarehouse
+type ClientMockGetWarehouseParams struct {
+	ctx         context.Context
+	warehouseID string
+}
+
+// ClientMockGetWarehouseParamPtrs contains pointers to parameters of the Client.GetWarehouse
+type ClientMockGetWarehouseParamPtrs struct {
+	ctx         *context.Context
+	warehouseID *string
+}
+
+// ClientMockGetWarehouseResults contains results of the Client.GetWarehouse
+type ClientMockGetWarehouseResults struct {
+	wp1 *Warehouse
+	err error
+}
+
+// ClientMockGetWarehouseOrigins contains origins of expectations of the Client.GetWarehouse
+type ClientMockGetWarehouseExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originWarehouseID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetWarehouse *mClientMockGetWarehouse) Optional() *mClientMockGetWarehouse {
+	mmGetWarehouse.optional = true
+	return mmGetWarehouse
+}
+
+// Expect sets up expected params for Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) Expect(ctx context.Context, warehouseID string) *mClientMockGetWarehouse {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	if mmGetWarehouse.defaultExpectation == nil {
+		mmGetWarehouse.defaultExpectation = &ClientMockGetWarehouseExpectation{}
+	}
+
+	if mmGetWarehouse.defaultExpectation.paramPtrs != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by ExpectParams functions")
+	}
+
+	mmGetWarehouse.defaultExpectation.params = &ClientMockGetWarehouseParams{ctx, warehouseID}
+	mmGetWarehouse.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetWarehouse.expectations {
+		if minimock.Equal(e.params, mmGetWarehouse.defaultExpectation.params) {
+			mmGetWarehouse.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetWarehouse.defaultExpectation.params)
+		}
+	}
+
+	return mmGetWarehouse
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) ExpectCtxParam1(ctx context.Context) *mClientMockGetWarehouse {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	if mmGetWarehouse.defaultExpectation == nil {
+		mmGetWarehouse.defaultExpectation = &ClientMockGetWarehouseExpectation{}
+	}
+
+	if mmGetWarehouse.defaultExpectation.params != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Expect")
+	}
+
+	if mmGetWarehouse.defaultExpectation.paramPtrs == nil {
+		mmGetWarehouse.defaultExpectation.paramPtrs = &ClientMockGetWarehouseParamPtrs{}
+	}
+	mmGetWarehouse.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetWarehouse.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetWarehouse
+}
+
+// ExpectWarehouseIDParam2 sets up expected param warehouseID for Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) ExpectWarehouseIDParam2(warehouseID string) *mClientMockGetWarehouse {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	if mmGetWarehouse.defaultExpectation == nil {
+		mmGetWarehouse.defaultExpectation = &ClientMockGetWarehouseExpectation{}
+	}
+
+	if mmGetWarehouse.defaultExpectation.params != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Expect")
+	}
+
+	if mmGetWarehouse.defaultExpectation.paramPtrs == nil {
+		mmGetWarehouse.defaultExpectation.paramPtrs = &ClientMockGetWarehouseParamPtrs{}
+	}
+	mmGetWarehouse.defaultExpectation.paramPtrs.warehouseID = &warehouseID
+	mmGetWarehouse.defaultExpectation.expectationOrigins.originWarehouseID = minimock.CallerInfo(1)
+
+	return mmGetWarehouse
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) Inspect(f func(ctx context.Context, warehouseID string)) *mClientMockGetWarehouse {
+	if mmGetWarehouse.mock.inspectFuncGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("Inspect function is already set for ClientMock.GetWarehouse")
+	}
+
+	mmGetWarehouse.mock.inspectFuncGetWarehouse = f
+
+	return mmGetWarehouse
+}
+
+// Return sets up results that will be returned by Client.GetWarehouse
+func (mmGetWarehouse *mClientMockGetWarehouse) Return(wp1 *Warehouse, err error) *ClientMock {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	if mmGetWarehouse.defaultExpectation == nil {
+		mmGetWarehouse.defaultExpectation = &ClientMockGetWarehouseExpectation{mock: mmGetWarehouse.mock}
+	}
+	mmGetWarehouse.defaultExpectation.results = &ClientMockGetWarehouseResults{wp1, err}
+	mmGetWarehouse.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetWarehouse.mock
+}
+
+// Set uses given function f to mock the Client.GetWarehouse method
+func (mmGetWarehouse *mClientMockGetWarehouse) Set(f func(ctx context.Context, warehouseID string) (wp1 *Warehouse, err error)) *ClientMock {
+	if mmGetWarehouse.defaultExpectation != nil {
+		mmGetWarehouse.mock.t.Fatalf("Default expectation is already set for the Client.GetWarehouse method")
+	}
+
+	if len(mmGetWarehouse.expectations) > 0 {
+		mmGetWarehouse.mock.t.Fatalf("Some expectations are already set for the Client.GetWarehouse method")
+	}
+
+	mmGetWarehouse.mock.funcGetWarehouse = f
+	mmGetWarehouse.mock.funcGetWarehouseOrigin = minimock.CallerInfo(1)
+	return mmGetWarehouse.mock
+}
+
+// When sets expectation for the Client.GetWarehouse which will trigger the result defined by the following
+// Then helper
+func (mmGetWarehouse *mClientMockGetWarehouse) When(ctx context.Context, warehouseID string) *ClientMockGetWarehouseExpectation {
+	if mmGetWarehouse.mock.funcGetWarehouse != nil {
+		mmGetWarehouse.mock.t.Fatalf("ClientMock.GetWarehouse mock is already set by Set")
+	}
+
+	expectation := &ClientMockGetWarehouseExpectation{
+		mock:               mmGetWarehouse.mock,
+		params:             &ClientMockGetWarehouseParams{ctx, warehouseID},
+		expectationOrigins: ClientMockGetWarehouseExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetWarehouse.expectations = append(mmGetWarehouse.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.GetWarehouse return parameters for the expectation previously defined by the When method
+func (e *ClientMockGetWarehouseExpectation) Then(wp1 *Warehouse, err error) *ClientMock {
+	e.results = &ClientMockGetWarehouseResults{wp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.GetWarehouse should be invoked
+func (mmGetWarehouse *mClientMockGetWarehouse) Times(n uint64) *mClientMockGetWarehouse {
+	if n == 0 {
+		mmGetWarehouse.mock.t.Fatalf("Times of ClientMock.GetWarehouse mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetWarehouse.expectedInvocations, n)
+	mmGetWarehouse.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetWarehouse
+}
+
+func (mmGetWarehouse *mClientMockGetWarehouse) invocationsDone() bool {
+	if len(mmGetWarehouse.expectations) == 0 && mmGetWarehouse.defaultExpectation == nil && mmGetWarehouse.mock.funcGetWarehouse == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetWarehouse.mock.afterGetWarehouseCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetWarehouse.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetWarehouse implements Client
+func (mmGetWarehouse *ClientMock) GetWarehouse(ctx context.Context, warehouseID string) (wp1 *Warehouse, err error) {
+	mm_atomic.AddUint64(&mmGetWarehouse.beforeGetWarehouseCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetWarehouse.afterGetWarehouseCounter, 1)
+
+	mmGetWarehouse.t.Helper()
+
+	if mmGetWarehouse.inspectFuncGetWarehouse != nil {
+		mmGetWarehouse.inspectFuncGetWarehouse(ctx, warehouseID)
+	}
+
+	mm_params := ClientMockGetWarehouseParams{ctx, warehouseID}
+
+	// Record call args
+	mmGetWarehouse.GetWarehouseMock.mutex.Lock()
+	mmGetWarehouse.GetWarehouseMock.callArgs = append(mmGetWarehouse.GetWarehouseMock.callArgs, &mm_params)
+	mmGetWarehouse.GetWarehouseMock.mutex.Unlock()
+
+	for _, e := range mmGetWarehouse.GetWarehouseMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.wp1, e.results.err
+		}
+	}
+
+	if mmGetWarehouse.GetWarehouseMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetWarehouse.GetWarehouseMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetWarehouse.GetWarehouseMock.defaultExpectation.params
+		mm_want_ptrs := mmGetWarehouse.GetWarehouseMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockGetWarehouseParams{ctx, warehouseID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetWarehouse.t.Errorf("ClientMock.GetWarehouse got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetWarehouse.GetWarehouseMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.warehouseID != nil && !minimock.Equal(*mm_want_ptrs.warehouseID, mm_got.warehouseID) {
+				mmGetWarehouse.t.Errorf("ClientMock.GetWarehouse got unexpected parameter warehouseID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetWarehouse.GetWarehouseMock.defaultExpectation.expectationOrigins.originWarehouseID, *mm_want_ptrs.warehouseID, mm_got.warehouseID, minimock.Diff(*mm_want_ptrs.warehouseID, mm_got.warehouseID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetWarehouse.t.Errorf("ClientMock.GetWarehouse got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetWarehouse.GetWarehouseMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetWarehouse.GetWarehouseMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetWarehouse.t.Fatal("No results are set for the ClientMock.GetWarehouse")
+		}
+		return (*mm_results).wp1, (*mm_results).err
+	}
+	if mmGetWarehouse.funcGetWarehouse != nil {
+		return mmGetWarehouse.funcGetWarehouse(ctx, warehouseID)
+	}
+	mmGetWarehouse.t.Fatalf("Unexpected call to ClientMock.GetWarehouse. %v %v", ctx, warehouseID)
+	return
+}
+
+// GetWarehouseAfterCounter returns a count of finished ClientMock.GetWarehouse invocations
+func (mmGetWarehouse *ClientMock) GetWarehouseAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetWarehouse.afterGetWarehouseCounter)
+}
+
+// GetWarehouseBeforeCounter returns a count of ClientMock.GetWarehouse invocations
+func (mmGetWarehouse *ClientMock) GetWarehouseBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetWarehouse.beforeGetWarehouseCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.GetWarehouse.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetWarehouse *mClientMockGetWarehouse) Calls() []*ClientMockGetWarehouseParams {
+	mmGetWarehouse.mutex.RLock()
+
+	argCopy := make([]*ClientMockGetWarehouseParams, len(mmGetWarehouse.callArgs))
+	copy(argCopy, mmGetWarehouse.callArgs)
+
+	mmGetWarehouse.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetWarehouseDone returns true if the count of the GetWarehouse invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockGetWarehouseDone() bool {
+	if m.GetWarehouseMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetWarehouseMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetWarehouseMock.invocationsDone()
+}
+
+// MinimockGetWarehouseInspect logs each unmet expectation
+func (m *ClientMock) MinimockGetWarehouseInspect() {
+	for _, e := range m.GetWarehouseMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.GetWarehouse at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetWarehouseCounter := mm_atomic.LoadUint64(&m.afterGetWarehouseCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetWarehouseMock.defaultExpectation != nil && afterGetWarehouseCounter < 1 {
+		if m.GetWarehouseMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.GetWarehouse at\n%s", m.GetWarehouseMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.GetWarehouse at\n%s with params: %#v", m.GetWarehouseMock.defaultExpectation.expectationOrigins.origin, *m.GetWarehouseMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetWarehouse != nil && afterGetWarehouseCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.GetWarehouse at\n%s", m.funcGetWarehouseOrigin)
+	}
+
+	if !m.GetWarehouseMock.invocationsDone() && afterGetWarehouseCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.GetWarehouse at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetWarehouseMock.expectedInvocations), m.GetWarehouseMock.expectedInvocationsOrigin, afterGetWarehouseCounter)
+	}
+}
+
 type mClientMockListMemberNotificationSettings struct {
 	optional           bool
 	mock               *ClientMock
@@ -30576,6 +32110,349 @@ func (m *ClientMock) MinimockListPostgresInspect() {
 	if !m.ListPostgresMock.invocationsDone() && afterListPostgresCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.ListPostgres at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.ListPostgresMock.expectedInvocations), m.ListPostgresMock.expectedInvocationsOrigin, afterListPostgresCounter)
+	}
+}
+
+type mClientMockListPostgresJWTProviders struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockListPostgresJWTProvidersExpectation
+	expectations       []*ClientMockListPostgresJWTProvidersExpectation
+
+	callArgs []*ClientMockListPostgresJWTProvidersParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockListPostgresJWTProvidersExpectation specifies expectation struct of the Client.ListPostgresJWTProviders
+type ClientMockListPostgresJWTProvidersExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockListPostgresJWTProvidersParams
+	paramPtrs          *ClientMockListPostgresJWTProvidersParamPtrs
+	expectationOrigins ClientMockListPostgresJWTProvidersExpectationOrigins
+	results            *ClientMockListPostgresJWTProvidersResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockListPostgresJWTProvidersParams contains parameters of the Client.ListPostgresJWTProviders
+type ClientMockListPostgresJWTProvidersParams struct {
+	ctx        context.Context
+	postgresID string
+}
+
+// ClientMockListPostgresJWTProvidersParamPtrs contains pointers to parameters of the Client.ListPostgresJWTProviders
+type ClientMockListPostgresJWTProvidersParamPtrs struct {
+	ctx        *context.Context
+	postgresID *string
+}
+
+// ClientMockListPostgresJWTProvidersResults contains results of the Client.ListPostgresJWTProviders
+type ClientMockListPostgresJWTProvidersResults struct {
+	pa1 []PostgresJWTProvider
+	err error
+}
+
+// ClientMockListPostgresJWTProvidersOrigins contains origins of expectations of the Client.ListPostgresJWTProviders
+type ClientMockListPostgresJWTProvidersExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) Optional() *mClientMockListPostgresJWTProviders {
+	mmListPostgresJWTProviders.optional = true
+	return mmListPostgresJWTProviders
+}
+
+// Expect sets up expected params for Client.ListPostgresJWTProviders
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) Expect(ctx context.Context, postgresID string) *mClientMockListPostgresJWTProviders {
+	if mmListPostgresJWTProviders.mock.funcListPostgresJWTProviders != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("ClientMock.ListPostgresJWTProviders mock is already set by Set")
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation == nil {
+		mmListPostgresJWTProviders.defaultExpectation = &ClientMockListPostgresJWTProvidersExpectation{}
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation.paramPtrs != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("ClientMock.ListPostgresJWTProviders mock is already set by ExpectParams functions")
+	}
+
+	mmListPostgresJWTProviders.defaultExpectation.params = &ClientMockListPostgresJWTProvidersParams{ctx, postgresID}
+	mmListPostgresJWTProviders.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListPostgresJWTProviders.expectations {
+		if minimock.Equal(e.params, mmListPostgresJWTProviders.defaultExpectation.params) {
+			mmListPostgresJWTProviders.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListPostgresJWTProviders.defaultExpectation.params)
+		}
+	}
+
+	return mmListPostgresJWTProviders
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.ListPostgresJWTProviders
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) ExpectCtxParam1(ctx context.Context) *mClientMockListPostgresJWTProviders {
+	if mmListPostgresJWTProviders.mock.funcListPostgresJWTProviders != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("ClientMock.ListPostgresJWTProviders mock is already set by Set")
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation == nil {
+		mmListPostgresJWTProviders.defaultExpectation = &ClientMockListPostgresJWTProvidersExpectation{}
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation.params != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("ClientMock.ListPostgresJWTProviders mock is already set by Expect")
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation.paramPtrs == nil {
+		mmListPostgresJWTProviders.defaultExpectation.paramPtrs = &ClientMockListPostgresJWTProvidersParamPtrs{}
+	}
+	mmListPostgresJWTProviders.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListPostgresJWTProviders.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListPostgresJWTProviders
+}
+
+// ExpectPostgresIDParam2 sets up expected param postgresID for Client.ListPostgresJWTProviders
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) ExpectPostgresIDParam2(postgresID string) *mClientMockListPostgresJWTProviders {
+	if mmListPostgresJWTProviders.mock.funcListPostgresJWTProviders != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("ClientMock.ListPostgresJWTProviders mock is already set by Set")
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation == nil {
+		mmListPostgresJWTProviders.defaultExpectation = &ClientMockListPostgresJWTProvidersExpectation{}
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation.params != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("ClientMock.ListPostgresJWTProviders mock is already set by Expect")
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation.paramPtrs == nil {
+		mmListPostgresJWTProviders.defaultExpectation.paramPtrs = &ClientMockListPostgresJWTProvidersParamPtrs{}
+	}
+	mmListPostgresJWTProviders.defaultExpectation.paramPtrs.postgresID = &postgresID
+	mmListPostgresJWTProviders.defaultExpectation.expectationOrigins.originPostgresID = minimock.CallerInfo(1)
+
+	return mmListPostgresJWTProviders
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.ListPostgresJWTProviders
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) Inspect(f func(ctx context.Context, postgresID string)) *mClientMockListPostgresJWTProviders {
+	if mmListPostgresJWTProviders.mock.inspectFuncListPostgresJWTProviders != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("Inspect function is already set for ClientMock.ListPostgresJWTProviders")
+	}
+
+	mmListPostgresJWTProviders.mock.inspectFuncListPostgresJWTProviders = f
+
+	return mmListPostgresJWTProviders
+}
+
+// Return sets up results that will be returned by Client.ListPostgresJWTProviders
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) Return(pa1 []PostgresJWTProvider, err error) *ClientMock {
+	if mmListPostgresJWTProviders.mock.funcListPostgresJWTProviders != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("ClientMock.ListPostgresJWTProviders mock is already set by Set")
+	}
+
+	if mmListPostgresJWTProviders.defaultExpectation == nil {
+		mmListPostgresJWTProviders.defaultExpectation = &ClientMockListPostgresJWTProvidersExpectation{mock: mmListPostgresJWTProviders.mock}
+	}
+	mmListPostgresJWTProviders.defaultExpectation.results = &ClientMockListPostgresJWTProvidersResults{pa1, err}
+	mmListPostgresJWTProviders.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListPostgresJWTProviders.mock
+}
+
+// Set uses given function f to mock the Client.ListPostgresJWTProviders method
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) Set(f func(ctx context.Context, postgresID string) (pa1 []PostgresJWTProvider, err error)) *ClientMock {
+	if mmListPostgresJWTProviders.defaultExpectation != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("Default expectation is already set for the Client.ListPostgresJWTProviders method")
+	}
+
+	if len(mmListPostgresJWTProviders.expectations) > 0 {
+		mmListPostgresJWTProviders.mock.t.Fatalf("Some expectations are already set for the Client.ListPostgresJWTProviders method")
+	}
+
+	mmListPostgresJWTProviders.mock.funcListPostgresJWTProviders = f
+	mmListPostgresJWTProviders.mock.funcListPostgresJWTProvidersOrigin = minimock.CallerInfo(1)
+	return mmListPostgresJWTProviders.mock
+}
+
+// When sets expectation for the Client.ListPostgresJWTProviders which will trigger the result defined by the following
+// Then helper
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) When(ctx context.Context, postgresID string) *ClientMockListPostgresJWTProvidersExpectation {
+	if mmListPostgresJWTProviders.mock.funcListPostgresJWTProviders != nil {
+		mmListPostgresJWTProviders.mock.t.Fatalf("ClientMock.ListPostgresJWTProviders mock is already set by Set")
+	}
+
+	expectation := &ClientMockListPostgresJWTProvidersExpectation{
+		mock:               mmListPostgresJWTProviders.mock,
+		params:             &ClientMockListPostgresJWTProvidersParams{ctx, postgresID},
+		expectationOrigins: ClientMockListPostgresJWTProvidersExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListPostgresJWTProviders.expectations = append(mmListPostgresJWTProviders.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.ListPostgresJWTProviders return parameters for the expectation previously defined by the When method
+func (e *ClientMockListPostgresJWTProvidersExpectation) Then(pa1 []PostgresJWTProvider, err error) *ClientMock {
+	e.results = &ClientMockListPostgresJWTProvidersResults{pa1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.ListPostgresJWTProviders should be invoked
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) Times(n uint64) *mClientMockListPostgresJWTProviders {
+	if n == 0 {
+		mmListPostgresJWTProviders.mock.t.Fatalf("Times of ClientMock.ListPostgresJWTProviders mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListPostgresJWTProviders.expectedInvocations, n)
+	mmListPostgresJWTProviders.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListPostgresJWTProviders
+}
+
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) invocationsDone() bool {
+	if len(mmListPostgresJWTProviders.expectations) == 0 && mmListPostgresJWTProviders.defaultExpectation == nil && mmListPostgresJWTProviders.mock.funcListPostgresJWTProviders == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListPostgresJWTProviders.mock.afterListPostgresJWTProvidersCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListPostgresJWTProviders.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListPostgresJWTProviders implements Client
+func (mmListPostgresJWTProviders *ClientMock) ListPostgresJWTProviders(ctx context.Context, postgresID string) (pa1 []PostgresJWTProvider, err error) {
+	mm_atomic.AddUint64(&mmListPostgresJWTProviders.beforeListPostgresJWTProvidersCounter, 1)
+	defer mm_atomic.AddUint64(&mmListPostgresJWTProviders.afterListPostgresJWTProvidersCounter, 1)
+
+	mmListPostgresJWTProviders.t.Helper()
+
+	if mmListPostgresJWTProviders.inspectFuncListPostgresJWTProviders != nil {
+		mmListPostgresJWTProviders.inspectFuncListPostgresJWTProviders(ctx, postgresID)
+	}
+
+	mm_params := ClientMockListPostgresJWTProvidersParams{ctx, postgresID}
+
+	// Record call args
+	mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.mutex.Lock()
+	mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.callArgs = append(mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.callArgs, &mm_params)
+	mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.mutex.Unlock()
+
+	for _, e := range mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.pa1, e.results.err
+		}
+	}
+
+	if mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.defaultExpectation.Counter, 1)
+		mm_want := mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.defaultExpectation.params
+		mm_want_ptrs := mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockListPostgresJWTProvidersParams{ctx, postgresID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListPostgresJWTProviders.t.Errorf("ClientMock.ListPostgresJWTProviders got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresID != nil && !minimock.Equal(*mm_want_ptrs.postgresID, mm_got.postgresID) {
+				mmListPostgresJWTProviders.t.Errorf("ClientMock.ListPostgresJWTProviders got unexpected parameter postgresID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.defaultExpectation.expectationOrigins.originPostgresID, *mm_want_ptrs.postgresID, mm_got.postgresID, minimock.Diff(*mm_want_ptrs.postgresID, mm_got.postgresID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListPostgresJWTProviders.t.Errorf("ClientMock.ListPostgresJWTProviders got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListPostgresJWTProviders.ListPostgresJWTProvidersMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListPostgresJWTProviders.t.Fatal("No results are set for the ClientMock.ListPostgresJWTProviders")
+		}
+		return (*mm_results).pa1, (*mm_results).err
+	}
+	if mmListPostgresJWTProviders.funcListPostgresJWTProviders != nil {
+		return mmListPostgresJWTProviders.funcListPostgresJWTProviders(ctx, postgresID)
+	}
+	mmListPostgresJWTProviders.t.Fatalf("Unexpected call to ClientMock.ListPostgresJWTProviders. %v %v", ctx, postgresID)
+	return
+}
+
+// ListPostgresJWTProvidersAfterCounter returns a count of finished ClientMock.ListPostgresJWTProviders invocations
+func (mmListPostgresJWTProviders *ClientMock) ListPostgresJWTProvidersAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListPostgresJWTProviders.afterListPostgresJWTProvidersCounter)
+}
+
+// ListPostgresJWTProvidersBeforeCounter returns a count of ClientMock.ListPostgresJWTProviders invocations
+func (mmListPostgresJWTProviders *ClientMock) ListPostgresJWTProvidersBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListPostgresJWTProviders.beforeListPostgresJWTProvidersCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.ListPostgresJWTProviders.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListPostgresJWTProviders *mClientMockListPostgresJWTProviders) Calls() []*ClientMockListPostgresJWTProvidersParams {
+	mmListPostgresJWTProviders.mutex.RLock()
+
+	argCopy := make([]*ClientMockListPostgresJWTProvidersParams, len(mmListPostgresJWTProviders.callArgs))
+	copy(argCopy, mmListPostgresJWTProviders.callArgs)
+
+	mmListPostgresJWTProviders.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListPostgresJWTProvidersDone returns true if the count of the ListPostgresJWTProviders invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockListPostgresJWTProvidersDone() bool {
+	if m.ListPostgresJWTProvidersMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListPostgresJWTProvidersMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListPostgresJWTProvidersMock.invocationsDone()
+}
+
+// MinimockListPostgresJWTProvidersInspect logs each unmet expectation
+func (m *ClientMock) MinimockListPostgresJWTProvidersInspect() {
+	for _, e := range m.ListPostgresJWTProvidersMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.ListPostgresJWTProviders at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListPostgresJWTProvidersCounter := mm_atomic.LoadUint64(&m.afterListPostgresJWTProvidersCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListPostgresJWTProvidersMock.defaultExpectation != nil && afterListPostgresJWTProvidersCounter < 1 {
+		if m.ListPostgresJWTProvidersMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.ListPostgresJWTProviders at\n%s", m.ListPostgresJWTProvidersMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.ListPostgresJWTProviders at\n%s with params: %#v", m.ListPostgresJWTProvidersMock.defaultExpectation.expectationOrigins.origin, *m.ListPostgresJWTProvidersMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListPostgresJWTProviders != nil && afterListPostgresJWTProvidersCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.ListPostgresJWTProviders at\n%s", m.funcListPostgresJWTProvidersOrigin)
+	}
+
+	if !m.ListPostgresJWTProvidersMock.invocationsDone() && afterListPostgresJWTProvidersCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.ListPostgresJWTProviders at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListPostgresJWTProvidersMock.expectedInvocations), m.ListPostgresJWTProvidersMock.expectedInvocationsOrigin, afterListPostgresJWTProvidersCounter)
 	}
 }
 
@@ -39430,6 +41307,411 @@ func (m *ClientMock) MinimockUpdatePostgresInspect() {
 	}
 }
 
+type mClientMockUpdatePostgresJWTProvider struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdatePostgresJWTProviderExpectation
+	expectations       []*ClientMockUpdatePostgresJWTProviderExpectation
+
+	callArgs []*ClientMockUpdatePostgresJWTProviderParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdatePostgresJWTProviderExpectation specifies expectation struct of the Client.UpdatePostgresJWTProvider
+type ClientMockUpdatePostgresJWTProviderExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdatePostgresJWTProviderParams
+	paramPtrs          *ClientMockUpdatePostgresJWTProviderParamPtrs
+	expectationOrigins ClientMockUpdatePostgresJWTProviderExpectationOrigins
+	results            *ClientMockUpdatePostgresJWTProviderResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdatePostgresJWTProviderParams contains parameters of the Client.UpdatePostgresJWTProvider
+type ClientMockUpdatePostgresJWTProviderParams struct {
+	ctx        context.Context
+	postgresID string
+	providerID string
+	body       PostgresJWTProviderUpdate
+}
+
+// ClientMockUpdatePostgresJWTProviderParamPtrs contains pointers to parameters of the Client.UpdatePostgresJWTProvider
+type ClientMockUpdatePostgresJWTProviderParamPtrs struct {
+	ctx        *context.Context
+	postgresID *string
+	providerID *string
+	body       *PostgresJWTProviderUpdate
+}
+
+// ClientMockUpdatePostgresJWTProviderResults contains results of the Client.UpdatePostgresJWTProvider
+type ClientMockUpdatePostgresJWTProviderResults struct {
+	pp1 *PostgresJWTProvider
+	err error
+}
+
+// ClientMockUpdatePostgresJWTProviderOrigins contains origins of expectations of the Client.UpdatePostgresJWTProvider
+type ClientMockUpdatePostgresJWTProviderExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originPostgresID string
+	originProviderID string
+	originBody       string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) Optional() *mClientMockUpdatePostgresJWTProvider {
+	mmUpdatePostgresJWTProvider.optional = true
+	return mmUpdatePostgresJWTProvider
+}
+
+// Expect sets up expected params for Client.UpdatePostgresJWTProvider
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) Expect(ctx context.Context, postgresID string, providerID string, body PostgresJWTProviderUpdate) *mClientMockUpdatePostgresJWTProvider {
+	if mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation = &ClientMockUpdatePostgresJWTProviderExpectation{}
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by ExpectParams functions")
+	}
+
+	mmUpdatePostgresJWTProvider.defaultExpectation.params = &ClientMockUpdatePostgresJWTProviderParams{ctx, postgresID, providerID, body}
+	mmUpdatePostgresJWTProvider.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdatePostgresJWTProvider.expectations {
+		if minimock.Equal(e.params, mmUpdatePostgresJWTProvider.defaultExpectation.params) {
+			mmUpdatePostgresJWTProvider.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdatePostgresJWTProvider.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdatePostgresJWTProvider
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdatePostgresJWTProvider
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) ExpectCtxParam1(ctx context.Context) *mClientMockUpdatePostgresJWTProvider {
+	if mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation = &ClientMockUpdatePostgresJWTProviderExpectation{}
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.params != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockUpdatePostgresJWTProviderParamPtrs{}
+	}
+	mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdatePostgresJWTProvider.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdatePostgresJWTProvider
+}
+
+// ExpectPostgresIDParam2 sets up expected param postgresID for Client.UpdatePostgresJWTProvider
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) ExpectPostgresIDParam2(postgresID string) *mClientMockUpdatePostgresJWTProvider {
+	if mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation = &ClientMockUpdatePostgresJWTProviderExpectation{}
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.params != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockUpdatePostgresJWTProviderParamPtrs{}
+	}
+	mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs.postgresID = &postgresID
+	mmUpdatePostgresJWTProvider.defaultExpectation.expectationOrigins.originPostgresID = minimock.CallerInfo(1)
+
+	return mmUpdatePostgresJWTProvider
+}
+
+// ExpectProviderIDParam3 sets up expected param providerID for Client.UpdatePostgresJWTProvider
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) ExpectProviderIDParam3(providerID string) *mClientMockUpdatePostgresJWTProvider {
+	if mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation = &ClientMockUpdatePostgresJWTProviderExpectation{}
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.params != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockUpdatePostgresJWTProviderParamPtrs{}
+	}
+	mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs.providerID = &providerID
+	mmUpdatePostgresJWTProvider.defaultExpectation.expectationOrigins.originProviderID = minimock.CallerInfo(1)
+
+	return mmUpdatePostgresJWTProvider
+}
+
+// ExpectBodyParam4 sets up expected param body for Client.UpdatePostgresJWTProvider
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) ExpectBodyParam4(body PostgresJWTProviderUpdate) *mClientMockUpdatePostgresJWTProvider {
+	if mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation = &ClientMockUpdatePostgresJWTProviderExpectation{}
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.params != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Expect")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs = &ClientMockUpdatePostgresJWTProviderParamPtrs{}
+	}
+	mmUpdatePostgresJWTProvider.defaultExpectation.paramPtrs.body = &body
+	mmUpdatePostgresJWTProvider.defaultExpectation.expectationOrigins.originBody = minimock.CallerInfo(1)
+
+	return mmUpdatePostgresJWTProvider
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdatePostgresJWTProvider
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) Inspect(f func(ctx context.Context, postgresID string, providerID string, body PostgresJWTProviderUpdate)) *mClientMockUpdatePostgresJWTProvider {
+	if mmUpdatePostgresJWTProvider.mock.inspectFuncUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdatePostgresJWTProvider")
+	}
+
+	mmUpdatePostgresJWTProvider.mock.inspectFuncUpdatePostgresJWTProvider = f
+
+	return mmUpdatePostgresJWTProvider
+}
+
+// Return sets up results that will be returned by Client.UpdatePostgresJWTProvider
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) Return(pp1 *PostgresJWTProvider, err error) *ClientMock {
+	if mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Set")
+	}
+
+	if mmUpdatePostgresJWTProvider.defaultExpectation == nil {
+		mmUpdatePostgresJWTProvider.defaultExpectation = &ClientMockUpdatePostgresJWTProviderExpectation{mock: mmUpdatePostgresJWTProvider.mock}
+	}
+	mmUpdatePostgresJWTProvider.defaultExpectation.results = &ClientMockUpdatePostgresJWTProviderResults{pp1, err}
+	mmUpdatePostgresJWTProvider.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdatePostgresJWTProvider.mock
+}
+
+// Set uses given function f to mock the Client.UpdatePostgresJWTProvider method
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) Set(f func(ctx context.Context, postgresID string, providerID string, body PostgresJWTProviderUpdate) (pp1 *PostgresJWTProvider, err error)) *ClientMock {
+	if mmUpdatePostgresJWTProvider.defaultExpectation != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("Default expectation is already set for the Client.UpdatePostgresJWTProvider method")
+	}
+
+	if len(mmUpdatePostgresJWTProvider.expectations) > 0 {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("Some expectations are already set for the Client.UpdatePostgresJWTProvider method")
+	}
+
+	mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider = f
+	mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProviderOrigin = minimock.CallerInfo(1)
+	return mmUpdatePostgresJWTProvider.mock
+}
+
+// When sets expectation for the Client.UpdatePostgresJWTProvider which will trigger the result defined by the following
+// Then helper
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) When(ctx context.Context, postgresID string, providerID string, body PostgresJWTProviderUpdate) *ClientMockUpdatePostgresJWTProviderExpectation {
+	if mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("ClientMock.UpdatePostgresJWTProvider mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdatePostgresJWTProviderExpectation{
+		mock:               mmUpdatePostgresJWTProvider.mock,
+		params:             &ClientMockUpdatePostgresJWTProviderParams{ctx, postgresID, providerID, body},
+		expectationOrigins: ClientMockUpdatePostgresJWTProviderExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdatePostgresJWTProvider.expectations = append(mmUpdatePostgresJWTProvider.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdatePostgresJWTProvider return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdatePostgresJWTProviderExpectation) Then(pp1 *PostgresJWTProvider, err error) *ClientMock {
+	e.results = &ClientMockUpdatePostgresJWTProviderResults{pp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdatePostgresJWTProvider should be invoked
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) Times(n uint64) *mClientMockUpdatePostgresJWTProvider {
+	if n == 0 {
+		mmUpdatePostgresJWTProvider.mock.t.Fatalf("Times of ClientMock.UpdatePostgresJWTProvider mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdatePostgresJWTProvider.expectedInvocations, n)
+	mmUpdatePostgresJWTProvider.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdatePostgresJWTProvider
+}
+
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) invocationsDone() bool {
+	if len(mmUpdatePostgresJWTProvider.expectations) == 0 && mmUpdatePostgresJWTProvider.defaultExpectation == nil && mmUpdatePostgresJWTProvider.mock.funcUpdatePostgresJWTProvider == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdatePostgresJWTProvider.mock.afterUpdatePostgresJWTProviderCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdatePostgresJWTProvider.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdatePostgresJWTProvider implements Client
+func (mmUpdatePostgresJWTProvider *ClientMock) UpdatePostgresJWTProvider(ctx context.Context, postgresID string, providerID string, body PostgresJWTProviderUpdate) (pp1 *PostgresJWTProvider, err error) {
+	mm_atomic.AddUint64(&mmUpdatePostgresJWTProvider.beforeUpdatePostgresJWTProviderCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdatePostgresJWTProvider.afterUpdatePostgresJWTProviderCounter, 1)
+
+	mmUpdatePostgresJWTProvider.t.Helper()
+
+	if mmUpdatePostgresJWTProvider.inspectFuncUpdatePostgresJWTProvider != nil {
+		mmUpdatePostgresJWTProvider.inspectFuncUpdatePostgresJWTProvider(ctx, postgresID, providerID, body)
+	}
+
+	mm_params := ClientMockUpdatePostgresJWTProviderParams{ctx, postgresID, providerID, body}
+
+	// Record call args
+	mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.mutex.Lock()
+	mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.callArgs = append(mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.callArgs, &mm_params)
+	mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.mutex.Unlock()
+
+	for _, e := range mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.pp1, e.results.err
+		}
+	}
+
+	if mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdatePostgresJWTProviderParams{ctx, postgresID, providerID, body}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdatePostgresJWTProvider.t.Errorf("ClientMock.UpdatePostgresJWTProvider got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.postgresID != nil && !minimock.Equal(*mm_want_ptrs.postgresID, mm_got.postgresID) {
+				mmUpdatePostgresJWTProvider.t.Errorf("ClientMock.UpdatePostgresJWTProvider got unexpected parameter postgresID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originPostgresID, *mm_want_ptrs.postgresID, mm_got.postgresID, minimock.Diff(*mm_want_ptrs.postgresID, mm_got.postgresID))
+			}
+
+			if mm_want_ptrs.providerID != nil && !minimock.Equal(*mm_want_ptrs.providerID, mm_got.providerID) {
+				mmUpdatePostgresJWTProvider.t.Errorf("ClientMock.UpdatePostgresJWTProvider got unexpected parameter providerID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originProviderID, *mm_want_ptrs.providerID, mm_got.providerID, minimock.Diff(*mm_want_ptrs.providerID, mm_got.providerID))
+			}
+
+			if mm_want_ptrs.body != nil && !minimock.Equal(*mm_want_ptrs.body, mm_got.body) {
+				mmUpdatePostgresJWTProvider.t.Errorf("ClientMock.UpdatePostgresJWTProvider got unexpected parameter body, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.originBody, *mm_want_ptrs.body, mm_got.body, minimock.Diff(*mm_want_ptrs.body, mm_got.body))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdatePostgresJWTProvider.t.Errorf("ClientMock.UpdatePostgresJWTProvider got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdatePostgresJWTProvider.UpdatePostgresJWTProviderMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdatePostgresJWTProvider.t.Fatal("No results are set for the ClientMock.UpdatePostgresJWTProvider")
+		}
+		return (*mm_results).pp1, (*mm_results).err
+	}
+	if mmUpdatePostgresJWTProvider.funcUpdatePostgresJWTProvider != nil {
+		return mmUpdatePostgresJWTProvider.funcUpdatePostgresJWTProvider(ctx, postgresID, providerID, body)
+	}
+	mmUpdatePostgresJWTProvider.t.Fatalf("Unexpected call to ClientMock.UpdatePostgresJWTProvider. %v %v %v %v", ctx, postgresID, providerID, body)
+	return
+}
+
+// UpdatePostgresJWTProviderAfterCounter returns a count of finished ClientMock.UpdatePostgresJWTProvider invocations
+func (mmUpdatePostgresJWTProvider *ClientMock) UpdatePostgresJWTProviderAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdatePostgresJWTProvider.afterUpdatePostgresJWTProviderCounter)
+}
+
+// UpdatePostgresJWTProviderBeforeCounter returns a count of ClientMock.UpdatePostgresJWTProvider invocations
+func (mmUpdatePostgresJWTProvider *ClientMock) UpdatePostgresJWTProviderBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdatePostgresJWTProvider.beforeUpdatePostgresJWTProviderCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdatePostgresJWTProvider.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdatePostgresJWTProvider *mClientMockUpdatePostgresJWTProvider) Calls() []*ClientMockUpdatePostgresJWTProviderParams {
+	mmUpdatePostgresJWTProvider.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdatePostgresJWTProviderParams, len(mmUpdatePostgresJWTProvider.callArgs))
+	copy(argCopy, mmUpdatePostgresJWTProvider.callArgs)
+
+	mmUpdatePostgresJWTProvider.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdatePostgresJWTProviderDone returns true if the count of the UpdatePostgresJWTProvider invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdatePostgresJWTProviderDone() bool {
+	if m.UpdatePostgresJWTProviderMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdatePostgresJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdatePostgresJWTProviderMock.invocationsDone()
+}
+
+// MinimockUpdatePostgresJWTProviderInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdatePostgresJWTProviderInspect() {
+	for _, e := range m.UpdatePostgresJWTProviderMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdatePostgresJWTProvider at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdatePostgresJWTProviderCounter := mm_atomic.LoadUint64(&m.afterUpdatePostgresJWTProviderCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdatePostgresJWTProviderMock.defaultExpectation != nil && afterUpdatePostgresJWTProviderCounter < 1 {
+		if m.UpdatePostgresJWTProviderMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdatePostgresJWTProvider at\n%s", m.UpdatePostgresJWTProviderMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdatePostgresJWTProvider at\n%s with params: %#v", m.UpdatePostgresJWTProviderMock.defaultExpectation.expectationOrigins.origin, *m.UpdatePostgresJWTProviderMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdatePostgresJWTProvider != nil && afterUpdatePostgresJWTProviderCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdatePostgresJWTProvider at\n%s", m.funcUpdatePostgresJWTProviderOrigin)
+	}
+
+	if !m.UpdatePostgresJWTProviderMock.invocationsDone() && afterUpdatePostgresJWTProviderCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdatePostgresJWTProvider at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdatePostgresJWTProviderMock.expectedInvocations), m.UpdatePostgresJWTProviderMock.expectedInvocationsOrigin, afterUpdatePostgresJWTProviderCounter)
+	}
+}
+
 type mClientMockUpdatePostgresPrivateEndpoint struct {
 	optional           bool
 	mock               *ClientMock
@@ -44008,6 +46290,380 @@ func (m *ClientMock) MinimockUpdateUpgradeWindowInspect() {
 	if !m.UpdateUpgradeWindowMock.invocationsDone() && afterUpdateUpgradeWindowCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.UpdateUpgradeWindow at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.UpdateUpgradeWindowMock.expectedInvocations), m.UpdateUpgradeWindowMock.expectedInvocationsOrigin, afterUpdateUpgradeWindowCounter)
+	}
+}
+
+type mClientMockUpdateWarehouse struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateWarehouseExpectation
+	expectations       []*ClientMockUpdateWarehouseExpectation
+
+	callArgs []*ClientMockUpdateWarehouseParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateWarehouseExpectation specifies expectation struct of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateWarehouseParams
+	paramPtrs          *ClientMockUpdateWarehouseParamPtrs
+	expectationOrigins ClientMockUpdateWarehouseExpectationOrigins
+	results            *ClientMockUpdateWarehouseResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateWarehouseParams contains parameters of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseParams struct {
+	ctx         context.Context
+	warehouseID string
+	u           WarehouseUpdate
+}
+
+// ClientMockUpdateWarehouseParamPtrs contains pointers to parameters of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseParamPtrs struct {
+	ctx         *context.Context
+	warehouseID *string
+	u           *WarehouseUpdate
+}
+
+// ClientMockUpdateWarehouseResults contains results of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseResults struct {
+	wp1 *Warehouse
+	err error
+}
+
+// ClientMockUpdateWarehouseOrigins contains origins of expectations of the Client.UpdateWarehouse
+type ClientMockUpdateWarehouseExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originWarehouseID string
+	originU           string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Optional() *mClientMockUpdateWarehouse {
+	mmUpdateWarehouse.optional = true
+	return mmUpdateWarehouse
+}
+
+// Expect sets up expected params for Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Expect(ctx context.Context, warehouseID string, u WarehouseUpdate) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{}
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.paramPtrs != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateWarehouse.defaultExpectation.params = &ClientMockUpdateWarehouseParams{ctx, warehouseID, u}
+	mmUpdateWarehouse.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateWarehouse.expectations {
+		if minimock.Equal(e.params, mmUpdateWarehouse.defaultExpectation.params) {
+			mmUpdateWarehouse.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateWarehouse.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateWarehouse
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{}
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.params != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Expect")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.paramPtrs == nil {
+		mmUpdateWarehouse.defaultExpectation.paramPtrs = &ClientMockUpdateWarehouseParamPtrs{}
+	}
+	mmUpdateWarehouse.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateWarehouse.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateWarehouse
+}
+
+// ExpectWarehouseIDParam2 sets up expected param warehouseID for Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) ExpectWarehouseIDParam2(warehouseID string) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{}
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.params != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Expect")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.paramPtrs == nil {
+		mmUpdateWarehouse.defaultExpectation.paramPtrs = &ClientMockUpdateWarehouseParamPtrs{}
+	}
+	mmUpdateWarehouse.defaultExpectation.paramPtrs.warehouseID = &warehouseID
+	mmUpdateWarehouse.defaultExpectation.expectationOrigins.originWarehouseID = minimock.CallerInfo(1)
+
+	return mmUpdateWarehouse
+}
+
+// ExpectUParam3 sets up expected param u for Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) ExpectUParam3(u WarehouseUpdate) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{}
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.params != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Expect")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation.paramPtrs == nil {
+		mmUpdateWarehouse.defaultExpectation.paramPtrs = &ClientMockUpdateWarehouseParamPtrs{}
+	}
+	mmUpdateWarehouse.defaultExpectation.paramPtrs.u = &u
+	mmUpdateWarehouse.defaultExpectation.expectationOrigins.originU = minimock.CallerInfo(1)
+
+	return mmUpdateWarehouse
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Inspect(f func(ctx context.Context, warehouseID string, u WarehouseUpdate)) *mClientMockUpdateWarehouse {
+	if mmUpdateWarehouse.mock.inspectFuncUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateWarehouse")
+	}
+
+	mmUpdateWarehouse.mock.inspectFuncUpdateWarehouse = f
+
+	return mmUpdateWarehouse
+}
+
+// Return sets up results that will be returned by Client.UpdateWarehouse
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Return(wp1 *Warehouse, err error) *ClientMock {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	if mmUpdateWarehouse.defaultExpectation == nil {
+		mmUpdateWarehouse.defaultExpectation = &ClientMockUpdateWarehouseExpectation{mock: mmUpdateWarehouse.mock}
+	}
+	mmUpdateWarehouse.defaultExpectation.results = &ClientMockUpdateWarehouseResults{wp1, err}
+	mmUpdateWarehouse.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateWarehouse.mock
+}
+
+// Set uses given function f to mock the Client.UpdateWarehouse method
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Set(f func(ctx context.Context, warehouseID string, u WarehouseUpdate) (wp1 *Warehouse, err error)) *ClientMock {
+	if mmUpdateWarehouse.defaultExpectation != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("Default expectation is already set for the Client.UpdateWarehouse method")
+	}
+
+	if len(mmUpdateWarehouse.expectations) > 0 {
+		mmUpdateWarehouse.mock.t.Fatalf("Some expectations are already set for the Client.UpdateWarehouse method")
+	}
+
+	mmUpdateWarehouse.mock.funcUpdateWarehouse = f
+	mmUpdateWarehouse.mock.funcUpdateWarehouseOrigin = minimock.CallerInfo(1)
+	return mmUpdateWarehouse.mock
+}
+
+// When sets expectation for the Client.UpdateWarehouse which will trigger the result defined by the following
+// Then helper
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) When(ctx context.Context, warehouseID string, u WarehouseUpdate) *ClientMockUpdateWarehouseExpectation {
+	if mmUpdateWarehouse.mock.funcUpdateWarehouse != nil {
+		mmUpdateWarehouse.mock.t.Fatalf("ClientMock.UpdateWarehouse mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateWarehouseExpectation{
+		mock:               mmUpdateWarehouse.mock,
+		params:             &ClientMockUpdateWarehouseParams{ctx, warehouseID, u},
+		expectationOrigins: ClientMockUpdateWarehouseExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateWarehouse.expectations = append(mmUpdateWarehouse.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateWarehouse return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateWarehouseExpectation) Then(wp1 *Warehouse, err error) *ClientMock {
+	e.results = &ClientMockUpdateWarehouseResults{wp1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateWarehouse should be invoked
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Times(n uint64) *mClientMockUpdateWarehouse {
+	if n == 0 {
+		mmUpdateWarehouse.mock.t.Fatalf("Times of ClientMock.UpdateWarehouse mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateWarehouse.expectedInvocations, n)
+	mmUpdateWarehouse.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateWarehouse
+}
+
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) invocationsDone() bool {
+	if len(mmUpdateWarehouse.expectations) == 0 && mmUpdateWarehouse.defaultExpectation == nil && mmUpdateWarehouse.mock.funcUpdateWarehouse == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateWarehouse.mock.afterUpdateWarehouseCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateWarehouse.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateWarehouse implements Client
+func (mmUpdateWarehouse *ClientMock) UpdateWarehouse(ctx context.Context, warehouseID string, u WarehouseUpdate) (wp1 *Warehouse, err error) {
+	mm_atomic.AddUint64(&mmUpdateWarehouse.beforeUpdateWarehouseCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateWarehouse.afterUpdateWarehouseCounter, 1)
+
+	mmUpdateWarehouse.t.Helper()
+
+	if mmUpdateWarehouse.inspectFuncUpdateWarehouse != nil {
+		mmUpdateWarehouse.inspectFuncUpdateWarehouse(ctx, warehouseID, u)
+	}
+
+	mm_params := ClientMockUpdateWarehouseParams{ctx, warehouseID, u}
+
+	// Record call args
+	mmUpdateWarehouse.UpdateWarehouseMock.mutex.Lock()
+	mmUpdateWarehouse.UpdateWarehouseMock.callArgs = append(mmUpdateWarehouse.UpdateWarehouseMock.callArgs, &mm_params)
+	mmUpdateWarehouse.UpdateWarehouseMock.mutex.Unlock()
+
+	for _, e := range mmUpdateWarehouse.UpdateWarehouseMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.wp1, e.results.err
+		}
+	}
+
+	if mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateWarehouseParams{ctx, warehouseID, u}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateWarehouse.t.Errorf("ClientMock.UpdateWarehouse got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.warehouseID != nil && !minimock.Equal(*mm_want_ptrs.warehouseID, mm_got.warehouseID) {
+				mmUpdateWarehouse.t.Errorf("ClientMock.UpdateWarehouse got unexpected parameter warehouseID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.expectationOrigins.originWarehouseID, *mm_want_ptrs.warehouseID, mm_got.warehouseID, minimock.Diff(*mm_want_ptrs.warehouseID, mm_got.warehouseID))
+			}
+
+			if mm_want_ptrs.u != nil && !minimock.Equal(*mm_want_ptrs.u, mm_got.u) {
+				mmUpdateWarehouse.t.Errorf("ClientMock.UpdateWarehouse got unexpected parameter u, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.expectationOrigins.originU, *mm_want_ptrs.u, mm_got.u, minimock.Diff(*mm_want_ptrs.u, mm_got.u))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateWarehouse.t.Errorf("ClientMock.UpdateWarehouse got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateWarehouse.UpdateWarehouseMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateWarehouse.t.Fatal("No results are set for the ClientMock.UpdateWarehouse")
+		}
+		return (*mm_results).wp1, (*mm_results).err
+	}
+	if mmUpdateWarehouse.funcUpdateWarehouse != nil {
+		return mmUpdateWarehouse.funcUpdateWarehouse(ctx, warehouseID, u)
+	}
+	mmUpdateWarehouse.t.Fatalf("Unexpected call to ClientMock.UpdateWarehouse. %v %v %v", ctx, warehouseID, u)
+	return
+}
+
+// UpdateWarehouseAfterCounter returns a count of finished ClientMock.UpdateWarehouse invocations
+func (mmUpdateWarehouse *ClientMock) UpdateWarehouseAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateWarehouse.afterUpdateWarehouseCounter)
+}
+
+// UpdateWarehouseBeforeCounter returns a count of ClientMock.UpdateWarehouse invocations
+func (mmUpdateWarehouse *ClientMock) UpdateWarehouseBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateWarehouse.beforeUpdateWarehouseCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateWarehouse.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateWarehouse *mClientMockUpdateWarehouse) Calls() []*ClientMockUpdateWarehouseParams {
+	mmUpdateWarehouse.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateWarehouseParams, len(mmUpdateWarehouse.callArgs))
+	copy(argCopy, mmUpdateWarehouse.callArgs)
+
+	mmUpdateWarehouse.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateWarehouseDone returns true if the count of the UpdateWarehouse invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateWarehouseDone() bool {
+	if m.UpdateWarehouseMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateWarehouseMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateWarehouseMock.invocationsDone()
+}
+
+// MinimockUpdateWarehouseInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateWarehouseInspect() {
+	for _, e := range m.UpdateWarehouseMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateWarehouse at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateWarehouseCounter := mm_atomic.LoadUint64(&m.afterUpdateWarehouseCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateWarehouseMock.defaultExpectation != nil && afterUpdateWarehouseCounter < 1 {
+		if m.UpdateWarehouseMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateWarehouse at\n%s", m.UpdateWarehouseMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateWarehouse at\n%s with params: %#v", m.UpdateWarehouseMock.defaultExpectation.expectationOrigins.origin, *m.UpdateWarehouseMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateWarehouse != nil && afterUpdateWarehouseCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateWarehouse at\n%s", m.funcUpdateWarehouseOrigin)
+	}
+
+	if !m.UpdateWarehouseMock.invocationsDone() && afterUpdateWarehouseCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateWarehouse at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateWarehouseMock.expectedInvocations), m.UpdateWarehouseMock.expectedInvocationsOrigin, afterUpdateWarehouseCounter)
 	}
 }
 
@@ -49167,6 +51823,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockCreatePostgresInspect()
 
+			m.MinimockCreatePostgresJWTProviderInspect()
+
 			m.MinimockCreatePostgresPrivateEndpointInspect()
 
 			m.MinimockCreatePostgresReadReplicaInspect()
@@ -49202,6 +51860,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockDeleteNotificationDestinationInspect()
 
 			m.MinimockDeletePostgresInspect()
+
+			m.MinimockDeletePostgresJWTProviderInspect()
 
 			m.MinimockDeletePostgresPrivateEndpointInspect()
 
@@ -49267,6 +51927,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockGetPostgresConfigInspect()
 
+			m.MinimockGetPostgresJWTProviderInspect()
+
 			m.MinimockGetPostgresPrivateEndpointInspect()
 
 			m.MinimockGetQueryAPIEndpointInspect()
@@ -49303,6 +51965,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockGetUpgradeWindowInspect()
 
+			m.MinimockGetWarehouseInspect()
+
 			m.MinimockListMemberNotificationSettingsInspect()
 
 			m.MinimockListMembersInspect()
@@ -49314,6 +51978,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockListNotificationTypesInspect()
 
 			m.MinimockListPostgresInspect()
+
+			m.MinimockListPostgresJWTProvidersInspect()
 
 			m.MinimockListReversePrivateEndpointsInspect()
 
@@ -49363,6 +52029,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockUpdatePostgresInspect()
 
+			m.MinimockUpdatePostgresJWTProviderInspect()
+
 			m.MinimockUpdatePostgresPrivateEndpointInspect()
 
 			m.MinimockUpdateQueryAPIEndpointInspect()
@@ -49386,6 +52054,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockUpdateSnapshotConfigurationInspect()
 
 			m.MinimockUpdateUpgradeWindowInspect()
+
+			m.MinimockUpdateWarehouseInspect()
 
 			m.MinimockUploadUDFArchiveInspect()
 
@@ -49444,6 +52114,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockCreateJWTProviderDone() &&
 		m.MinimockCreateNotificationDestinationDone() &&
 		m.MinimockCreatePostgresDone() &&
+		m.MinimockCreatePostgresJWTProviderDone() &&
 		m.MinimockCreatePostgresPrivateEndpointDone() &&
 		m.MinimockCreatePostgresReadReplicaDone() &&
 		m.MinimockCreateQueryAPIEndpointDone() &&
@@ -49462,6 +52133,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockDeleteJWTProviderDone() &&
 		m.MinimockDeleteNotificationDestinationDone() &&
 		m.MinimockDeletePostgresDone() &&
+		m.MinimockDeletePostgresJWTProviderDone() &&
 		m.MinimockDeletePostgresPrivateEndpointDone() &&
 		m.MinimockDeleteQueryAPIEndpointDone() &&
 		m.MinimockDeleteQueryEndpointDone() &&
@@ -49494,6 +52166,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetPostgresDone() &&
 		m.MinimockGetPostgresCaCertificatesDone() &&
 		m.MinimockGetPostgresConfigDone() &&
+		m.MinimockGetPostgresJWTProviderDone() &&
 		m.MinimockGetPostgresPrivateEndpointDone() &&
 		m.MinimockGetQueryAPIEndpointDone() &&
 		m.MinimockGetQueryEndpointDone() &&
@@ -49512,12 +52185,14 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetUDFDone() &&
 		m.MinimockGetUDFAttachmentDone() &&
 		m.MinimockGetUpgradeWindowDone() &&
+		m.MinimockGetWarehouseDone() &&
 		m.MinimockListMemberNotificationSettingsDone() &&
 		m.MinimockListMembersDone() &&
 		m.MinimockListNotificationDestinationsDone() &&
 		m.MinimockListNotificationRoutingDone() &&
 		m.MinimockListNotificationTypesDone() &&
 		m.MinimockListPostgresDone() &&
+		m.MinimockListPostgresJWTProvidersDone() &&
 		m.MinimockListReversePrivateEndpointsDone() &&
 		m.MinimockListRolesDone() &&
 		m.MinimockListSSHKeysDone() &&
@@ -49542,6 +52217,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockUpdateOrganizationDone() &&
 		m.MinimockUpdateOrganizationPrivateEndpointsDone() &&
 		m.MinimockUpdatePostgresDone() &&
+		m.MinimockUpdatePostgresJWTProviderDone() &&
 		m.MinimockUpdatePostgresPrivateEndpointDone() &&
 		m.MinimockUpdateQueryAPIEndpointDone() &&
 		m.MinimockUpdateReplicaAwareRoutingDone() &&
@@ -49554,6 +52230,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockUpdateServicePasswordDone() &&
 		m.MinimockUpdateSnapshotConfigurationDone() &&
 		m.MinimockUpdateUpgradeWindowDone() &&
+		m.MinimockUpdateWarehouseDone() &&
 		m.MinimockUploadUDFArchiveDone() &&
 		m.MinimockValidateByocInfrastructureDone() &&
 		m.MinimockValidateSSHKeyDone() &&

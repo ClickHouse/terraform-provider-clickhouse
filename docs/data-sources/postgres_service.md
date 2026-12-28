@@ -75,6 +75,7 @@ output "host" {
 - `hostname` (String) Network hostname for client connections.
 - `ip_access` (Attributes List) IPv4 TCP access list. IPv6 rules are not included. (see [below for nested schema](#nestedatt--ip_access))
 - `is_primary` (Boolean) True for a primary; false for a read replica.
+- `mcp_enabled` (Boolean) Whether remote MCP clients can reach the Postgres service. A read replica reports its primary's setting. `false` and unset both mean MCP access is off.
 - `name` (String) Human-readable name.
 - `pg_config` (Map of String) Postgres server parameters currently set on the instance. Read-only; a string map.
 - `pgbouncer_config` (Map of String) PgBouncer parameters currently set on the instance. Read-only; a string map.

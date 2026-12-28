@@ -194,6 +194,20 @@ with a "protected from deletion" error. To delete the service, set
 - Cannot be set on a live read replica: the server rejects direct
   modifications to replicas.
 
+## MCP access
+
+Set `mcp_enabled = true` to let remote MCP clients reach the service. While it
+is `false`, MCP requests to the service are refused.
+
+- The API does not accept the setting on create, so the provider creates the
+  service, waits for it to be running, and then turns MCP access on with an
+  update.
+- Removing the attribute from configuration leaves the current setting
+  unchanged.
+- If ClickHouse Cloud does not confirm the setting, the apply fails.
+- A read replica reports its primary's setting and cannot be set directly:
+  the server rejects direct modifications to replicas. Set it on the primary.
+
 ## Out-of-band changes
 
 - **Password rotated externally**: invisible to Terraform — the API does not

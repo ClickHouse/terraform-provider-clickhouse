@@ -143,6 +143,14 @@ description: |-
   unchanged.Only available for organizations with deletion protection enabled. If
   ClickHouse Cloud does not confirm the setting, the apply fails.Cannot be set on a live read replica: the server rejects direct
   modifications to replicas.
+  MCP access
+  Set mcp_enabled = true to let remote MCP clients reach the service. While it
+  is false, MCP requests to the service are refused.
+  The API does not accept the setting on create, so the provider creates the
+  service, waits for it to be running, and then turns MCP access on with an
+  update.Removing the attribute from configuration leaves the current setting
+  unchanged.If ClickHouse Cloud does not confirm the setting, the apply fails.A read replica reports its primary's setting and cannot be set directly:
+  the server rejects direct modifications to replicas. Set it on the primary.
   Out-of-band changes
   Password rotated externally: invisible to Terraform — the API does not
   return credentials, so refresh cannot detect it. The next Terraform-driven
@@ -374,6 +382,20 @@ with a "protected from deletion" error. To delete the service, set
 - Cannot be set on a live read replica: the server rejects direct
   modifications to replicas.
 
+## MCP access
+
+Set `mcp_enabled = true` to let remote MCP clients reach the service. While it
+is `false`, MCP requests to the service are refused.
+
+- The API does not accept the setting on create, so the provider creates the
+  service, waits for it to be running, and then turns MCP access on with an
+  update.
+- Removing the attribute from configuration leaves the current setting
+  unchanged.
+- If ClickHouse Cloud does not confirm the setting, the apply fails.
+- A read replica reports its primary's setting and cannot be set directly:
+  the server rejects direct modifications to replicas. Set it on the primary.
+
 ## Out-of-band changes
 
 - **Password rotated externally**: invisible to Terraform — the API does not
@@ -462,6 +484,7 @@ resource "clickhouse_postgres_service" "example" {
 - `deletion_protection` (Boolean) Prevent the Postgres service from being deleted. While `true`, `terraform destroy` and any change that replaces the service fail. To delete the service, first set this to `false` in its own apply. Removing the attribute from configuration leaves the current setting unchanged. The API does not accept this setting on create, so the provider turns it on with an update once the new service is running. Only available for organizations with deletion protection enabled. Cannot be set on a live read replica (the server rejects direct modifications to replicas).
 - `ha_type` (String) High-availability mode. One of 'none' (single replica), 'async' (asynchronous replica), or 'sync' (synchronous replica). Mutable post-create; an HA flip triggers a transition. Omitting the attribute preserves the prior value (the server defaults to 'none' on Create); to actively downgrade, set 'ha_type = "none"' explicitly. Omit for a read replica or point-in-time restore (inherited from the source).
 - `ip_access` (Attributes List) IPv4 TCP access list. Omit to preserve existing rules or use the public defaults on creation. An empty list blocks public access on standard creation; on update it removes IPv4 rules only. IPv6 rules are not managed. (see [below for nested schema](#nestedatt--ip_access))
+- `mcp_enabled` (Boolean) Allow remote MCP clients to reach the Postgres service. While `false`, MCP requests to the service are refused. Removing the attribute from configuration leaves the current setting unchanged. The API does not accept this setting on create, so the provider turns it on with an update once the new service is running. A read replica reports its primary's setting and cannot be set directly (the server rejects direct modifications to replicas).
 - `password` (String, Sensitive) Superuser password. Config-owned: the API does not return the password, so Terraform manages exactly the value declared here and never reads it back. One of `password` or `password_wo` is required for a standard service; forbidden for a read replica (it inherits the primary's superuser); optional for a point-in-time restore (omit to keep the source's password, which Terraform then does not track). Changing this value rotates the password (PATCH /password). Must be ≥12 chars with at least one lowercase, one uppercase, and one digit. Stored in (sensitive) state — prefer `password_wo` to keep it out of state. `terraform import` cannot recover the live password — the configured value is rotated in on the first apply after import.
 - `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Superuser password, write-only: applied to the service but never persisted to Terraform state (requires Terraform >= 1.11). Preferred over `password`. Requires `password_wo_version`; increment the version to rotate to the current `password_wo` value. Same complexity rules as `password`. Forbidden for a read replica.
 - `password_wo_version` (Number) Version number for `password_wo`. Increment to trigger a password rotation using the current `password_wo` value.
