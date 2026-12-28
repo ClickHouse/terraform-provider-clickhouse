@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -1260,6 +1261,9 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 							"table_mappings": schema.SetNestedAttribute{
 								Description: "Table mappings from Postgres source to ClickHouse destination.",
 								Required:    true,
+								Validators: []validator.Set{
+									setvalidator.SizeAtLeast(1),
+								},
 								NestedObject: schema.NestedAttributeObject{
 									Attributes: map[string]schema.Attribute{
 										"source_schema_name": schema.StringAttribute{
@@ -1589,6 +1593,9 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 							"table_mappings": schema.SetNestedAttribute{
 								Description: "Table mappings from MySQL source to ClickHouse destination.",
 								Required:    true,
+								Validators: []validator.Set{
+									setvalidator.SizeAtLeast(1),
+								},
 								NestedObject: schema.NestedAttributeObject{
 									Attributes: map[string]schema.Attribute{
 										"source_schema_name": schema.StringAttribute{
@@ -1822,6 +1829,9 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 							"table_mappings": schema.ListNestedAttribute{
 								Description: "Table mappings from BigQuery source to ClickHouse destination.",
 								Required:    true,
+								Validators: []validator.List{
+									listvalidator.SizeAtLeast(1),
+								},
 								PlanModifiers: []planmodifier.List{
 									listplanmodifier.RequiresReplace(),
 								},
@@ -2076,6 +2086,9 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 							"table_mappings": schema.SetNestedAttribute{
 								Description: "Collection mappings from MongoDB source to ClickHouse destination.",
 								Required:    true,
+								Validators: []validator.Set{
+									setvalidator.SizeAtLeast(1),
+								},
 								NestedObject: schema.NestedAttributeObject{
 									Attributes: map[string]schema.Attribute{
 										"source_database_name": schema.StringAttribute{
