@@ -100,6 +100,719 @@ resource "clickhouse_clickpipe" "kafka_clickpipe" {
 }
 ```
 
+```terraform
+# Query-based CDC: each table is polled using a TIMESTAMP watermark column.
+resource "clickhouse_clickpipe" "bigquery_cdc_query_based_clickpipe" {
+  name = "BigQuery CDC (query based) ClickPipe"
+
+  service_id = "dc189652-b621-4bee-9088-b5b4c3f88626"
+
+  source = {
+    bigquery = {
+      snapshot_staging_path = "gs://my-staging-bucket/"
+
+      credentials = {
+        # Base64-encoded service account JSON key
+        service_account_file = "ewogICJuYW1lIjogInByb2plY3RzL1BST0pFQ1RfSUQvc2VydmljZUFjY291bnRzL1NFUlZJQ0VfQUNDT1VOVF9FTUFJTC9rZXlzL0tFWV9JRCIsCiAgInByaXZhdGVLZXlUeXBlIjogIlRZUEVfR09PR0xFX0NSRURFTlRJQUxTX0ZJTEUiLAogICJwcml2YXRlS2V5RGF0YSI6ICJFTkNPREVEX1BSSVZBVEVfS0VZIiwKICAidmFsaWRBZnRlclRpbWUiOiAiREFURSIsCiAgInZhbGlkQmVmb3JlVGltZSI6ICJEQVRFIiwKICAia2V5QWxnb3JpdGhtIjogIktFWV9BTEdfUlNBXzIwNDgiCn0="
+      }
+
+      settings = {
+        replication_mode                = "cdc"
+        replication_method              = "query_based"
+        sync_interval_seconds           = 60
+        sync_delay_seconds              = 60
+        query_cdc_pull_sync_parallelism = 4
+      }
+
+      table_mappings = [{
+        source_dataset_name        = "test_dataset"
+        source_table               = "test_table"
+        target_table               = "test_table_cdc"
+        query_cdc_watermark_column = "updated_at"
+      }]
+    }
+  }
+
+  destination = {
+    database = "default"
+  }
+}
+
+# Events-based CDC: changes are read from the BigQuery change history.
+resource "clickhouse_clickpipe" "bigquery_cdc_events_based_clickpipe" {
+  name = "BigQuery CDC (events based) ClickPipe"
+
+  service_id = "dc189652-b621-4bee-9088-b5b4c3f88626"
+
+  source = {
+    bigquery = {
+      snapshot_staging_path = "gs://my-staging-bucket/"
+
+      credentials = {
+        # Base64-encoded service account JSON key
+        service_account_file = "ewogICJuYW1lIjogInByb2plY3RzL1BST0pFQ1RfSUQvc2VydmljZUFjY291bnRzL1NFUlZJQ0VfQUNDT1VOVF9FTUFJTC9rZXlzL0tFWV9JRCIsCiAgInByaXZhdGVLZXlUeXBlIjogIlRZUEVfR09PR0xFX0NSRURFTlRJQUxTX0ZJTEUiLAogICJwcml2YXRlS2V5RGF0YSI6ICJFTkNPREVEX1BSSVZBVEVfS0VZIiwKICAidmFsaWRBZnRlclRpbWUiOiAiREFURSIsCiAgInZhbGlkQmVmb3JlVGltZSI6ICJEQVRFIiwKICAia2V5QWxnb3JpdGhtIjogIktFWV9BTEdfUlNBXzIwNDgiCn0="
+      }
+
+      settings = {
+        # `cdc_only` skips the initial snapshot and only replicates new changes.
+        replication_mode   = "cdc_only"
+        replication_method = "events_based"
+      }
+
+      table_mappings = [{
+        source_dataset_name = "test_dataset"
+        source_table        = "test_table"
+        target_table        = "test_table_events"
+        events_function     = "changes"
+      }]
+    }
+  }
+
+  destination = {
+    database = "default"
+  }
+}
+```
+
+```terraform
+resource "clickhouse_clickpipe" "bigquery_snapshot_clickpipe" {
+  name = "BigQuery Snapshot ClickPipe"
+
+  service_id = "dc189652-b621-4bee-9088-b5b4c3f88626"
+
+  source = {
+    bigquery = {
+      snapshot_staging_path = "gs://my-staging-bucket/"
+
+      credentials = {
+        # Base64-encoded service account JSON key
+        service_account_file = "ewogICJuYW1lIjogInByb2plY3RzL1BST0pFQ1RfSUQvc2VydmljZUFjY291bnRzL1NFUlZJQ0VfQUNDT1VOVF9FTUFJTC9rZXlzL0tFWV9JRCIsCiAgInByaXZhdGVLZXlUeXBlIjogIlRZUEVfR09PR0xFX0NSRURFTlRJQUxTX0ZJTEUiLAogICJwcml2YXRlS2V5RGF0YSI6ICJFTkNPREVEX1BSSVZBVEVfS0VZIiwKICAidmFsaWRBZnRlclRpbWUiOiAiREFURSIsCiAgInZhbGlkQmVmb3JlVGltZSI6ICJEQVRFIiwKICAia2V5QWxnb3JpdGhtIjogIktFWV9BTEdfUlNBXzIwNDgiCn0="
+      }
+
+      settings = {
+        replication_mode = "snapshot"
+      }
+
+      table_mappings = [{
+        source_dataset_name = "test_dataset"
+        source_table        = "test_table"
+        target_table        = "test_table_snapshot"
+      }]
+    }
+  }
+
+  destination = {
+    database = "default"
+  }
+}
+```
+
+```terraform
+data "clickhouse_clickpipes_service_context" "service" {
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+}
+
+resource "google_project_iam_member" "gcmk_client" {
+  project = "customer-source-project"
+  role    = "roles/managedkafka.client"
+  member  = "serviceAccount:${data.clickhouse_clickpipes_service_context.service.gcp_workload_identity.principal}"
+}
+
+resource "clickhouse_clickpipe" "gcmk_workload_identity" {
+  name       = "GCMK workload identity ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source = {
+    kafka = {
+      type           = "gcmk"
+      format         = "JSONEachRow"
+      brokers        = "bootstrap.kafka.us-central1.managedkafka.customer-source-project.cloud.goog:9092"
+      topics         = "events"
+      authentication = "SERVICE_ACCOUNT_WORKLOAD_IDENTITY"
+    }
+  }
+
+  destination = {
+    table         = "events"
+    managed_table = true
+    table_definition = {
+      engine = {
+        type = "MergeTree"
+      }
+    }
+    columns = [
+      {
+        name = "id"
+        type = "String"
+      }
+    ]
+  }
+
+  field_mappings = [
+    {
+      source_field      = "id"
+      destination_field = "id"
+    }
+  ]
+
+  depends_on = [google_project_iam_member.gcmk_client]
+}
+
+resource "google_project_iam_member" "bigquery_data_viewer" {
+  project = "customer-source-project"
+  role    = "roles/bigquery.dataViewer"
+  member  = "serviceAccount:${data.clickhouse_clickpipes_service_context.service.gcp_workload_identity.principal}"
+}
+
+resource "google_project_iam_member" "bigquery_job_user" {
+  project = "customer-source-project"
+  role    = "roles/bigquery.jobUser"
+  member  = "serviceAccount:${data.clickhouse_clickpipes_service_context.service.gcp_workload_identity.principal}"
+}
+
+resource "google_project_iam_member" "bigquery_staging_object_admin" {
+  project = "customer-source-project"
+  role    = "roles/storage.objectAdmin"
+  member  = "serviceAccount:${data.clickhouse_clickpipes_service_context.service.gcp_workload_identity.principal}"
+}
+
+resource "google_project_iam_member" "bigquery_staging_bucket_viewer" {
+  project = "customer-source-project"
+  role    = "roles/storage.bucketViewer"
+  member  = "serviceAccount:${data.clickhouse_clickpipes_service_context.service.gcp_workload_identity.principal}"
+}
+
+resource "clickhouse_clickpipe" "bigquery_workload_identity" {
+  name       = "BigQuery workload identity ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source = {
+    bigquery = {
+      authentication        = "SERVICE_ACCOUNT_WORKLOAD_IDENTITY"
+      project_id            = "customer-source-project"
+      snapshot_staging_path = "gs://customer-staging-bucket/clickpipes/"
+
+      settings = {
+        replication_mode = "snapshot"
+      }
+
+      table_mappings = [{
+        source_dataset_name = "analytics"
+        source_table        = "events"
+        target_table        = "events"
+      }]
+    }
+  }
+
+  destination = {
+    database = "default"
+  }
+
+  depends_on = [
+    google_project_iam_member.bigquery_data_viewer,
+    google_project_iam_member.bigquery_job_user,
+    google_project_iam_member.bigquery_staging_object_admin,
+    google_project_iam_member.bigquery_staging_bucket_viewer,
+  ]
+}
+```
+
+```terraform
+# Requires the AWS Glue schema registry to be enabled for the organization.
+resource "clickhouse_clickpipe" "kafka_glue" {
+  name       = "My Kafka Glue ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source = {
+    kafka = {
+      type = "msk"
+      # Use "Protobuf" to decode Protobuf records through the same registry.
+      format  = "AvroConfluent"
+      brokers = "b-1.my-cluster.kafka.us-east-1.amazonaws.com:9098"
+      topics  = "orders"
+
+      authentication = "IAM_ROLE"
+      iam_role       = "arn:aws:iam::123456789012:role/clickpipes"
+
+      schema_registry = {
+        type = "glue"
+        glue = {
+          region        = "us-east-1"
+          registry_name = "orders-registry"
+          # Optional with IAM broker authentication, where it defaults to the broker's IAM identity.
+          # Required for any other broker authentication.
+          role_arn = "arn:aws:iam::123456789012:role/GlueRegistryAccess"
+        }
+      }
+    }
+  }
+
+  destination = {
+    table         = "orders"
+    managed_table = true
+
+    table_definition = {
+      engine = {
+        type = "MergeTree"
+      }
+    }
+
+    columns = [
+      {
+        name = "order_id"
+        type = "String"
+      }
+    ]
+  }
+}
+```
+
+```terraform
+resource "clickhouse_clickpipe" "kafka_protobuf" {
+  name       = "My Kafka Protobuf ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source = {
+    kafka = {
+      type            = "confluent"
+      format          = "Protobuf"
+      brokers         = "my-kafka-broker:9092"
+      topics          = "events"
+      protobuf_schema = filebase64("${path.module}/event.proto")
+
+      credentials = {
+        username = "user"
+        password = "***"
+      }
+    }
+  }
+
+  destination = {
+    table         = "events"
+    managed_table = true
+
+    table_definition = {
+      engine = {
+        type = "MergeTree"
+      }
+    }
+
+    columns = [
+      {
+        name = "id"
+        type = "String"
+      }
+    ]
+  }
+}
+```
+
+```terraform
+# Requires the AWS Glue schema registry for Kinesis to be enabled for the organization.
+resource "clickhouse_clickpipe" "kinesis_glue" {
+  name       = "My Kinesis Glue ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source = {
+    kinesis = {
+      # Use "Protobuf" to decode Protobuf records through the same registry.
+      format         = "AvroConfluent"
+      stream_name    = "orders"
+      region         = "us-east-1"
+      iterator_type  = "TRIM_HORIZON"
+      authentication = "IAM_ROLE"
+      iam_role       = "arn:aws:iam::123456789012:role/clickpipes"
+
+      schema_registry = {
+        type               = "glue"
+        glue_region        = "us-east-1"
+        glue_registry_name = "orders-registry"
+        # Optional. Defaults to the IAM identity of the Kinesis source.
+        glue_role_arn = "arn:aws:iam::123456789012:role/GlueRegistryAccess"
+      }
+    }
+  }
+
+  destination = {
+    table         = "orders"
+    managed_table = true
+
+    table_definition = {
+      engine = {
+        type = "MergeTree"
+      }
+    }
+
+    columns = [
+      {
+        name = "order_id"
+        type = "String"
+      }
+    ]
+  }
+}
+```
+
+```terraform
+# Requires Kinesis Protobuf schema upload to be enabled for the organization.
+resource "clickhouse_clickpipe" "kinesis_protobuf" {
+  name       = "My Kinesis Protobuf ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source = {
+    kinesis = {
+      format          = "Protobuf"
+      stream_name     = "events"
+      region          = "us-east-1"
+      iterator_type   = "TRIM_HORIZON"
+      authentication  = "IAM_ROLE"
+      iam_role        = "arn:aws:iam::123456789012:role/clickpipes"
+      protobuf_schema = filebase64("${path.module}/event.proto")
+    }
+  }
+
+  destination = {
+    table         = "events"
+    managed_table = true
+
+    table_definition = {
+      engine = {
+        type = "MergeTree"
+      }
+    }
+
+    columns = [
+      {
+        name = "id"
+        type = "String"
+      }
+    ]
+  }
+}
+```
+
+```terraform
+resource "clickhouse_clickpipe" "mongodb_cdc_clickpipe" {
+  name       = "My MongoDB CDC ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source {
+    mongodb {
+      uri             = "mongodb+srv://cluster0.example.mongodb.net"
+      read_preference = "secondaryPreferred"
+
+      credentials {
+        username = "mongo_user"
+        password = "***"
+      }
+
+      settings {
+        replication_mode = "cdc"
+
+        # Optional: Sync interval for polling changes (seconds)
+        sync_interval_seconds = 30
+
+        # Optional: Number of rows to pull per batch
+        pull_batch_size = 500
+
+        # Optional: Number of parallel workers per collection during the initial
+        # snapshot. Can only be set at creation time (changing it replaces the pipe).
+        initial_load_parallelism = 4
+
+        # Optional: Number of rows per partition during snapshot
+        snapshot_num_rows_per_partition = 100000
+
+        # Optional: Number of collections to snapshot in parallel
+        snapshot_number_of_parallel_tables = 2
+
+        # Optional: Enable hard delete behavior in ReplacingMergeTree
+        # delete_on_merge = true
+
+        # Optional: Store JSON values in native ClickHouse JSON format
+        # use_json_native_format = true
+      }
+
+      table_mappings {
+        source_database_name = "mydb"
+        source_collection    = "users"
+        target_table         = "mydb_users"
+
+        # Optional: Specify table engine (default: ReplacingMergeTree)
+        # table_engine = "ReplacingMergeTree"
+      }
+
+      table_mappings {
+        source_database_name = "mydb"
+        source_collection    = "orders"
+        target_table         = "mydb_orders"
+
+        # Optional: Persist the full deleted document instead of only its _id.
+        # Requires changeStreamPreAndPostImages on the source collection.
+        # persist_deleted_documents = true
+      }
+    }
+  }
+
+  destination {
+    database = "default"
+
+    # Note: For MongoDB CDC, tables are automatically created
+    # based on the table_mappings configuration.
+    # The destination.table and destination.columns fields are not used.
+  }
+}
+```
+
+```terraform
+resource "clickhouse_clickpipe" "mongodb_structured_ingestion" {
+  name       = "My MongoDB structured ingestion ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source = {
+    mongodb = {
+      uri             = "mongodb+srv://cluster0.example.mongodb.net"
+      read_preference = "secondaryPreferred"
+
+      credentials = {
+        username = "mongo_user"
+        password = "***"
+      }
+
+      settings = {
+        replication_mode = "cdc"
+      }
+
+      table_mappings = [
+        {
+          # Inferred schema: columns are omitted, so their types are inferred
+          # from a sample of the collection documents when the mapping is created,
+          # and the state records the inferred columns that are not excluded.
+          # Not available when the pipe uses ssh_key_resource_id.
+          source_database_name = "blade_runner"
+          source_collection    = "replicants"
+          target_table         = "structured_replicants"
+
+          structured_ingestion = {
+            # Optional: leave inferred columns out of replication
+            excluded_columns = ["internal_notes"]
+
+            # Optional: infer the columns again when the collection is resynced
+            # (see resync_version), instead of keeping the current ones.
+            reinfer_columns_on_resync = true
+          }
+        },
+        {
+          # Provided schema: columns are taken as given. Required when the pipe
+          # uses ssh_key_resource_id. The _id key is always replicated as String.
+          source_database_name = "blade_runner"
+          source_collection    = "missions"
+          target_table         = "structured_missions"
+          table_engine         = "ReplacingMergeTree"
+
+          structured_ingestion = {
+            columns = [
+              { name = "inception_date", type = "DateTime64(9)" },
+              { name = "model", type = "String" },
+              { name = "name", type = "String" },
+            ]
+
+            # Optional settings, also available with inferred columns.
+            # To skip a field, leave it out of columns: excluded_columns
+            # only applies to inferred columns.
+            sorting_keys           = ["name"]
+            partition_by_expr      = "toYYYYMM(inception_date)"
+            drop_unexpected_values = false
+          }
+        },
+      ]
+    }
+  }
+
+  destination = {
+    database = "default"
+  }
+}
+```
+
+```terraform
+resource "clickhouse_clickpipe" "postgres_cdc_clickpipe" {
+  name       = "My Postgres CDC ClickPipe"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source {
+    postgres {
+      # Can also use a reverse private endpoint DNS name for secure private connectivity:
+      # host = clickhouse_clickpipes_reverse_private_endpoint.endpoint.dns_names[0]
+      host     = "postgres.example.com"
+      port     = 5432
+      database = "mydb"
+
+      credentials {
+        username = "postgres_user"
+        password = "***"
+      }
+
+      settings {
+        replication_mode = "cdc"
+
+        # Optional: Sync interval for polling changes (seconds)
+        sync_interval_seconds = 60
+
+        # Optional: Number of rows to pull per batch
+        pull_batch_size = 100000
+
+        # Optional: Allow nullable columns in destination tables
+        allow_nullable_columns = true
+
+        # Optional: Store Postgres json/jsonb columns as native ClickHouse JSON instead of String.
+        # Non-object values are wrapped as {"_value": ...}; json[]/jsonb[] become Array(JSON).
+        # Requires ClickHouse 25.3+. Can only be set at creation time.
+        # use_json_native_format = true
+
+        # Optional: Number of parallel workers for initial snapshot load
+        initial_load_parallelism = 4
+
+        # Optional: Number of rows per partition during snapshot
+        snapshot_num_rows_per_partition = 100000
+
+        # Optional: Number of tables to snapshot in parallel
+        snapshot_number_of_parallel_tables = 1
+
+        # Optional: Publication name (system-managed if not specified)
+        # publication_name = "my_publication"
+
+        # Optional: Replication slot name (system-managed if not specified)
+        # replication_slot_name = "my_replication_slot"
+
+        # Optional: Enable failover slots for high availability
+        # enable_failover_slots = true
+      }
+
+      table_mappings {
+        source_schema_name = "public"
+        source_table       = "users"
+        target_table       = "public_users"
+
+        # Optional: Columns to exclude from replication
+        # excluded_columns = ["password_hash", "internal_notes"]
+
+        # Optional: Use custom sorting key
+        # use_custom_sorting_key = true
+        # sorting_keys = ["id", "created_at"]
+
+        # Optional: Specify table engine (default: ReplacingMergeTree)
+        # table_engine = "ReplacingMergeTree"
+
+        # Optional: Change this value to resync the table from a fresh snapshot.
+        # Setting it for the first time resyncs nothing. Changing other settings
+        # of an existing mapping requires changing it too.
+        # resync_version = 1
+      }
+
+      table_mappings {
+        source_schema_name = "public"
+        source_table       = "orders"
+        target_table       = "public_orders"
+      }
+    }
+  }
+
+  destination {
+    database = "default"
+
+    # Note: For Postgres CDC, table and columns are automatically created
+    # based on the source schema and table_mappings configuration.
+    # The destination.table and destination.columns fields are not used.
+  }
+}
+```
+
+```terraform
+resource "clickhouse_clickpipe" "pubsub_latest" {
+  name       = "pubsub-latest"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  scaling = {
+    replicas               = 2
+    replica_cpu_millicores = 250
+    replica_memory_gb      = 1.0
+  }
+
+  source = {
+    pubsub = {
+      format         = "JSONEachRow"
+      project_id     = "my-gcp-project"
+      topic          = "events"
+      authentication = "SERVICE_ACCOUNT"
+      seek_type      = "latest"
+
+      service_account_key = {
+        service_account_file = var.gcp_service_account_b64
+      }
+    }
+  }
+
+  destination = {
+    table         = "events"
+    managed_table = true
+
+    table_definition = {
+      engine = {
+        type = "MergeTree"
+      }
+    }
+
+    columns = [
+      {
+        name = "id"
+        type = "UInt64"
+      }
+    ]
+  }
+}
+
+resource "clickhouse_clickpipe" "pubsub_timestamp" {
+  name       = "pubsub-from-timestamp"
+  service_id = "e9465b4b-f7e5-4937-8e21-8d508b02843d"
+
+  source = {
+    pubsub = {
+      format          = "Avro"
+      project_id      = "my-gcp-project"
+      topic           = "events"
+      authentication  = "SERVICE_ACCOUNT"
+      seek_type       = "timestamp"
+      seek_timestamp  = "2026-04-10T12:00:00Z"
+      filter          = "attributes.env = \"prod\""
+      enable_ordering = false
+      ack_deadline    = 120
+
+      service_account_key = {
+        service_account_file = var.gcp_service_account_b64
+      }
+    }
+  }
+
+  destination = {
+    table         = "events"
+    managed_table = true
+
+    table_definition = {
+      engine = {
+        type = "MergeTree"
+      }
+    }
+
+    columns = [
+      {
+        name = "id"
+        type = "UInt64"
+      }
+    ]
+  }
+}
+```
+
 <!-- schema generated by tfplugindocs -->
 ## Schema
 

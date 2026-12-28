@@ -14,7 +14,7 @@ Thanks for your interest in contributing to the ClickHouse Terraform provider.
 
    This symlinks the committed [`.githooks/`](.githooks/) hooks (`pre-commit`
    and `commit-msg`) into `.git/hooks/`. Most tooling is fetched on demand by the
-   Make targets: `golangci-lint` and the patched `tfplugindocs` are downloaded
+   Make targets: `golangci-lint` and `tfplugindocs` are downloaded
    automatically the first time you run `make fmt` / `make docs`, and
    `adr-tool` / `go-test-coverage` are `go tool` dependencies pinned in
    [`go.mod`](go.mod). Only [`goreleaser`](https://goreleaser.com) must be
