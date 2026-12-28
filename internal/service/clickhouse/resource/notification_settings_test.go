@@ -9,8 +9,11 @@ import (
 	"github.com/gojuno/minimock/v3"
 	"github.com/google/go-cmp/cmp"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -137,7 +140,7 @@ func TestNotificationSettingsDriftKeepsTheRuleRemovable(t *testing.T) {
 
 	// The rule is gone from the configuration now: the request has to hand the
 	// setting back to the platform default.
-	got, err := notificationSettingsRequest(nil, prior, nil, priorChannels)
+	got, err := notificationSettingsRequest(notificationSettingsResourceName, nil, prior, nil, priorChannels)
 	if err != nil {
 		t.Fatalf("notificationSettingsRequest: %v", err)
 	}
@@ -376,7 +379,7 @@ func TestNotificationSettingsCreateSendsTheDeclaredRules(t *testing.T) {
 // rejected: the cap belongs to the API, and the provider refusing one rule early
 // would block a configuration that applies.
 func TestNotificationSettingsRequestAcceptsTheLargestRequestTheAPITakes(t *testing.T) {
-	rules, err := notificationSettingsRequest(manyRules(api.NotificationSettingsMaxRules), nil, []string{"ui"}, nil)
+	rules, err := notificationSettingsRequest(notificationSettingsResourceName, manyRules(api.NotificationSettingsMaxRules), nil, []string{"ui"}, nil)
 	if err != nil {
 		t.Fatalf("notificationSettingsRequest: %v", err)
 	}
@@ -393,7 +396,7 @@ func TestNotificationSettingsRequestAcceptsTheMostSettingsOneRequestChanges(t *t
 		Resources:     manyResources(api.NotificationSettingsMaxWrites),
 	}}
 
-	rules, err := notificationSettingsRequest(desired, nil, []string{"ui"}, nil)
+	rules, err := notificationSettingsRequest(notificationSettingsResourceName, desired, nil, []string{"ui"}, nil)
 	if err != nil {
 		t.Fatalf("notificationSettingsRequest: %v", err)
 	}
@@ -545,5 +548,291 @@ func TestNotificationSettingsCreateReportsARejectedWrite(t *testing.T) {
 	}
 	if got := resp.Diagnostics.Errors()[0].Detail(); !strings.Contains(got, "not configurable") {
 		t.Errorf("detail = %q, want it to carry what the API said", got)
+	}
+}
+
+// A request that carries no channel applies to every channel the member can
+// hold, and an empty channel name is how a configuration would reach that by
+// accident, so the schema rejects it rather than widening the write.
+func TestNotificationSettingsChannelsRejectAnEmptyName(t *testing.T) {
+	ctx := context.Background()
+
+	channels, ok := notificationSettingsSchema(t).Attributes["channels"].(schema.SetAttribute)
+	if !ok {
+		t.Fatalf("channels attribute = %T, want schema.SetAttribute", notificationSettingsSchema(t).Attributes["channels"])
+	}
+
+	tests := []struct {
+		name      string
+		channels  []string
+		wantError bool
+	}{
+		{name: "a channel", channels: []string{"email"}, wantError: false},
+		{name: "an empty name", channels: []string{""}, wantError: true},
+		{name: "an empty name beside a channel", channels: []string{"email", ""}, wantError: true},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var resp validator.SetResponse
+			for _, v := range channels.Validators {
+				v.ValidateSet(ctx, validator.SetRequest{
+					Path:        path.Root("channels"),
+					ConfigValue: strSetValue(test.channels...),
+				}, &resp)
+			}
+
+			if got := resp.Diagnostics.HasError(); got != test.wantError {
+				t.Errorf("error = %v, want %v (diagnostics: %v)", got, test.wantError, resp.Diagnostics)
+			}
+		})
+	}
+}
+
+// A rule addressing several settings can drift on some of them. Recording one
+// effect for the whole rule would claim the settings that did not drift are at
+// that effect too, and a configuration declaring it would then plan no change
+// over settings still stored at another.
+func TestNotificationSettingsReadRecordsEverySettingOfAPartlyDriftedRule(t *testing.T) {
+	declared := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})
+
+	state := NotificationSettingsModel{
+		ID:       types.StringValue("user-1"),
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email"),
+		Rules:    notificationRulesValue(t, declared),
+	}
+
+	// Someone removed svc-1's setting in the console; svc-2 is untouched.
+	gotRules, _ := readNotificationSettings(t, state, []api.NotificationSetting{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-2", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+	})
+
+	want := notificationRulesValue(t,
+		notificationRuleValue(t, api.NotificationEffectInherit, []string{"service_backup_failed"}, []string{"svc-1"}),
+		notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-2"}),
+	)
+	if diff := cmp.Diff(want, gotRules); diff != "" {
+		t.Errorf("rules left in state mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// What the refreshed state is for: the settings a partly drifted rule addressed
+// are all handed back when the configuration stops declaring the rule, not only
+// the ones that had drifted.
+func TestNotificationSettingsPartialDriftKeepsEverySettingRemovable(t *testing.T) {
+	declared := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})
+
+	state := NotificationSettingsModel{
+		ID:       types.StringValue("user-1"),
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email"),
+		Rules:    notificationRulesValue(t, declared),
+	}
+
+	afterRead, _ := readNotificationSettings(t, state, []api.NotificationSetting{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-2", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+	})
+
+	// Destroying the resource now has to hand both resources back, not only the
+	// one that had drifted.
+	state.Rules = afterRead
+	deleteNotificationSettings(t, state, []api.NotificationSettingRule{{
+		Effect:        api.NotificationEffectInherit,
+		Notifications: []string{"service_backup_failed"},
+		Resources:     []string{"svc-1", "svc-2"},
+		Channels:      []string{"email"},
+	}})
+}
+
+// deleteNotificationSettings drives the resource's Delete against a client that
+// accepts exactly wantRules. A call with any other rules fails the test.
+func deleteNotificationSettings(t *testing.T, state NotificationSettingsModel, wantRules []api.NotificationSettingRule) {
+	t.Helper()
+	ctx := context.Background()
+
+	client := api.NewClientMock(minimock.NewController(t)).
+		UpdateMemberNotificationSettingsMock.
+		Expect(ctx, state.UserID.ValueString(), wantRules).
+		Return(nil, nil)
+
+	r := &NotificationSettingsResource{client: client}
+
+	schemaResp := &resource.SchemaResponse{}
+	r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building resource schema: %v", schemaResp.Diagnostics.Errors())
+	}
+
+	priorState := tfsdk.State{Schema: schemaResp.Schema}
+	if diags := priorState.Set(ctx, state); diags.HasError() {
+		t.Fatalf("seeding state: %v", diags.Errors())
+	}
+
+	resp := &resource.DeleteResponse{State: priorState}
+	r.Delete(ctx, resource.DeleteRequest{State: priorState}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Delete: %v", resp.Diagnostics.Errors())
+	}
+}
+
+// Two rules may address one setting as long as they ask the same thing of it. A
+// set holds an element once, so the settings they share are recorded once.
+func TestNotificationSettingsReadRecordsASharedSettingOnce(t *testing.T) {
+	acrossResources := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})
+	acrossNotifications := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed", "service_metrics_too_many_parts"}, []string{"svc-1"})
+
+	state := NotificationSettingsModel{
+		ID:       types.StringValue("user-1"),
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email"),
+		Rules:    notificationRulesValue(t, acrossResources, acrossNotifications),
+	}
+
+	// Someone removed the setting both rules address; the rest are untouched.
+	gotRules, _ := readNotificationSettings(t, state, []api.NotificationSetting{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-2", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+		{Type: "service_metrics_too_many_parts", ResourceType: "service", ResourceID: "svc-1", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+	})
+
+	want := notificationRulesValue(t,
+		notificationRuleValue(t, api.NotificationEffectInherit, []string{"service_backup_failed"}, []string{"svc-1"}),
+		notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-2"}),
+		notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_metrics_too_many_parts"}, []string{"svc-1"}),
+	)
+	if diff := cmp.Diff(want, gotRules); diff != "" {
+		t.Errorf("rules left in state mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// validateNotificationSettingsConfig drives the resource's configuration
+// validation and returns what it reported.
+func validateNotificationSettingsConfig(t *testing.T, config NotificationSettingsModel) diag.Diagnostics {
+	t.Helper()
+	ctx := context.Background()
+
+	r := &NotificationSettingsResource{}
+	schemaResp := &resource.SchemaResponse{}
+	r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building resource schema: %v", schemaResp.Diagnostics.Errors())
+	}
+
+	seeded := tfsdk.State{Schema: schemaResp.Schema}
+	if diags := seeded.Set(ctx, config); diags.HasError() {
+		t.Fatalf("seeding config: %v", diags.Errors())
+	}
+	configState := tfsdk.Config{Schema: schemaResp.Schema, Raw: seeded.Raw}
+
+	resp := &resource.ValidateConfigResponse{}
+	r.ValidateConfig(ctx, resource.ValidateConfigRequest{Config: configState}, resp)
+	return resp.Diagnostics
+}
+
+// The API rejects a request naming one setting twice, so two rules asking
+// different effects of one setting can never be applied. Reporting that while
+// the configuration is validated also covers the case a refresh leaves state
+// equal to such a configuration, which plans no request to report it from.
+func TestNotificationSettingsValidateConfigReportsConflictingRules(t *testing.T) {
+	diags := validateNotificationSettingsConfig(t, NotificationSettingsModel{
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email", "ui"),
+		Rules: notificationRulesValue(t,
+			notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1"}),
+			notificationRuleValue(t, api.NotificationEffectDisabled, []string{"service_backup_failed"}, []string{"svc-1"}),
+		),
+	})
+
+	if !diags.HasError() {
+		t.Fatal("validation reported nothing for two rules asking different effects of one setting")
+	}
+	if got := diags.Errors()[0].Summary(); got != "Conflicting notification rules" {
+		t.Errorf("summary = %q, want %q", got, "Conflicting notification rules")
+	}
+}
+
+// Two rules may overlap as long as they ask the same thing, and rules that name
+// different settings never collide.
+func TestNotificationSettingsValidateConfigAcceptsRulesThatAgree(t *testing.T) {
+	diags := validateNotificationSettingsConfig(t, NotificationSettingsModel{
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email"),
+		Rules: notificationRulesValue(t,
+			notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"}),
+			notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed", "service_metrics_too_many_parts"}, []string{"svc-1"}),
+			notificationRuleValue(t, api.NotificationEffectDisabled, []string{"service_metrics_too_many_parts"}, []string{"svc-2"}),
+		),
+	})
+
+	if diags.HasError() {
+		t.Errorf("validation reported an error for rules that agree: %v", diags.Errors())
+	}
+}
+
+// A rule naming a service the same configuration creates is unknown while the
+// configuration is validated. Reading only the resources it does know would make
+// this rule look like it conflicts with the one below, so the whole rule is left
+// to the request builder.
+func TestNotificationSettingsValidateConfigPassesOverUnknownRules(t *testing.T) {
+	unknownResources, diags := types.SetValue(types.StringType, []attr.Value{types.StringValue("svc-1"), types.StringUnknown()})
+	if diags.HasError() {
+		t.Fatalf("building resources: %v", diags.Errors())
+	}
+	unknownRule, diags := types.ObjectValue(notificationSettingsRuleAttrTypes, map[string]attr.Value{
+		"effect":        types.StringValue(api.NotificationEffectDisabled),
+		"notifications": strSetValue("service_backup_failed"),
+		"resources":     unknownResources,
+	})
+	if diags.HasError() {
+		t.Fatalf("building rule: %v", diags.Errors())
+	}
+
+	got := validateNotificationSettingsConfig(t, NotificationSettingsModel{
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email"),
+		Rules: notificationRulesValue(t,
+			notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1"}),
+			unknownRule,
+		),
+	})
+
+	if got.HasError() {
+		t.Errorf("validation reported an error for a rule whose resources are not known yet: %v", got.Errors())
+	}
+}
+
+// A rule's settings can disagree across channels, which a rules element has no
+// room to record: two elements for one notification and resource is all state
+// can say. That is the one shape a configuration could match while the stored
+// settings differ, so the configuration itself has to be refused.
+func TestNotificationSettingsConflictingConfigIsRefusedEvenWhenStateMatchesIt(t *testing.T) {
+	declared := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1"})
+
+	state := NotificationSettingsModel{
+		ID:       types.StringValue("user-1"),
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email", "ui"),
+		Rules:    notificationRulesValue(t, declared),
+	}
+
+	// Someone turned the in-app copy off in the console, leaving email enabled.
+	afterRead, _ := readNotificationSettings(t, state, []api.NotificationSetting{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-1", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-1", ChannelType: "ui", Effect: api.NotificationEffectDisabled},
+	})
+
+	conflicting := notificationRulesValue(t,
+		notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1"}),
+		notificationRuleValue(t, api.NotificationEffectDisabled, []string{"service_backup_failed"}, []string{"svc-1"}),
+	)
+	if !afterRead.Equal(conflicting) {
+		t.Fatalf("rules left in state = %v, want the two effects the channels are stored at", afterRead)
+	}
+
+	state.Channels = strSetValue("email", "ui")
+	state.Rules = conflicting
+	diags := validateNotificationSettingsConfig(t, state)
+	if !diags.HasError() {
+		t.Error("validation accepted a configuration asking two effects of one setting, which no apply can carry out")
 	}
 }

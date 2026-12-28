@@ -1,6 +1,7 @@
 package resource
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -36,11 +37,20 @@ func (e *notificationSettingsError) Error() string {
 	return e.detail
 }
 
+// unnamedNotificationChannel stands for a rule set with no channel dimension,
+// which is what routing a destination is: the destination is the channel, and a
+// rule that named one would be describing somewhere else.
+const unnamedNotificationChannel = ""
+
 // expandNotificationRules returns the settings a rule set addresses on the given
 // channels, paired with the effect asked for, and one setting two rules ask
 // opposite things of. A single rule carries a single effect, so it cannot
-// disagree with itself and expanding one never reports a conflict.
+// disagree with itself and expanding one never reports a conflict. No channels
+// means the settings are addressed without one.
 func expandNotificationRules(rules []notificationRule, channels []string) (map[notificationSetting]string, *notificationSetting) {
+	if len(channels) == 0 {
+		channels = []string{unnamedNotificationChannel}
+	}
 	effects := make(map[notificationSetting]string)
 	var conflict *notificationSetting
 	for _, rule := range rules {
@@ -63,12 +73,21 @@ func expandNotificationRules(rules []notificationRule, channels []string) (map[n
 	return effects, conflict
 }
 
+// conflictingNotificationRule reports a setting two rules ask different effects
+// of, which the API rejects as a whole request. Rules collide on every channel
+// alike, because the channels are a cross product over all of them, so this is
+// answered without them and the reported setting carries no channel.
+func conflictingNotificationRule(rules []notificationRule) *notificationSetting {
+	_, conflict := expandNotificationRules(rules, nil)
+	return conflict
+}
+
 // notificationSettingsRequest builds the single request that moves a member from
 // what prior declared to what desired declares. Settings prior addressed and
 // desired no longer does are handed back to the platform default, so a rule
 // leaving the configuration stops applying rather than lingering at its last
 // value.
-func notificationSettingsRequest(desired, prior []notificationRule, desiredChannels, priorChannels []string) ([]api.NotificationSettingRule, error) {
+func notificationSettingsRequest(resourceName string, desired, prior []notificationRule, desiredChannels, priorChannels []string) ([]api.NotificationSettingRule, error) {
 	declared, conflict := expandNotificationRules(desired, desiredChannels)
 	if conflict != nil {
 		return nil, &notificationSettingsError{
@@ -92,7 +111,7 @@ func notificationSettingsRequest(desired, prior []notificationRule, desiredChann
 	}
 
 	rules := groupNotificationRules(addressed)
-	if err := checkNotificationSettingsLimits(rules, len(addressed)); err != nil {
+	if err := checkNotificationSettingsLimits(resourceName, rules, len(addressed)); err != nil {
 		return nil, err
 	}
 	return rules, nil
@@ -168,11 +187,17 @@ func groupNotificationRules(effects map[notificationSetting]string) []api.Notifi
 	for _, key := range slices.Sorted(maps.Keys(groups)) {
 		g := groups[key]
 		slices.Sort(g.notifications)
+		// A rule built from settings addressed without a channel names none, which
+		// is what the routing endpoint takes; the settings endpoint always has one.
+		channels := g.channels
+		if len(channels) == 1 && channels[0] == unnamedNotificationChannel {
+			channels = nil
+		}
 		rules = append(rules, api.NotificationSettingRule{
 			Effect:        g.effect,
 			Notifications: g.notifications,
 			Resources:     g.resources,
-			Channels:      g.channels,
+			Channels:      channels,
 		})
 	}
 	return rules
@@ -181,13 +206,13 @@ func groupNotificationRules(effects map[notificationSetting]string) []api.Notifi
 // checkNotificationSettingsLimits reports a request the API would reject for its
 // size. Splitting it instead would cost the all-or-nothing guarantee a settings
 // write makes, so the configuration is what has to be split.
-func checkNotificationSettingsLimits(rules []api.NotificationSettingRule, settings int) error {
+func checkNotificationSettingsLimits(resourceName string, rules []api.NotificationSettingRule, settings int) error {
 	if len(rules) > api.NotificationSettingsMaxRules {
 		return &notificationSettingsError{
 			summary: "Too many notification rules in one request",
 			detail: fmt.Sprintf(
-				"This change needs %d rules in one request, more than the %d the API accepts. Split the rules across several clickhouse_notification_settings resources.",
-				len(rules), api.NotificationSettingsMaxRules,
+				"This change needs %d rules in one request, more than the %d the API accepts. Split the rules across several %s resources.",
+				len(rules), api.NotificationSettingsMaxRules, resourceName,
 			),
 		}
 	}
@@ -195,8 +220,8 @@ func checkNotificationSettingsLimits(rules []api.NotificationSettingRule, settin
 		return &notificationSettingsError{
 			summary: "Too many notification settings in one request",
 			detail: fmt.Sprintf(
-				"These rules address %d settings, more than the %d one request may change. Name fewer notification types, resources or channels, or split them across several clickhouse_notification_settings resources.",
-				settings, api.NotificationSettingsMaxWrites,
+				"These rules address %d settings, more than the %d one request may change. Name fewer notification types, resources or channels, or split them across several %s resources.",
+				settings, api.NotificationSettingsMaxWrites, resourceName,
 			),
 		}
 	}
@@ -224,29 +249,41 @@ func notificationRuleHolds(rule notificationRule, channels []string, stored map[
 	return true
 }
 
-// driftedNotificationEffect returns an effect the stored settings report for a
-// rule that no longer holds, so state can record the rule as changed rather than
-// drop it. A rule whose own settings disagree cannot be written as one rule, so
-// the first differing effect stands for the disagreement; either way the effect
-// differs from the one declared, which is what makes the next plan re-apply the
-// rule.
-func driftedNotificationEffect(rule notificationRule, channels []string, stored map[notificationSetting]string) string {
+// notificationSettingEffect is one addressed setting and the effect it is stored
+// at.
+type notificationSettingEffect struct {
+	Setting notificationSetting
+	Effect  string
+}
+
+// storedNotificationRuleSettings returns every setting a rule addresses with the
+// effect the API stores for it, or NotificationEffectInherit where nothing is
+// stored, which is what inheriting the default is. This is what a rule the
+// stored settings disagree with is recorded as: a single effect cannot describe
+// settings stored at different ones, and recording every addressed setting keeps
+// state naming what this resource wrote, so dropping the rule later still hands
+// all of them back. Order is stable, so the recorded value is deterministic.
+func storedNotificationRuleSettings(rule notificationRule, channels []string, stored map[notificationSetting]string) []notificationSettingEffect {
 	settings, _ := expandNotificationRules([]notificationRule{rule}, channels)
-	observed := make([]string, 0, len(settings))
+
+	addressed := make([]notificationSettingEffect, 0, len(settings))
 	for setting := range settings {
 		effect, found := stored[setting]
 		if !found {
 			effect = api.NotificationEffectInherit
 		}
-		if effect != rule.Effect {
-			observed = append(observed, effect)
-		}
+		addressed = append(addressed, notificationSettingEffect{Setting: setting, Effect: effect})
 	}
-	if len(observed) == 0 {
-		return rule.Effect
-	}
-	slices.Sort(observed)
-	return observed[0]
+
+	slices.SortFunc(addressed, func(a, b notificationSettingEffect) int {
+		return cmp.Or(
+			strings.Compare(a.Setting.Notification, b.Setting.Notification),
+			strings.Compare(a.Setting.Resource, b.Setting.Resource),
+			strings.Compare(a.Setting.Channel, b.Setting.Channel),
+			strings.Compare(a.Effect, b.Effect),
+		)
+	})
+	return addressed
 }
 
 // storedNotificationSettings keys a member's settings by what addresses them, so

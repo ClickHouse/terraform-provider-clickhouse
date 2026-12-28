@@ -121,6 +121,12 @@ type Client interface {
 	UpdateMemberNotificationSettings(ctx context.Context, userID string, rules []NotificationSettingRule) ([]NotificationSetting, error)
 	ListNotificationTypes(ctx context.Context) ([]NotificationType, error)
 
+	ListNotificationDestinations(ctx context.Context, workspace string) ([]NotificationDestination, error)
+	CreateNotificationDestination(ctx context.Context, email string) (*NotificationDestination, error)
+	DeleteNotificationDestination(ctx context.Context, destinationID string) error
+	ListNotificationRouting(ctx context.Context, destinationID string) ([]NotificationRoutingEntry, error)
+	UpdateNotificationRouting(ctx context.Context, destinationID string, rules []NotificationSettingRule) ([]NotificationRoutingEntry, error)
+
 	ListRoles(ctx context.Context) ([]RBACRole, error)
 	GetRole(ctx context.Context, roleId string) (*RBACRole, error)
 	CreateRole(ctx context.Context, req RoleCreateRequest) (*RBACRole, error)
