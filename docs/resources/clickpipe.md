@@ -415,7 +415,7 @@ Required:
 
 Optional:
 
-- `delete_on_merge` (Boolean) Enable hard delete behavior in ReplacingMergeTree for MongoDB DELETE operations.
+- `delete_on_merge` (Boolean, Deprecated) Deprecated and ignored. ClickPipes always uses `_peerdb_is_deleted` as the ReplacingMergeTree `is_deleted` column, so `FINAL` queries skip rows deleted in the source.
 - `initial_load_parallelism` (Number) Number of parallel workers to use per collection during the initial snapshot phase. Can only be set at creation time; changing it forces pipe replacement.
 - `pull_batch_size` (Number) Number of rows to pull in each batch during CDC replication.
 - `snapshot_num_rows_per_partition` (Number) Number of rows per partition during the snapshot phase.
@@ -511,7 +511,7 @@ Required:
 Optional:
 
 - `allow_nullable_columns` (Boolean) Allow nullable columns in the destination table.
-- `delete_on_merge` (Boolean) Enable hard delete behavior in ReplacingMergeTree for MySQL DELETE operations.
+- `delete_on_merge` (Boolean, Deprecated) Deprecated and ignored. ClickPipes always uses `_peerdb_is_deleted` as the ReplacingMergeTree `is_deleted` column, so `FINAL` queries skip rows deleted in the source.
 - `initial_load_parallelism` (Number) Number of parallel connections to use during initial load.
 - `pull_batch_size` (Number) Number of rows to pull in each batch.
 - `replication_mechanism` (String) Replication mechanism for the MySQL pipe. (`GTID`, `FILE_POS`). Default is `GTID`. Mechanisms other than `GTID` (e.g. `FILE_POS`) must be enabled for your organization; contact ClickHouse support to enable this feature.
@@ -626,7 +626,7 @@ Required:
 Optional:
 
 - `allow_nullable_columns` (Boolean) Allow nullable columns in the destination table.
-- `delete_on_merge` (Boolean) Enable hard delete behavior in ReplacingMergeTree for PostgreSQL DELETE operations.
+- `delete_on_merge` (Boolean, Deprecated) Deprecated and ignored. ClickPipes always uses `_peerdb_is_deleted` as the ReplacingMergeTree `is_deleted` column, so `FINAL` queries skip rows deleted in the source.
 - `enable_failover_slots` (Boolean) Enable failover for created replication slot. Requires a replication slot to NOT be set.
 - `initial_load_parallelism` (Number) Number of parallel connections to use during initial load.
 - `publication_name` (String) Publication name to use for replication. If not provided, ClickPipes will create one.
