@@ -1,3 +1,5 @@
+~> **Note:** This resource is in beta.
+
 What one notification destination receives: a set of rules over notification types and the resources they
 are about.
 

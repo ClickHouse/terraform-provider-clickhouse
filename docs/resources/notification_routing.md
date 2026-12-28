@@ -3,6 +3,7 @@
 page_title: "clickhouse_notification_routing Resource - clickhouse"
 subcategory: "ClickHouse Cloud"
 description: |-
+  ~> Note: This resource is in beta.
   What one notification destination receives: a set of rules over notification types and the resources they
   are about.
   This resource owns all routing for its destination_id, the same way clickhouse_role_assignment
@@ -18,6 +19,8 @@ description: |-
 ---
 
 # clickhouse_notification_routing (Resource)
+
+~> **Note:** This resource is in beta.
 
 What one notification destination receives: a set of rules over notification types and the resources they
 are about.

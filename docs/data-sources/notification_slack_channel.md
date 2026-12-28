@@ -3,6 +3,7 @@
 page_title: "clickhouse_notification_slack_channel Data Source - clickhouse"
 subcategory: "ClickHouse Cloud"
 description: |-
+  ~> Note: This data source is in beta.
   One Slack channel connected to the organization, looked up by name, so a clickhouse_notification_routing
   resource can name it.
   A Slack channel is connected in the ClickHouse console, because installing the Slack app needs a person to
@@ -13,6 +14,8 @@ description: |-
 ---
 
 # clickhouse_notification_slack_channel (Data Source)
+
+~> **Note:** This data source is in beta.
 
 One Slack channel connected to the organization, looked up by name, so a `clickhouse_notification_routing`
 resource can name it.

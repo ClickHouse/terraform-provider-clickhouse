@@ -1,3 +1,5 @@
+~> **Note:** This data source is in beta.
+
 Every Slack channel connected to the organization, so a configuration can discover what is available or
 build routing over several at once.
 

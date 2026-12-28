@@ -1,3 +1,5 @@
+~> **Note:** This resource is in beta.
+
 Email address an organization's notifications can be sent to, in addition to its members' own addresses.
 
 Use `clickhouse_notification_routing` to choose what this address receives; a destination on its own

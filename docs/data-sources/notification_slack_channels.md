@@ -3,6 +3,7 @@
 page_title: "clickhouse_notification_slack_channels Data Source - clickhouse"
 subcategory: "ClickHouse Cloud"
 description: |-
+  ~> Note: This data source is in beta.
   Every Slack channel connected to the organization, so a configuration can discover what is available or
   build routing over several at once.
   Slack channels are connected in the ClickHouse console, because installing the Slack app needs a person to
@@ -12,6 +13,8 @@ description: |-
 ---
 
 # clickhouse_notification_slack_channels (Data Source)
+
+~> **Note:** This data source is in beta.
 
 Every Slack channel connected to the organization, so a configuration can discover what is available or
 build routing over several at once.

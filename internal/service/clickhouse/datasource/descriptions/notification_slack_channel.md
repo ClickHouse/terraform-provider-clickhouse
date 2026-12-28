@@ -1,3 +1,5 @@
+~> **Note:** This data source is in beta.
+
 One Slack channel connected to the organization, looked up by name, so a `clickhouse_notification_routing`
 resource can name it.
 

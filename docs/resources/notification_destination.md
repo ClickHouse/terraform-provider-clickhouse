@@ -3,6 +3,7 @@
 page_title: "clickhouse_notification_destination Resource - clickhouse"
 subcategory: "ClickHouse Cloud"
 description: |-
+  ~> Note: This resource is in beta.
   Email address an organization's notifications can be sent to, in addition to its members' own addresses.
   Use clickhouse_notification_routing to choose what this address receives; a destination on its own
   receives whatever the organization's defaults send it.
@@ -15,6 +16,8 @@ description: |-
 ---
 
 # clickhouse_notification_destination (Resource)
+
+~> **Note:** This resource is in beta.
 
 Email address an organization's notifications can be sent to, in addition to its members' own addresses.
 
