@@ -314,3 +314,45 @@ func TestNotificationRoutingValidateConfigReportsConflictingRules(t *testing.T) 
 		t.Errorf("summary = %q, want %q", got, "Conflicting notification rules")
 	}
 }
+
+// State is what says which entries this resource wrote. A configuration that
+// drops a resource from a rule has nothing left naming it, so only the prior
+// state can tell the update to hand that entry back.
+func TestNotificationRoutingUpdateAbandonsAResourceTheRuleNoLongerNames(t *testing.T) {
+	declared := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})
+
+	state := NotificationRoutingModel{
+		ID:            types.StringValue("d-email"),
+		DestinationID: types.StringValue("d-email"),
+		Rules:         notificationRulesValue(t, declared),
+	}
+
+	// Someone removed svc-1's entry in the console, so the refresh splits the rule.
+	state.Rules = readNotificationRouting(t, state, []api.NotificationRoutingEntry{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-2", Effect: api.NotificationEffectEnabled},
+	})
+
+	// The configuration now names svc-1 alone.
+	updated := updateNotificationRouting(t, state, NotificationRoutingModel{
+		ID:            types.StringValue("d-email"),
+		DestinationID: types.StringValue("d-email"),
+		Rules: notificationRulesValue(t,
+			notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1"})),
+	}, []api.NotificationSettingRule{
+		{
+			Effect:        api.NotificationEffectEnabled,
+			Notifications: []string{"service_backup_failed"},
+			Resources:     []string{"svc-1"},
+		},
+		{
+			Effect:        api.NotificationEffectInherit,
+			Notifications: []string{"service_backup_failed"},
+			Resources:     []string{"svc-2"},
+		},
+	})
+
+	want := notificationRulesValue(t, notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1"}))
+	if diff := cmp.Diff(want, updated); diff != "" {
+		t.Errorf("rules in state after the update mismatch (-want +got):\n%s", diff)
+	}
+}
