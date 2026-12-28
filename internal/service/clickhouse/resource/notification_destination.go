@@ -126,10 +126,20 @@ func (r *NotificationDestinationResource) Read(ctx context.Context, req resource
 	}
 
 	for _, destination := range destinations {
-		if destination.ID == state.ID.ValueString() {
-			resp.Diagnostics.Append(resp.State.Set(ctx, notificationDestinationModel(destination))...)
+		if destination.ID != state.ID.ValueString() {
+			continue
+		}
+		// An address is the only thing this resource can hold, so a destination
+		// of another type must not reach state: the next apply would replace it
+		// with an email one, destroying it.
+		if destination.Type != api.NotificationDestinationTypeCustomEmail {
+			resp.Diagnostics.AddError("Notification destination is not an email address",
+				fmt.Sprintf("Destination %s is of type %q, which clickhouse_notification_destination does not manage. A Slack channel is read with the clickhouse_notification_slack_channel data source and routed to with clickhouse_notification_routing.",
+					destination.ID, destination.Type))
 			return
 		}
+		resp.Diagnostics.Append(resp.State.Set(ctx, notificationDestinationModel(destination))...)
+		return
 	}
 
 	resp.State.RemoveResource(ctx)
@@ -138,6 +148,8 @@ func (r *NotificationDestinationResource) Read(ctx context.Context, req resource
 // Update exists to satisfy the interface: every attribute of this resource
 // replaces it, so a change is a create and a destroy rather than an update.
 func (r *NotificationDestinationResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	utils.BetaWarning(notificationDestinationResourceName, &resp.Diagnostics)
+
 	var plan NotificationDestinationModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
@@ -166,7 +178,7 @@ func (r *NotificationDestinationResource) ImportState(ctx context.Context, req r
 	utils.BetaWarning(notificationDestinationResourceName, &resp.Diagnostics)
 
 	// The import ID is the destination's ID; Read fills the address and the time
-	// it was added in from the list.
+	// it was added in from the list, and refuses an ID of another type.
 	resp.Diagnostics.Append(resp.State.Set(ctx, NotificationDestinationModel{
 		ID:        types.StringValue(req.ID),
 		Email:     types.StringNull(),
@@ -174,9 +186,9 @@ func (r *NotificationDestinationResource) ImportState(ctx context.Context, req r
 	})...)
 }
 
-// notificationDestinationModel holds a destination as Terraform state. A Slack
-// destination has no address, which no configuration can declare, so it is
-// reported as null rather than as an empty string.
+// notificationDestinationModel holds a destination as Terraform state. A
+// destination the API reports without an address is reported as null rather
+// than as an empty string, which no configuration can declare.
 func notificationDestinationModel(destination api.NotificationDestination) NotificationDestinationModel {
 	email := types.StringNull()
 	if destination.Email != "" {

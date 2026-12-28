@@ -2,6 +2,7 @@ package resource
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/api"
@@ -105,9 +106,43 @@ func TestNotificationDestinationReadRemovesResourceWhenItIsGone(t *testing.T) {
 	}
 }
 
-// A Slack destination has no address, and a read that put an empty string in
-// state would show a diff against a configuration that cannot declare one.
+// A read that put an empty string in state would show a diff against a
+// configuration that cannot declare one.
 func TestNotificationDestinationReadReportsAnAddresslessDestinationAsNull(t *testing.T) {
+	ctx := context.Background()
+
+	client := api.NewClientMock(minimock.NewController(t)).
+		ListNotificationDestinationsMock.
+		Return([]api.NotificationDestination{
+			{ID: "d-mine", Type: api.NotificationDestinationTypeCustomEmail, CreatedAt: "2026-12-01T10:00:00.000Z"},
+		}, nil)
+
+	r := &NotificationDestinationResource{client: client}
+	priorState := notificationDestinationState(t, r, NotificationDestinationModel{
+		ID:        types.StringValue("d-mine"),
+		Email:     types.StringNull(),
+		CreatedAt: types.StringNull(),
+	})
+
+	resp := &resource.ReadResponse{State: tfsdk.State{Schema: priorState.Schema, Raw: priorState.Raw}}
+	r.Read(ctx, resource.ReadRequest{State: priorState}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Read: %v", resp.Diagnostics.Errors())
+	}
+
+	var got NotificationDestinationModel
+	if diags := resp.State.Get(ctx, &got); diags.HasError() {
+		t.Fatalf("reading state back: %v", diags.Errors())
+	}
+	if !got.Email.IsNull() {
+		t.Errorf("email = %v, want null for a destination that has no address", got.Email)
+	}
+}
+
+// Importing a Slack destination's ID would hand this resource something it can
+// only replace with an email destination, destroying the Slack one, so the read
+// that import ends with has to refuse it.
+func TestNotificationDestinationReadRefusesADestinationOfAnotherType(t *testing.T) {
 	ctx := context.Background()
 
 	client := api.NewClientMock(minimock.NewController(t)).
@@ -125,16 +160,15 @@ func TestNotificationDestinationReadReportsAnAddresslessDestinationAsNull(t *tes
 
 	resp := &resource.ReadResponse{State: tfsdk.State{Schema: priorState.Schema, Raw: priorState.Raw}}
 	r.Read(ctx, resource.ReadRequest{State: priorState}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Read: %v", resp.Diagnostics.Errors())
-	}
 
-	var got NotificationDestinationModel
-	if diags := resp.State.Get(ctx, &got); diags.HasError() {
-		t.Fatalf("reading state back: %v", diags.Errors())
+	if !resp.Diagnostics.HasError() {
+		t.Fatalf("Read accepted a Slack destination, so an apply would destroy it")
 	}
-	if !got.Email.IsNull() {
-		t.Errorf("email = %v, want null for a destination that has no address", got.Email)
+	if summary := resp.Diagnostics.Errors()[0].Summary(); summary != "Notification destination is not an email address" {
+		t.Errorf("error = %q, want one that says the destination is not an email address", summary)
+	}
+	if detail := resp.Diagnostics.Errors()[0].Detail(); !strings.Contains(detail, "clickhouse_notification_slack_channel") {
+		t.Errorf("detail = %q, want it to name the data source that reads a Slack channel", detail)
 	}
 }
 
