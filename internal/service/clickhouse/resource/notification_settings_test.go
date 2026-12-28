@@ -9,8 +9,10 @@ import (
 	"github.com/gojuno/minimock/v3"
 	"github.com/google/go-cmp/cmp"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -545,5 +547,43 @@ func TestNotificationSettingsCreateReportsARejectedWrite(t *testing.T) {
 	}
 	if got := resp.Diagnostics.Errors()[0].Detail(); !strings.Contains(got, "not configurable") {
 		t.Errorf("detail = %q, want it to carry what the API said", got)
+	}
+}
+
+// A request that carries no channel applies to every channel the member can
+// hold, and an empty channel name is how a configuration would reach that by
+// accident, so the schema rejects it rather than widening the write.
+func TestNotificationSettingsChannelsRejectAnEmptyName(t *testing.T) {
+	ctx := context.Background()
+
+	channels, ok := notificationSettingsSchema(t).Attributes["channels"].(schema.SetAttribute)
+	if !ok {
+		t.Fatalf("channels attribute = %T, want schema.SetAttribute", notificationSettingsSchema(t).Attributes["channels"])
+	}
+
+	tests := []struct {
+		name      string
+		channels  []string
+		wantError bool
+	}{
+		{name: "a channel", channels: []string{"email"}, wantError: false},
+		{name: "an empty name", channels: []string{""}, wantError: true},
+		{name: "an empty name beside a channel", channels: []string{"email", ""}, wantError: true},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var resp validator.SetResponse
+			for _, v := range channels.Validators {
+				v.ValidateSet(ctx, validator.SetRequest{
+					Path:        path.Root("channels"),
+					ConfigValue: strSetValue(test.channels...),
+				}, &resp)
+			}
+
+			if got := resp.Diagnostics.HasError(); got != test.wantError {
+				t.Errorf("error = %v, want %v (diagnostics: %v)", got, test.wantError, resp.Diagnostics)
+			}
+		})
 	}
 }

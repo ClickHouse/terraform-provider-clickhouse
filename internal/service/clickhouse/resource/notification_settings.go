@@ -93,6 +93,9 @@ func (r *NotificationSettingsResource) Schema(_ context.Context, _ resource.Sche
 				ElementType: types.StringType,
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
+					// A request carrying no channel applies to every channel the
+					// member can hold, which is what an empty name would become.
+					setvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1)),
 				},
 			},
 			"rules": schema.SetNestedAttribute{
