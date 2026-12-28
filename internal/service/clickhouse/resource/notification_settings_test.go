@@ -587,3 +587,98 @@ func TestNotificationSettingsChannelsRejectAnEmptyName(t *testing.T) {
 		})
 	}
 }
+
+// A rule addressing several settings can drift on some of them. Recording one
+// effect for the whole rule would claim the settings that did not drift are at
+// that effect too, and a configuration declaring it would then plan no change
+// over settings still stored at another.
+func TestNotificationSettingsReadRecordsEverySettingOfAPartlyDriftedRule(t *testing.T) {
+	declared := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})
+
+	state := NotificationSettingsModel{
+		ID:       types.StringValue("user-1"),
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email"),
+		Rules:    notificationRulesValue(t, declared),
+	}
+
+	// Someone removed svc-1's setting in the console; svc-2 is untouched.
+	gotRules, _ := readNotificationSettings(t, state, []api.NotificationSetting{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-2", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+	})
+
+	want := notificationRulesValue(t,
+		notificationRuleValue(t, api.NotificationEffectInherit, []string{"service_backup_failed"}, []string{"svc-1"}),
+		notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-2"}),
+	)
+	if diff := cmp.Diff(want, gotRules); diff != "" {
+		t.Errorf("rules left in state mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// What the refreshed state is for: the settings a partly drifted rule addressed
+// are all handed back when the configuration stops declaring the rule, not only
+// the ones that had drifted.
+func TestNotificationSettingsPartialDriftKeepsEverySettingRemovable(t *testing.T) {
+	declared := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})
+
+	state := NotificationSettingsModel{
+		ID:       types.StringValue("user-1"),
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email"),
+		Rules:    notificationRulesValue(t, declared),
+	}
+
+	afterRead, _ := readNotificationSettings(t, state, []api.NotificationSetting{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-2", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+	})
+
+	state.Rules = afterRead
+	prior, priorChannels, diags := readNotificationSettingsModel(context.Background(), state)
+	if diags.HasError() {
+		t.Fatalf("reading the refreshed state back: %v", diags.Errors())
+	}
+
+	got, err := notificationSettingsRequest(notificationSettingsResourceName, nil, prior, nil, priorChannels)
+	if err != nil {
+		t.Fatalf("notificationSettingsRequest: %v", err)
+	}
+	want := []api.NotificationSettingRule{{
+		Effect:        api.NotificationEffectInherit,
+		Notifications: []string{"service_backup_failed"},
+		Resources:     []string{"svc-1", "svc-2"},
+		Channels:      []string{"email"},
+	}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("request mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// Two rules may address one setting as long as they ask the same thing of it. A
+// set holds an element once, so the settings they share are recorded once.
+func TestNotificationSettingsReadRecordsASharedSettingOnce(t *testing.T) {
+	acrossResources := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})
+	acrossNotifications := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed", "service_metrics_too_many_parts"}, []string{"svc-1"})
+
+	state := NotificationSettingsModel{
+		ID:       types.StringValue("user-1"),
+		UserID:   types.StringValue("user-1"),
+		Channels: strSetValue("email"),
+		Rules:    notificationRulesValue(t, acrossResources, acrossNotifications),
+	}
+
+	// Someone removed the setting both rules address; the rest are untouched.
+	gotRules, _ := readNotificationSettings(t, state, []api.NotificationSetting{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-2", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+		{Type: "service_metrics_too_many_parts", ResourceType: "service", ResourceID: "svc-1", ChannelType: "email", Effect: api.NotificationEffectEnabled},
+	})
+
+	want := notificationRulesValue(t,
+		notificationRuleValue(t, api.NotificationEffectInherit, []string{"service_backup_failed"}, []string{"svc-1"}),
+		notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-2"}),
+		notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_metrics_too_many_parts"}, []string{"svc-1"}),
+	)
+	if diff := cmp.Diff(want, gotRules); diff != "" {
+		t.Errorf("rules left in state mismatch (-want +got):\n%s", diff)
+	}
+}

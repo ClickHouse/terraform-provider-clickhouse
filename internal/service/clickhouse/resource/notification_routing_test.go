@@ -1,11 +1,16 @@
 package resource
 
 import (
+	"context"
 	"testing"
 
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/api"
 
+	"github.com/gojuno/minimock/v3"
 	"github.com/google/go-cmp/cmp"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 // A destination is one channel, so the rules a routing request carries name
@@ -131,5 +136,94 @@ func TestNotificationRoutingRuleHolds(t *testing.T) {
 				t.Errorf("notificationRuleHolds = %t, want %t", got, test.want)
 			}
 		})
+	}
+}
+
+// readNotificationRouting drives the resource's Read against a client answering
+// with the given stored routing, and returns the rules left in state.
+func readNotificationRouting(t *testing.T, state NotificationRoutingModel, stored []api.NotificationRoutingEntry) types.Set {
+	t.Helper()
+	ctx := context.Background()
+
+	client := api.NewClientMock(minimock.NewController(t)).
+		ListNotificationRoutingMock.
+		Expect(ctx, state.DestinationID.ValueString()).
+		Return(stored, nil)
+
+	r := &NotificationRoutingResource{client: client}
+
+	schemaResp := &resource.SchemaResponse{}
+	r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building resource schema: %v", schemaResp.Diagnostics.Errors())
+	}
+
+	priorState := tfsdk.State{Schema: schemaResp.Schema}
+	if diags := priorState.Set(ctx, state); diags.HasError() {
+		t.Fatalf("seeding state: %v", diags.Errors())
+	}
+
+	resp := &resource.ReadResponse{State: tfsdk.State{Schema: schemaResp.Schema, Raw: priorState.Raw}}
+	r.Read(ctx, resource.ReadRequest{State: priorState}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Read: %v", resp.Diagnostics.Errors())
+	}
+
+	var got NotificationRoutingModel
+	if diags := resp.State.Get(ctx, &got); diags.HasError() {
+		t.Fatalf("reading state back: %v", diags.Errors())
+	}
+	return got.Rules
+}
+
+// A rule over several resources can drift on some of them. Recording one effect
+// for the whole rule would make a configuration that then declares that effect
+// match state, so the resources still stored at another effect would be left
+// there: the plan would be empty when there is work to do.
+func TestNotificationRoutingReadRecordsEveryResourceOfAPartlyDriftedRule(t *testing.T) {
+	declared := notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})
+
+	state := NotificationRoutingModel{
+		ID:            types.StringValue("d-email"),
+		DestinationID: types.StringValue("d-email"),
+		Rules:         notificationRulesValue(t, declared),
+	}
+
+	// Someone removed svc-1's entry in the console; svc-2 is still enabled.
+	gotRules := readNotificationRouting(t, state, []api.NotificationRoutingEntry{
+		{Type: "service_backup_failed", ResourceType: "service", ResourceID: "svc-2", Effect: api.NotificationEffectEnabled},
+	})
+
+	want := notificationRulesValue(t,
+		notificationRuleValue(t, api.NotificationEffectInherit, []string{"service_backup_failed"}, []string{"svc-1"}),
+		notificationRuleValue(t, api.NotificationEffectEnabled, []string{"service_backup_failed"}, []string{"svc-2"}),
+	)
+	if diff := cmp.Diff(want, gotRules); diff != "" {
+		t.Errorf("rules left in state mismatch (-want +got):\n%s", diff)
+	}
+
+	// The configuration now asks for inherit, which the refreshed state must not
+	// already claim: svc-2 is still enabled and has to be handed back.
+	configured := []notificationRule{{
+		Effect:        api.NotificationEffectInherit,
+		Notifications: []string{"service_backup_failed"},
+		Resources:     []string{"svc-1", "svc-2"},
+	}}
+	if notificationRulesValue(t, notificationRuleValue(t, api.NotificationEffectInherit, []string{"service_backup_failed"}, []string{"svc-1", "svc-2"})).Equal(gotRules) {
+		t.Error("refreshed state equals the configuration, so Terraform would plan no change while svc-2 is still enabled")
+	}
+
+	// And the update that plan produces hands both resources back.
+	request, err := notificationSettingsRequest(notificationRoutingResourceName, configured, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("building the request: %v", err)
+	}
+	wantRequest := []api.NotificationSettingRule{{
+		Effect:        api.NotificationEffectInherit,
+		Notifications: []string{"service_backup_failed"},
+		Resources:     []string{"svc-1", "svc-2"},
+	}}
+	if diff := cmp.Diff(wantRequest, request); diff != "" {
+		t.Errorf("request mismatch (-want +got):\n%s", diff)
 	}
 }

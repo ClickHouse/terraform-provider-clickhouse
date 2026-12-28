@@ -1,6 +1,7 @@
 package resource
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -239,29 +240,41 @@ func notificationRuleHolds(rule notificationRule, channels []string, stored map[
 	return true
 }
 
-// driftedNotificationEffect returns an effect the stored settings report for a
-// rule that no longer holds, so state can record the rule as changed rather than
-// drop it. A rule whose own settings disagree cannot be written as one rule, so
-// the first differing effect stands for the disagreement; either way the effect
-// differs from the one declared, which is what makes the next plan re-apply the
-// rule.
-func driftedNotificationEffect(rule notificationRule, channels []string, stored map[notificationSetting]string) string {
+// notificationSettingEffect is one addressed setting and the effect it is stored
+// at.
+type notificationSettingEffect struct {
+	Setting notificationSetting
+	Effect  string
+}
+
+// storedNotificationRuleSettings returns every setting a rule addresses with the
+// effect the API stores for it, or NotificationEffectInherit where nothing is
+// stored, which is what inheriting the default is. This is what a rule the
+// stored settings disagree with is recorded as: a single effect cannot describe
+// settings stored at different ones, and recording every addressed setting keeps
+// state naming what this resource wrote, so dropping the rule later still hands
+// all of them back. Order is stable, so the recorded value is deterministic.
+func storedNotificationRuleSettings(rule notificationRule, channels []string, stored map[notificationSetting]string) []notificationSettingEffect {
 	settings, _ := expandNotificationRules([]notificationRule{rule}, channels)
-	observed := make([]string, 0, len(settings))
+
+	addressed := make([]notificationSettingEffect, 0, len(settings))
 	for setting := range settings {
 		effect, found := stored[setting]
 		if !found {
 			effect = api.NotificationEffectInherit
 		}
-		if effect != rule.Effect {
-			observed = append(observed, effect)
-		}
+		addressed = append(addressed, notificationSettingEffect{Setting: setting, Effect: effect})
 	}
-	if len(observed) == 0 {
-		return rule.Effect
-	}
-	slices.Sort(observed)
-	return observed[0]
+
+	slices.SortFunc(addressed, func(a, b notificationSettingEffect) int {
+		return cmp.Or(
+			strings.Compare(a.Setting.Notification, b.Setting.Notification),
+			strings.Compare(a.Setting.Resource, b.Setting.Resource),
+			strings.Compare(a.Setting.Channel, b.Setting.Channel),
+			strings.Compare(a.Effect, b.Effect),
+		)
+	})
+	return addressed
 }
 
 // storedNotificationSettings keys a member's settings by what addresses them, so

@@ -5,7 +5,6 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"maps"
 
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/api"
 	"github.com/ClickHouse/terraform-provider-clickhouse/internal/service"
@@ -212,38 +211,14 @@ func (r *NotificationSettingsResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 
-	// Only the declared rules are reconciled: a rule the stored settings no longer
-	// agree with is recorded at the effect they report, so the next plan re-applies
-	// that rule and nothing else. Settings this resource never declared are left
-	// alone.
-	stored := storedNotificationSettings(settings)
-	elements := state.Rules.Elements()
-	reconciled := make([]attr.Value, 0, len(rules))
-	for i, rule := range rules {
-		if notificationRuleHolds(rule, channels, stored) {
-			// Read back the stored element rather than rebuilding it, so a rule that
-			// still holds keeps the exact value Terraform planned.
-			reconciled = append(reconciled, elements[i])
-			continue
-		}
-		// A drifted rule stays in state rather than being dropped, because state is
-		// also what says which settings this resource wrote: a rule that vanished
-		// here would leave its settings behind when the configuration stops
-		// declaring it.
-		element, d := notificationRuleWithEffect(elements[i], driftedNotificationEffect(rule, channels, stored))
-		resp.Diagnostics.Append(d...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		reconciled = append(reconciled, element)
-	}
-
-	reconciledSet, d := types.SetValue(notificationSettingsRuleObjectType(), reconciled)
+	// Only the declared rules are reconciled: settings this resource never
+	// declared are left alone.
+	reconciled, d := reconcileNotificationRules(state.Rules.Elements(), rules, channels, storedNotificationSettings(settings))
 	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	state.Rules = reconciledSet
+	state.Rules = reconciled
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
@@ -380,23 +355,69 @@ func (r *NotificationSettingsResource) applyNotificationSettings(ctx context.Con
 	}
 }
 
-// notificationRuleWithEffect returns a rule element carrying a different effect,
-// keeping the notifications and resources exactly as Terraform holds them.
-func notificationRuleWithEffect(element attr.Value, effect string) (attr.Value, diag.Diagnostics) {
+// reconcileNotificationRules records what the API stores for the settings the
+// declared rules address. A rule the stored settings agree with keeps the value
+// Terraform planned. A rule they disagree with is replaced by one element per
+// setting it addresses, carrying the effect that setting is stored at, so a plan
+// re-applies the rule whatever the configuration declares and state still names
+// every setting this resource wrote.
+func reconcileNotificationRules(elements []attr.Value, rules []notificationRule, channels []string, stored map[notificationSetting]string) (types.Set, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
-	object, ok := element.(types.Object)
-	if !ok {
-		diags.AddError(
-			"Unexpected notification rule in state",
-			fmt.Sprintf("A notification rule is held as %T rather than an object. This is a bug in the provider.", element),
-		)
-		return element, diags
+	reconciled := make([]attr.Value, 0, len(rules))
+	seen := make(map[string]struct{}, len(rules))
+	add := func(element attr.Value) {
+		// Two rules can address one setting, and a set holds an element once.
+		key := element.String()
+		if _, duplicate := seen[key]; duplicate {
+			return
+		}
+		seen[key] = struct{}{}
+		reconciled = append(reconciled, element)
 	}
 
-	attributes := maps.Clone(object.Attributes())
-	attributes["effect"] = types.StringValue(effect)
-	return types.ObjectValue(notificationSettingsRuleAttrTypes, attributes)
+	for i, rule := range rules {
+		if notificationRuleHolds(rule, channels, stored) {
+			// Read back the stored element rather than rebuilding it, so a rule that
+			// still holds keeps the exact value Terraform planned.
+			add(elements[i])
+			continue
+		}
+		for _, addressed := range storedNotificationRuleSettings(rule, channels, stored) {
+			element, d := notificationSettingElement(addressed)
+			diags.Append(d...)
+			if diags.HasError() {
+				return types.SetNull(notificationSettingsRuleObjectType()), diags
+			}
+			add(element)
+		}
+	}
+
+	set, d := types.SetValue(notificationSettingsRuleObjectType(), reconciled)
+	diags.Append(d...)
+	return set, diags
+}
+
+// notificationSettingElement holds one stored setting as a rules element, which
+// names the single notification and the single resource that address it.
+func notificationSettingElement(addressed notificationSettingEffect) (attr.Value, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	notifications, d := types.SetValue(types.StringType, []attr.Value{types.StringValue(addressed.Setting.Notification)})
+	diags.Append(d...)
+	resources, d := types.SetValue(types.StringType, []attr.Value{types.StringValue(addressed.Setting.Resource)})
+	diags.Append(d...)
+	if diags.HasError() {
+		return types.ObjectNull(notificationSettingsRuleAttrTypes), diags
+	}
+
+	element, d := types.ObjectValue(notificationSettingsRuleAttrTypes, map[string]attr.Value{
+		"effect":        types.StringValue(addressed.Effect),
+		"notifications": notifications,
+		"resources":     resources,
+	})
+	diags.Append(d...)
+	return element, diags
 }
 
 // readNotificationSettingsModel converts the Terraform model into the plain

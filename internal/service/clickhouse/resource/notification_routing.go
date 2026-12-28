@@ -12,7 +12,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -180,38 +179,14 @@ func (r *NotificationRoutingResource) Read(ctx context.Context, req resource.Rea
 		return
 	}
 
-	// Only the declared rules are reconciled: a rule the stored routing no longer
-	// agrees with is recorded at the effect it reports, so the next plan re-applies
-	// that rule and nothing else. Routing this resource never declared is left
-	// alone.
-	stored := storedNotificationRouting(routing)
-	elements := state.Rules.Elements()
-	reconciled := make([]attr.Value, 0, len(rules))
-	for i, rule := range rules {
-		if notificationRuleHolds(rule, nil, stored) {
-			// Read back the stored element rather than rebuilding it, so a rule that
-			// still holds keeps the exact value Terraform planned.
-			reconciled = append(reconciled, elements[i])
-			continue
-		}
-		// A drifted rule stays in state rather than being dropped, because state is
-		// also what says which routing this resource wrote: a rule that vanished
-		// here would leave its entries behind when the configuration stops declaring
-		// it.
-		element, d := notificationRuleWithEffect(elements[i], driftedNotificationEffect(rule, nil, stored))
-		resp.Diagnostics.Append(d...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		reconciled = append(reconciled, element)
-	}
-
-	reconciledSet, d := types.SetValue(notificationSettingsRuleObjectType(), reconciled)
+	// Only the declared rules are reconciled: routing this resource never declared
+	// is left alone.
+	reconciled, d := reconcileNotificationRules(state.Rules.Elements(), rules, nil, storedNotificationRouting(routing))
 	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	state.Rules = reconciledSet
+	state.Rules = reconciled
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
