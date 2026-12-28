@@ -137,7 +137,7 @@ func TestNotificationSettingsDriftKeepsTheRuleRemovable(t *testing.T) {
 
 	// The rule is gone from the configuration now: the request has to hand the
 	// setting back to the platform default.
-	got, err := notificationSettingsRequest(nil, prior, nil, priorChannels)
+	got, err := notificationSettingsRequest(notificationSettingsResourceName, nil, prior, nil, priorChannels)
 	if err != nil {
 		t.Fatalf("notificationSettingsRequest: %v", err)
 	}
@@ -376,7 +376,7 @@ func TestNotificationSettingsCreateSendsTheDeclaredRules(t *testing.T) {
 // rejected: the cap belongs to the API, and the provider refusing one rule early
 // would block a configuration that applies.
 func TestNotificationSettingsRequestAcceptsTheLargestRequestTheAPITakes(t *testing.T) {
-	rules, err := notificationSettingsRequest(manyRules(api.NotificationSettingsMaxRules), nil, []string{"ui"}, nil)
+	rules, err := notificationSettingsRequest(notificationSettingsResourceName, manyRules(api.NotificationSettingsMaxRules), nil, []string{"ui"}, nil)
 	if err != nil {
 		t.Fatalf("notificationSettingsRequest: %v", err)
 	}
@@ -393,7 +393,7 @@ func TestNotificationSettingsRequestAcceptsTheMostSettingsOneRequestChanges(t *t
 		Resources:     manyResources(api.NotificationSettingsMaxWrites),
 	}}
 
-	rules, err := notificationSettingsRequest(desired, nil, []string{"ui"}, nil)
+	rules, err := notificationSettingsRequest(notificationSettingsResourceName, desired, nil, []string{"ui"}, nil)
 	if err != nil {
 		t.Fatalf("notificationSettingsRequest: %v", err)
 	}

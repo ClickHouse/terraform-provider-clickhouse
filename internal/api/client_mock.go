@@ -68,6 +68,13 @@ type ClientMock struct {
 	beforeCreateJWTProviderCounter uint64
 	CreateJWTProviderMock          mClientMockCreateJWTProvider
 
+	funcCreateNotificationDestination          func(ctx context.Context, email string) (np1 *NotificationDestination, err error)
+	funcCreateNotificationDestinationOrigin    string
+	inspectFuncCreateNotificationDestination   func(ctx context.Context, email string)
+	afterCreateNotificationDestinationCounter  uint64
+	beforeCreateNotificationDestinationCounter uint64
+	CreateNotificationDestinationMock          mClientMockCreateNotificationDestination
+
 	funcCreatePostgres          func(ctx context.Context, body PostgresCreate) (pp1 *Postgres, s1 string, err error)
 	funcCreatePostgresOrigin    string
 	inspectFuncCreatePostgres   func(ctx context.Context, body PostgresCreate)
@@ -186,6 +193,13 @@ type ClientMock struct {
 	afterDeleteJWTProviderCounter  uint64
 	beforeDeleteJWTProviderCounter uint64
 	DeleteJWTProviderMock          mClientMockDeleteJWTProvider
+
+	funcDeleteNotificationDestination          func(ctx context.Context, destinationID string) (err error)
+	funcDeleteNotificationDestinationOrigin    string
+	inspectFuncDeleteNotificationDestination   func(ctx context.Context, destinationID string)
+	afterDeleteNotificationDestinationCounter  uint64
+	beforeDeleteNotificationDestinationCounter uint64
+	DeleteNotificationDestinationMock          mClientMockDeleteNotificationDestination
 
 	funcDeletePostgres          func(ctx context.Context, postgresId string) (err error)
 	funcDeletePostgresOrigin    string
@@ -558,6 +572,20 @@ type ClientMock struct {
 	beforeListMembersCounter uint64
 	ListMembersMock          mClientMockListMembers
 
+	funcListNotificationDestinations          func(ctx context.Context, workspace string) (na1 []NotificationDestination, err error)
+	funcListNotificationDestinationsOrigin    string
+	inspectFuncListNotificationDestinations   func(ctx context.Context, workspace string)
+	afterListNotificationDestinationsCounter  uint64
+	beforeListNotificationDestinationsCounter uint64
+	ListNotificationDestinationsMock          mClientMockListNotificationDestinations
+
+	funcListNotificationRouting          func(ctx context.Context, destinationID string) (na1 []NotificationRoutingEntry, err error)
+	funcListNotificationRoutingOrigin    string
+	inspectFuncListNotificationRouting   func(ctx context.Context, destinationID string)
+	afterListNotificationRoutingCounter  uint64
+	beforeListNotificationRoutingCounter uint64
+	ListNotificationRoutingMock          mClientMockListNotificationRouting
+
 	funcListNotificationTypes          func(ctx context.Context) (na1 []NotificationType, err error)
 	funcListNotificationTypesOrigin    string
 	inspectFuncListNotificationTypes   func(ctx context.Context)
@@ -711,6 +739,13 @@ type ClientMock struct {
 	afterUpdateMemberNotificationSettingsCounter  uint64
 	beforeUpdateMemberNotificationSettingsCounter uint64
 	UpdateMemberNotificationSettingsMock          mClientMockUpdateMemberNotificationSettings
+
+	funcUpdateNotificationRouting          func(ctx context.Context, destinationID string, rules []NotificationSettingRule) (na1 []NotificationRoutingEntry, err error)
+	funcUpdateNotificationRoutingOrigin    string
+	inspectFuncUpdateNotificationRouting   func(ctx context.Context, destinationID string, rules []NotificationSettingRule)
+	afterUpdateNotificationRoutingCounter  uint64
+	beforeUpdateNotificationRoutingCounter uint64
+	UpdateNotificationRoutingMock          mClientMockUpdateNotificationRouting
 
 	funcUpdateOrganization          func(ctx context.Context, orgUpdate OrganizationUpdate) (op1 *OrgResult, err error)
 	funcUpdateOrganizationOrigin    string
@@ -938,6 +973,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.CreateJWTProviderMock = mClientMockCreateJWTProvider{mock: m}
 	m.CreateJWTProviderMock.callArgs = []*ClientMockCreateJWTProviderParams{}
 
+	m.CreateNotificationDestinationMock = mClientMockCreateNotificationDestination{mock: m}
+	m.CreateNotificationDestinationMock.callArgs = []*ClientMockCreateNotificationDestinationParams{}
+
 	m.CreatePostgresMock = mClientMockCreatePostgres{mock: m}
 	m.CreatePostgresMock.callArgs = []*ClientMockCreatePostgresParams{}
 
@@ -988,6 +1026,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.DeleteJWTProviderMock = mClientMockDeleteJWTProvider{mock: m}
 	m.DeleteJWTProviderMock.callArgs = []*ClientMockDeleteJWTProviderParams{}
+
+	m.DeleteNotificationDestinationMock = mClientMockDeleteNotificationDestination{mock: m}
+	m.DeleteNotificationDestinationMock.callArgs = []*ClientMockDeleteNotificationDestinationParams{}
 
 	m.DeletePostgresMock = mClientMockDeletePostgres{mock: m}
 	m.DeletePostgresMock.callArgs = []*ClientMockDeletePostgresParams{}
@@ -1148,6 +1189,12 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 	m.ListMembersMock = mClientMockListMembers{mock: m}
 	m.ListMembersMock.callArgs = []*ClientMockListMembersParams{}
 
+	m.ListNotificationDestinationsMock = mClientMockListNotificationDestinations{mock: m}
+	m.ListNotificationDestinationsMock.callArgs = []*ClientMockListNotificationDestinationsParams{}
+
+	m.ListNotificationRoutingMock = mClientMockListNotificationRouting{mock: m}
+	m.ListNotificationRoutingMock.callArgs = []*ClientMockListNotificationRoutingParams{}
+
 	m.ListNotificationTypesMock = mClientMockListNotificationTypes{mock: m}
 	m.ListNotificationTypesMock.callArgs = []*ClientMockListNotificationTypesParams{}
 
@@ -1213,6 +1260,9 @@ func NewClientMock(t minimock.Tester) *ClientMock {
 
 	m.UpdateMemberNotificationSettingsMock = mClientMockUpdateMemberNotificationSettings{mock: m}
 	m.UpdateMemberNotificationSettingsMock.callArgs = []*ClientMockUpdateMemberNotificationSettingsParams{}
+
+	m.UpdateNotificationRoutingMock = mClientMockUpdateNotificationRouting{mock: m}
+	m.UpdateNotificationRoutingMock.callArgs = []*ClientMockUpdateNotificationRoutingParams{}
 
 	m.UpdateOrganizationMock = mClientMockUpdateOrganization{mock: m}
 	m.UpdateOrganizationMock.callArgs = []*ClientMockUpdateOrganizationParams{}
@@ -3918,6 +3968,349 @@ func (m *ClientMock) MinimockCreateJWTProviderInspect() {
 	if !m.CreateJWTProviderMock.invocationsDone() && afterCreateJWTProviderCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.CreateJWTProvider at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.CreateJWTProviderMock.expectedInvocations), m.CreateJWTProviderMock.expectedInvocationsOrigin, afterCreateJWTProviderCounter)
+	}
+}
+
+type mClientMockCreateNotificationDestination struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockCreateNotificationDestinationExpectation
+	expectations       []*ClientMockCreateNotificationDestinationExpectation
+
+	callArgs []*ClientMockCreateNotificationDestinationParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockCreateNotificationDestinationExpectation specifies expectation struct of the Client.CreateNotificationDestination
+type ClientMockCreateNotificationDestinationExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockCreateNotificationDestinationParams
+	paramPtrs          *ClientMockCreateNotificationDestinationParamPtrs
+	expectationOrigins ClientMockCreateNotificationDestinationExpectationOrigins
+	results            *ClientMockCreateNotificationDestinationResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockCreateNotificationDestinationParams contains parameters of the Client.CreateNotificationDestination
+type ClientMockCreateNotificationDestinationParams struct {
+	ctx   context.Context
+	email string
+}
+
+// ClientMockCreateNotificationDestinationParamPtrs contains pointers to parameters of the Client.CreateNotificationDestination
+type ClientMockCreateNotificationDestinationParamPtrs struct {
+	ctx   *context.Context
+	email *string
+}
+
+// ClientMockCreateNotificationDestinationResults contains results of the Client.CreateNotificationDestination
+type ClientMockCreateNotificationDestinationResults struct {
+	np1 *NotificationDestination
+	err error
+}
+
+// ClientMockCreateNotificationDestinationOrigins contains origins of expectations of the Client.CreateNotificationDestination
+type ClientMockCreateNotificationDestinationExpectationOrigins struct {
+	origin      string
+	originCtx   string
+	originEmail string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) Optional() *mClientMockCreateNotificationDestination {
+	mmCreateNotificationDestination.optional = true
+	return mmCreateNotificationDestination
+}
+
+// Expect sets up expected params for Client.CreateNotificationDestination
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) Expect(ctx context.Context, email string) *mClientMockCreateNotificationDestination {
+	if mmCreateNotificationDestination.mock.funcCreateNotificationDestination != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("ClientMock.CreateNotificationDestination mock is already set by Set")
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation == nil {
+		mmCreateNotificationDestination.defaultExpectation = &ClientMockCreateNotificationDestinationExpectation{}
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation.paramPtrs != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("ClientMock.CreateNotificationDestination mock is already set by ExpectParams functions")
+	}
+
+	mmCreateNotificationDestination.defaultExpectation.params = &ClientMockCreateNotificationDestinationParams{ctx, email}
+	mmCreateNotificationDestination.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmCreateNotificationDestination.expectations {
+		if minimock.Equal(e.params, mmCreateNotificationDestination.defaultExpectation.params) {
+			mmCreateNotificationDestination.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmCreateNotificationDestination.defaultExpectation.params)
+		}
+	}
+
+	return mmCreateNotificationDestination
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.CreateNotificationDestination
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) ExpectCtxParam1(ctx context.Context) *mClientMockCreateNotificationDestination {
+	if mmCreateNotificationDestination.mock.funcCreateNotificationDestination != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("ClientMock.CreateNotificationDestination mock is already set by Set")
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation == nil {
+		mmCreateNotificationDestination.defaultExpectation = &ClientMockCreateNotificationDestinationExpectation{}
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation.params != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("ClientMock.CreateNotificationDestination mock is already set by Expect")
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation.paramPtrs == nil {
+		mmCreateNotificationDestination.defaultExpectation.paramPtrs = &ClientMockCreateNotificationDestinationParamPtrs{}
+	}
+	mmCreateNotificationDestination.defaultExpectation.paramPtrs.ctx = &ctx
+	mmCreateNotificationDestination.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmCreateNotificationDestination
+}
+
+// ExpectEmailParam2 sets up expected param email for Client.CreateNotificationDestination
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) ExpectEmailParam2(email string) *mClientMockCreateNotificationDestination {
+	if mmCreateNotificationDestination.mock.funcCreateNotificationDestination != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("ClientMock.CreateNotificationDestination mock is already set by Set")
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation == nil {
+		mmCreateNotificationDestination.defaultExpectation = &ClientMockCreateNotificationDestinationExpectation{}
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation.params != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("ClientMock.CreateNotificationDestination mock is already set by Expect")
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation.paramPtrs == nil {
+		mmCreateNotificationDestination.defaultExpectation.paramPtrs = &ClientMockCreateNotificationDestinationParamPtrs{}
+	}
+	mmCreateNotificationDestination.defaultExpectation.paramPtrs.email = &email
+	mmCreateNotificationDestination.defaultExpectation.expectationOrigins.originEmail = minimock.CallerInfo(1)
+
+	return mmCreateNotificationDestination
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.CreateNotificationDestination
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) Inspect(f func(ctx context.Context, email string)) *mClientMockCreateNotificationDestination {
+	if mmCreateNotificationDestination.mock.inspectFuncCreateNotificationDestination != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("Inspect function is already set for ClientMock.CreateNotificationDestination")
+	}
+
+	mmCreateNotificationDestination.mock.inspectFuncCreateNotificationDestination = f
+
+	return mmCreateNotificationDestination
+}
+
+// Return sets up results that will be returned by Client.CreateNotificationDestination
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) Return(np1 *NotificationDestination, err error) *ClientMock {
+	if mmCreateNotificationDestination.mock.funcCreateNotificationDestination != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("ClientMock.CreateNotificationDestination mock is already set by Set")
+	}
+
+	if mmCreateNotificationDestination.defaultExpectation == nil {
+		mmCreateNotificationDestination.defaultExpectation = &ClientMockCreateNotificationDestinationExpectation{mock: mmCreateNotificationDestination.mock}
+	}
+	mmCreateNotificationDestination.defaultExpectation.results = &ClientMockCreateNotificationDestinationResults{np1, err}
+	mmCreateNotificationDestination.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmCreateNotificationDestination.mock
+}
+
+// Set uses given function f to mock the Client.CreateNotificationDestination method
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) Set(f func(ctx context.Context, email string) (np1 *NotificationDestination, err error)) *ClientMock {
+	if mmCreateNotificationDestination.defaultExpectation != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("Default expectation is already set for the Client.CreateNotificationDestination method")
+	}
+
+	if len(mmCreateNotificationDestination.expectations) > 0 {
+		mmCreateNotificationDestination.mock.t.Fatalf("Some expectations are already set for the Client.CreateNotificationDestination method")
+	}
+
+	mmCreateNotificationDestination.mock.funcCreateNotificationDestination = f
+	mmCreateNotificationDestination.mock.funcCreateNotificationDestinationOrigin = minimock.CallerInfo(1)
+	return mmCreateNotificationDestination.mock
+}
+
+// When sets expectation for the Client.CreateNotificationDestination which will trigger the result defined by the following
+// Then helper
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) When(ctx context.Context, email string) *ClientMockCreateNotificationDestinationExpectation {
+	if mmCreateNotificationDestination.mock.funcCreateNotificationDestination != nil {
+		mmCreateNotificationDestination.mock.t.Fatalf("ClientMock.CreateNotificationDestination mock is already set by Set")
+	}
+
+	expectation := &ClientMockCreateNotificationDestinationExpectation{
+		mock:               mmCreateNotificationDestination.mock,
+		params:             &ClientMockCreateNotificationDestinationParams{ctx, email},
+		expectationOrigins: ClientMockCreateNotificationDestinationExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmCreateNotificationDestination.expectations = append(mmCreateNotificationDestination.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.CreateNotificationDestination return parameters for the expectation previously defined by the When method
+func (e *ClientMockCreateNotificationDestinationExpectation) Then(np1 *NotificationDestination, err error) *ClientMock {
+	e.results = &ClientMockCreateNotificationDestinationResults{np1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.CreateNotificationDestination should be invoked
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) Times(n uint64) *mClientMockCreateNotificationDestination {
+	if n == 0 {
+		mmCreateNotificationDestination.mock.t.Fatalf("Times of ClientMock.CreateNotificationDestination mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmCreateNotificationDestination.expectedInvocations, n)
+	mmCreateNotificationDestination.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmCreateNotificationDestination
+}
+
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) invocationsDone() bool {
+	if len(mmCreateNotificationDestination.expectations) == 0 && mmCreateNotificationDestination.defaultExpectation == nil && mmCreateNotificationDestination.mock.funcCreateNotificationDestination == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmCreateNotificationDestination.mock.afterCreateNotificationDestinationCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmCreateNotificationDestination.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// CreateNotificationDestination implements Client
+func (mmCreateNotificationDestination *ClientMock) CreateNotificationDestination(ctx context.Context, email string) (np1 *NotificationDestination, err error) {
+	mm_atomic.AddUint64(&mmCreateNotificationDestination.beforeCreateNotificationDestinationCounter, 1)
+	defer mm_atomic.AddUint64(&mmCreateNotificationDestination.afterCreateNotificationDestinationCounter, 1)
+
+	mmCreateNotificationDestination.t.Helper()
+
+	if mmCreateNotificationDestination.inspectFuncCreateNotificationDestination != nil {
+		mmCreateNotificationDestination.inspectFuncCreateNotificationDestination(ctx, email)
+	}
+
+	mm_params := ClientMockCreateNotificationDestinationParams{ctx, email}
+
+	// Record call args
+	mmCreateNotificationDestination.CreateNotificationDestinationMock.mutex.Lock()
+	mmCreateNotificationDestination.CreateNotificationDestinationMock.callArgs = append(mmCreateNotificationDestination.CreateNotificationDestinationMock.callArgs, &mm_params)
+	mmCreateNotificationDestination.CreateNotificationDestinationMock.mutex.Unlock()
+
+	for _, e := range mmCreateNotificationDestination.CreateNotificationDestinationMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.np1, e.results.err
+		}
+	}
+
+	if mmCreateNotificationDestination.CreateNotificationDestinationMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmCreateNotificationDestination.CreateNotificationDestinationMock.defaultExpectation.Counter, 1)
+		mm_want := mmCreateNotificationDestination.CreateNotificationDestinationMock.defaultExpectation.params
+		mm_want_ptrs := mmCreateNotificationDestination.CreateNotificationDestinationMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockCreateNotificationDestinationParams{ctx, email}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmCreateNotificationDestination.t.Errorf("ClientMock.CreateNotificationDestination got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateNotificationDestination.CreateNotificationDestinationMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.email != nil && !minimock.Equal(*mm_want_ptrs.email, mm_got.email) {
+				mmCreateNotificationDestination.t.Errorf("ClientMock.CreateNotificationDestination got unexpected parameter email, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateNotificationDestination.CreateNotificationDestinationMock.defaultExpectation.expectationOrigins.originEmail, *mm_want_ptrs.email, mm_got.email, minimock.Diff(*mm_want_ptrs.email, mm_got.email))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmCreateNotificationDestination.t.Errorf("ClientMock.CreateNotificationDestination got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmCreateNotificationDestination.CreateNotificationDestinationMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmCreateNotificationDestination.CreateNotificationDestinationMock.defaultExpectation.results
+		if mm_results == nil {
+			mmCreateNotificationDestination.t.Fatal("No results are set for the ClientMock.CreateNotificationDestination")
+		}
+		return (*mm_results).np1, (*mm_results).err
+	}
+	if mmCreateNotificationDestination.funcCreateNotificationDestination != nil {
+		return mmCreateNotificationDestination.funcCreateNotificationDestination(ctx, email)
+	}
+	mmCreateNotificationDestination.t.Fatalf("Unexpected call to ClientMock.CreateNotificationDestination. %v %v", ctx, email)
+	return
+}
+
+// CreateNotificationDestinationAfterCounter returns a count of finished ClientMock.CreateNotificationDestination invocations
+func (mmCreateNotificationDestination *ClientMock) CreateNotificationDestinationAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreateNotificationDestination.afterCreateNotificationDestinationCounter)
+}
+
+// CreateNotificationDestinationBeforeCounter returns a count of ClientMock.CreateNotificationDestination invocations
+func (mmCreateNotificationDestination *ClientMock) CreateNotificationDestinationBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCreateNotificationDestination.beforeCreateNotificationDestinationCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.CreateNotificationDestination.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmCreateNotificationDestination *mClientMockCreateNotificationDestination) Calls() []*ClientMockCreateNotificationDestinationParams {
+	mmCreateNotificationDestination.mutex.RLock()
+
+	argCopy := make([]*ClientMockCreateNotificationDestinationParams, len(mmCreateNotificationDestination.callArgs))
+	copy(argCopy, mmCreateNotificationDestination.callArgs)
+
+	mmCreateNotificationDestination.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockCreateNotificationDestinationDone returns true if the count of the CreateNotificationDestination invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockCreateNotificationDestinationDone() bool {
+	if m.CreateNotificationDestinationMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.CreateNotificationDestinationMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.CreateNotificationDestinationMock.invocationsDone()
+}
+
+// MinimockCreateNotificationDestinationInspect logs each unmet expectation
+func (m *ClientMock) MinimockCreateNotificationDestinationInspect() {
+	for _, e := range m.CreateNotificationDestinationMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.CreateNotificationDestination at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterCreateNotificationDestinationCounter := mm_atomic.LoadUint64(&m.afterCreateNotificationDestinationCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.CreateNotificationDestinationMock.defaultExpectation != nil && afterCreateNotificationDestinationCounter < 1 {
+		if m.CreateNotificationDestinationMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.CreateNotificationDestination at\n%s", m.CreateNotificationDestinationMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.CreateNotificationDestination at\n%s with params: %#v", m.CreateNotificationDestinationMock.defaultExpectation.expectationOrigins.origin, *m.CreateNotificationDestinationMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcCreateNotificationDestination != nil && afterCreateNotificationDestinationCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.CreateNotificationDestination at\n%s", m.funcCreateNotificationDestinationOrigin)
+	}
+
+	if !m.CreateNotificationDestinationMock.invocationsDone() && afterCreateNotificationDestinationCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.CreateNotificationDestination at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.CreateNotificationDestinationMock.expectedInvocations), m.CreateNotificationDestinationMock.expectedInvocationsOrigin, afterCreateNotificationDestinationCounter)
 	}
 }
 
@@ -9995,6 +10388,348 @@ func (m *ClientMock) MinimockDeleteJWTProviderInspect() {
 	if !m.DeleteJWTProviderMock.invocationsDone() && afterDeleteJWTProviderCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.DeleteJWTProvider at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.DeleteJWTProviderMock.expectedInvocations), m.DeleteJWTProviderMock.expectedInvocationsOrigin, afterDeleteJWTProviderCounter)
+	}
+}
+
+type mClientMockDeleteNotificationDestination struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockDeleteNotificationDestinationExpectation
+	expectations       []*ClientMockDeleteNotificationDestinationExpectation
+
+	callArgs []*ClientMockDeleteNotificationDestinationParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockDeleteNotificationDestinationExpectation specifies expectation struct of the Client.DeleteNotificationDestination
+type ClientMockDeleteNotificationDestinationExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockDeleteNotificationDestinationParams
+	paramPtrs          *ClientMockDeleteNotificationDestinationParamPtrs
+	expectationOrigins ClientMockDeleteNotificationDestinationExpectationOrigins
+	results            *ClientMockDeleteNotificationDestinationResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockDeleteNotificationDestinationParams contains parameters of the Client.DeleteNotificationDestination
+type ClientMockDeleteNotificationDestinationParams struct {
+	ctx           context.Context
+	destinationID string
+}
+
+// ClientMockDeleteNotificationDestinationParamPtrs contains pointers to parameters of the Client.DeleteNotificationDestination
+type ClientMockDeleteNotificationDestinationParamPtrs struct {
+	ctx           *context.Context
+	destinationID *string
+}
+
+// ClientMockDeleteNotificationDestinationResults contains results of the Client.DeleteNotificationDestination
+type ClientMockDeleteNotificationDestinationResults struct {
+	err error
+}
+
+// ClientMockDeleteNotificationDestinationOrigins contains origins of expectations of the Client.DeleteNotificationDestination
+type ClientMockDeleteNotificationDestinationExpectationOrigins struct {
+	origin              string
+	originCtx           string
+	originDestinationID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) Optional() *mClientMockDeleteNotificationDestination {
+	mmDeleteNotificationDestination.optional = true
+	return mmDeleteNotificationDestination
+}
+
+// Expect sets up expected params for Client.DeleteNotificationDestination
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) Expect(ctx context.Context, destinationID string) *mClientMockDeleteNotificationDestination {
+	if mmDeleteNotificationDestination.mock.funcDeleteNotificationDestination != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("ClientMock.DeleteNotificationDestination mock is already set by Set")
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation == nil {
+		mmDeleteNotificationDestination.defaultExpectation = &ClientMockDeleteNotificationDestinationExpectation{}
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation.paramPtrs != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("ClientMock.DeleteNotificationDestination mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteNotificationDestination.defaultExpectation.params = &ClientMockDeleteNotificationDestinationParams{ctx, destinationID}
+	mmDeleteNotificationDestination.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteNotificationDestination.expectations {
+		if minimock.Equal(e.params, mmDeleteNotificationDestination.defaultExpectation.params) {
+			mmDeleteNotificationDestination.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteNotificationDestination.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteNotificationDestination
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.DeleteNotificationDestination
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) ExpectCtxParam1(ctx context.Context) *mClientMockDeleteNotificationDestination {
+	if mmDeleteNotificationDestination.mock.funcDeleteNotificationDestination != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("ClientMock.DeleteNotificationDestination mock is already set by Set")
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation == nil {
+		mmDeleteNotificationDestination.defaultExpectation = &ClientMockDeleteNotificationDestinationExpectation{}
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation.params != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("ClientMock.DeleteNotificationDestination mock is already set by Expect")
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation.paramPtrs == nil {
+		mmDeleteNotificationDestination.defaultExpectation.paramPtrs = &ClientMockDeleteNotificationDestinationParamPtrs{}
+	}
+	mmDeleteNotificationDestination.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteNotificationDestination.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteNotificationDestination
+}
+
+// ExpectDestinationIDParam2 sets up expected param destinationID for Client.DeleteNotificationDestination
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) ExpectDestinationIDParam2(destinationID string) *mClientMockDeleteNotificationDestination {
+	if mmDeleteNotificationDestination.mock.funcDeleteNotificationDestination != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("ClientMock.DeleteNotificationDestination mock is already set by Set")
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation == nil {
+		mmDeleteNotificationDestination.defaultExpectation = &ClientMockDeleteNotificationDestinationExpectation{}
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation.params != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("ClientMock.DeleteNotificationDestination mock is already set by Expect")
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation.paramPtrs == nil {
+		mmDeleteNotificationDestination.defaultExpectation.paramPtrs = &ClientMockDeleteNotificationDestinationParamPtrs{}
+	}
+	mmDeleteNotificationDestination.defaultExpectation.paramPtrs.destinationID = &destinationID
+	mmDeleteNotificationDestination.defaultExpectation.expectationOrigins.originDestinationID = minimock.CallerInfo(1)
+
+	return mmDeleteNotificationDestination
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.DeleteNotificationDestination
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) Inspect(f func(ctx context.Context, destinationID string)) *mClientMockDeleteNotificationDestination {
+	if mmDeleteNotificationDestination.mock.inspectFuncDeleteNotificationDestination != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("Inspect function is already set for ClientMock.DeleteNotificationDestination")
+	}
+
+	mmDeleteNotificationDestination.mock.inspectFuncDeleteNotificationDestination = f
+
+	return mmDeleteNotificationDestination
+}
+
+// Return sets up results that will be returned by Client.DeleteNotificationDestination
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) Return(err error) *ClientMock {
+	if mmDeleteNotificationDestination.mock.funcDeleteNotificationDestination != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("ClientMock.DeleteNotificationDestination mock is already set by Set")
+	}
+
+	if mmDeleteNotificationDestination.defaultExpectation == nil {
+		mmDeleteNotificationDestination.defaultExpectation = &ClientMockDeleteNotificationDestinationExpectation{mock: mmDeleteNotificationDestination.mock}
+	}
+	mmDeleteNotificationDestination.defaultExpectation.results = &ClientMockDeleteNotificationDestinationResults{err}
+	mmDeleteNotificationDestination.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteNotificationDestination.mock
+}
+
+// Set uses given function f to mock the Client.DeleteNotificationDestination method
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) Set(f func(ctx context.Context, destinationID string) (err error)) *ClientMock {
+	if mmDeleteNotificationDestination.defaultExpectation != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("Default expectation is already set for the Client.DeleteNotificationDestination method")
+	}
+
+	if len(mmDeleteNotificationDestination.expectations) > 0 {
+		mmDeleteNotificationDestination.mock.t.Fatalf("Some expectations are already set for the Client.DeleteNotificationDestination method")
+	}
+
+	mmDeleteNotificationDestination.mock.funcDeleteNotificationDestination = f
+	mmDeleteNotificationDestination.mock.funcDeleteNotificationDestinationOrigin = minimock.CallerInfo(1)
+	return mmDeleteNotificationDestination.mock
+}
+
+// When sets expectation for the Client.DeleteNotificationDestination which will trigger the result defined by the following
+// Then helper
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) When(ctx context.Context, destinationID string) *ClientMockDeleteNotificationDestinationExpectation {
+	if mmDeleteNotificationDestination.mock.funcDeleteNotificationDestination != nil {
+		mmDeleteNotificationDestination.mock.t.Fatalf("ClientMock.DeleteNotificationDestination mock is already set by Set")
+	}
+
+	expectation := &ClientMockDeleteNotificationDestinationExpectation{
+		mock:               mmDeleteNotificationDestination.mock,
+		params:             &ClientMockDeleteNotificationDestinationParams{ctx, destinationID},
+		expectationOrigins: ClientMockDeleteNotificationDestinationExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteNotificationDestination.expectations = append(mmDeleteNotificationDestination.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.DeleteNotificationDestination return parameters for the expectation previously defined by the When method
+func (e *ClientMockDeleteNotificationDestinationExpectation) Then(err error) *ClientMock {
+	e.results = &ClientMockDeleteNotificationDestinationResults{err}
+	return e.mock
+}
+
+// Times sets number of times Client.DeleteNotificationDestination should be invoked
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) Times(n uint64) *mClientMockDeleteNotificationDestination {
+	if n == 0 {
+		mmDeleteNotificationDestination.mock.t.Fatalf("Times of ClientMock.DeleteNotificationDestination mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteNotificationDestination.expectedInvocations, n)
+	mmDeleteNotificationDestination.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteNotificationDestination
+}
+
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) invocationsDone() bool {
+	if len(mmDeleteNotificationDestination.expectations) == 0 && mmDeleteNotificationDestination.defaultExpectation == nil && mmDeleteNotificationDestination.mock.funcDeleteNotificationDestination == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteNotificationDestination.mock.afterDeleteNotificationDestinationCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteNotificationDestination.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteNotificationDestination implements Client
+func (mmDeleteNotificationDestination *ClientMock) DeleteNotificationDestination(ctx context.Context, destinationID string) (err error) {
+	mm_atomic.AddUint64(&mmDeleteNotificationDestination.beforeDeleteNotificationDestinationCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteNotificationDestination.afterDeleteNotificationDestinationCounter, 1)
+
+	mmDeleteNotificationDestination.t.Helper()
+
+	if mmDeleteNotificationDestination.inspectFuncDeleteNotificationDestination != nil {
+		mmDeleteNotificationDestination.inspectFuncDeleteNotificationDestination(ctx, destinationID)
+	}
+
+	mm_params := ClientMockDeleteNotificationDestinationParams{ctx, destinationID}
+
+	// Record call args
+	mmDeleteNotificationDestination.DeleteNotificationDestinationMock.mutex.Lock()
+	mmDeleteNotificationDestination.DeleteNotificationDestinationMock.callArgs = append(mmDeleteNotificationDestination.DeleteNotificationDestinationMock.callArgs, &mm_params)
+	mmDeleteNotificationDestination.DeleteNotificationDestinationMock.mutex.Unlock()
+
+	for _, e := range mmDeleteNotificationDestination.DeleteNotificationDestinationMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeleteNotificationDestination.DeleteNotificationDestinationMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteNotificationDestination.DeleteNotificationDestinationMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteNotificationDestination.DeleteNotificationDestinationMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteNotificationDestination.DeleteNotificationDestinationMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockDeleteNotificationDestinationParams{ctx, destinationID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteNotificationDestination.t.Errorf("ClientMock.DeleteNotificationDestination got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteNotificationDestination.DeleteNotificationDestinationMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.destinationID != nil && !minimock.Equal(*mm_want_ptrs.destinationID, mm_got.destinationID) {
+				mmDeleteNotificationDestination.t.Errorf("ClientMock.DeleteNotificationDestination got unexpected parameter destinationID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteNotificationDestination.DeleteNotificationDestinationMock.defaultExpectation.expectationOrigins.originDestinationID, *mm_want_ptrs.destinationID, mm_got.destinationID, minimock.Diff(*mm_want_ptrs.destinationID, mm_got.destinationID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteNotificationDestination.t.Errorf("ClientMock.DeleteNotificationDestination got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteNotificationDestination.DeleteNotificationDestinationMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteNotificationDestination.DeleteNotificationDestinationMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteNotificationDestination.t.Fatal("No results are set for the ClientMock.DeleteNotificationDestination")
+		}
+		return (*mm_results).err
+	}
+	if mmDeleteNotificationDestination.funcDeleteNotificationDestination != nil {
+		return mmDeleteNotificationDestination.funcDeleteNotificationDestination(ctx, destinationID)
+	}
+	mmDeleteNotificationDestination.t.Fatalf("Unexpected call to ClientMock.DeleteNotificationDestination. %v %v", ctx, destinationID)
+	return
+}
+
+// DeleteNotificationDestinationAfterCounter returns a count of finished ClientMock.DeleteNotificationDestination invocations
+func (mmDeleteNotificationDestination *ClientMock) DeleteNotificationDestinationAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteNotificationDestination.afterDeleteNotificationDestinationCounter)
+}
+
+// DeleteNotificationDestinationBeforeCounter returns a count of ClientMock.DeleteNotificationDestination invocations
+func (mmDeleteNotificationDestination *ClientMock) DeleteNotificationDestinationBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteNotificationDestination.beforeDeleteNotificationDestinationCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.DeleteNotificationDestination.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteNotificationDestination *mClientMockDeleteNotificationDestination) Calls() []*ClientMockDeleteNotificationDestinationParams {
+	mmDeleteNotificationDestination.mutex.RLock()
+
+	argCopy := make([]*ClientMockDeleteNotificationDestinationParams, len(mmDeleteNotificationDestination.callArgs))
+	copy(argCopy, mmDeleteNotificationDestination.callArgs)
+
+	mmDeleteNotificationDestination.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteNotificationDestinationDone returns true if the count of the DeleteNotificationDestination invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockDeleteNotificationDestinationDone() bool {
+	if m.DeleteNotificationDestinationMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteNotificationDestinationMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteNotificationDestinationMock.invocationsDone()
+}
+
+// MinimockDeleteNotificationDestinationInspect logs each unmet expectation
+func (m *ClientMock) MinimockDeleteNotificationDestinationInspect() {
+	for _, e := range m.DeleteNotificationDestinationMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.DeleteNotificationDestination at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteNotificationDestinationCounter := mm_atomic.LoadUint64(&m.afterDeleteNotificationDestinationCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteNotificationDestinationMock.defaultExpectation != nil && afterDeleteNotificationDestinationCounter < 1 {
+		if m.DeleteNotificationDestinationMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.DeleteNotificationDestination at\n%s", m.DeleteNotificationDestinationMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.DeleteNotificationDestination at\n%s with params: %#v", m.DeleteNotificationDestinationMock.defaultExpectation.expectationOrigins.origin, *m.DeleteNotificationDestinationMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteNotificationDestination != nil && afterDeleteNotificationDestinationCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.DeleteNotificationDestination at\n%s", m.funcDeleteNotificationDestinationOrigin)
+	}
+
+	if !m.DeleteNotificationDestinationMock.invocationsDone() && afterDeleteNotificationDestinationCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.DeleteNotificationDestination at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteNotificationDestinationMock.expectedInvocations), m.DeleteNotificationDestinationMock.expectedInvocationsOrigin, afterDeleteNotificationDestinationCounter)
 	}
 }
 
@@ -28534,6 +29269,692 @@ func (m *ClientMock) MinimockListMembersInspect() {
 	}
 }
 
+type mClientMockListNotificationDestinations struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockListNotificationDestinationsExpectation
+	expectations       []*ClientMockListNotificationDestinationsExpectation
+
+	callArgs []*ClientMockListNotificationDestinationsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockListNotificationDestinationsExpectation specifies expectation struct of the Client.ListNotificationDestinations
+type ClientMockListNotificationDestinationsExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockListNotificationDestinationsParams
+	paramPtrs          *ClientMockListNotificationDestinationsParamPtrs
+	expectationOrigins ClientMockListNotificationDestinationsExpectationOrigins
+	results            *ClientMockListNotificationDestinationsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockListNotificationDestinationsParams contains parameters of the Client.ListNotificationDestinations
+type ClientMockListNotificationDestinationsParams struct {
+	ctx       context.Context
+	workspace string
+}
+
+// ClientMockListNotificationDestinationsParamPtrs contains pointers to parameters of the Client.ListNotificationDestinations
+type ClientMockListNotificationDestinationsParamPtrs struct {
+	ctx       *context.Context
+	workspace *string
+}
+
+// ClientMockListNotificationDestinationsResults contains results of the Client.ListNotificationDestinations
+type ClientMockListNotificationDestinationsResults struct {
+	na1 []NotificationDestination
+	err error
+}
+
+// ClientMockListNotificationDestinationsOrigins contains origins of expectations of the Client.ListNotificationDestinations
+type ClientMockListNotificationDestinationsExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originWorkspace string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) Optional() *mClientMockListNotificationDestinations {
+	mmListNotificationDestinations.optional = true
+	return mmListNotificationDestinations
+}
+
+// Expect sets up expected params for Client.ListNotificationDestinations
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) Expect(ctx context.Context, workspace string) *mClientMockListNotificationDestinations {
+	if mmListNotificationDestinations.mock.funcListNotificationDestinations != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("ClientMock.ListNotificationDestinations mock is already set by Set")
+	}
+
+	if mmListNotificationDestinations.defaultExpectation == nil {
+		mmListNotificationDestinations.defaultExpectation = &ClientMockListNotificationDestinationsExpectation{}
+	}
+
+	if mmListNotificationDestinations.defaultExpectation.paramPtrs != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("ClientMock.ListNotificationDestinations mock is already set by ExpectParams functions")
+	}
+
+	mmListNotificationDestinations.defaultExpectation.params = &ClientMockListNotificationDestinationsParams{ctx, workspace}
+	mmListNotificationDestinations.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListNotificationDestinations.expectations {
+		if minimock.Equal(e.params, mmListNotificationDestinations.defaultExpectation.params) {
+			mmListNotificationDestinations.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListNotificationDestinations.defaultExpectation.params)
+		}
+	}
+
+	return mmListNotificationDestinations
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.ListNotificationDestinations
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) ExpectCtxParam1(ctx context.Context) *mClientMockListNotificationDestinations {
+	if mmListNotificationDestinations.mock.funcListNotificationDestinations != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("ClientMock.ListNotificationDestinations mock is already set by Set")
+	}
+
+	if mmListNotificationDestinations.defaultExpectation == nil {
+		mmListNotificationDestinations.defaultExpectation = &ClientMockListNotificationDestinationsExpectation{}
+	}
+
+	if mmListNotificationDestinations.defaultExpectation.params != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("ClientMock.ListNotificationDestinations mock is already set by Expect")
+	}
+
+	if mmListNotificationDestinations.defaultExpectation.paramPtrs == nil {
+		mmListNotificationDestinations.defaultExpectation.paramPtrs = &ClientMockListNotificationDestinationsParamPtrs{}
+	}
+	mmListNotificationDestinations.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListNotificationDestinations.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListNotificationDestinations
+}
+
+// ExpectWorkspaceParam2 sets up expected param workspace for Client.ListNotificationDestinations
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) ExpectWorkspaceParam2(workspace string) *mClientMockListNotificationDestinations {
+	if mmListNotificationDestinations.mock.funcListNotificationDestinations != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("ClientMock.ListNotificationDestinations mock is already set by Set")
+	}
+
+	if mmListNotificationDestinations.defaultExpectation == nil {
+		mmListNotificationDestinations.defaultExpectation = &ClientMockListNotificationDestinationsExpectation{}
+	}
+
+	if mmListNotificationDestinations.defaultExpectation.params != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("ClientMock.ListNotificationDestinations mock is already set by Expect")
+	}
+
+	if mmListNotificationDestinations.defaultExpectation.paramPtrs == nil {
+		mmListNotificationDestinations.defaultExpectation.paramPtrs = &ClientMockListNotificationDestinationsParamPtrs{}
+	}
+	mmListNotificationDestinations.defaultExpectation.paramPtrs.workspace = &workspace
+	mmListNotificationDestinations.defaultExpectation.expectationOrigins.originWorkspace = minimock.CallerInfo(1)
+
+	return mmListNotificationDestinations
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.ListNotificationDestinations
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) Inspect(f func(ctx context.Context, workspace string)) *mClientMockListNotificationDestinations {
+	if mmListNotificationDestinations.mock.inspectFuncListNotificationDestinations != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("Inspect function is already set for ClientMock.ListNotificationDestinations")
+	}
+
+	mmListNotificationDestinations.mock.inspectFuncListNotificationDestinations = f
+
+	return mmListNotificationDestinations
+}
+
+// Return sets up results that will be returned by Client.ListNotificationDestinations
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) Return(na1 []NotificationDestination, err error) *ClientMock {
+	if mmListNotificationDestinations.mock.funcListNotificationDestinations != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("ClientMock.ListNotificationDestinations mock is already set by Set")
+	}
+
+	if mmListNotificationDestinations.defaultExpectation == nil {
+		mmListNotificationDestinations.defaultExpectation = &ClientMockListNotificationDestinationsExpectation{mock: mmListNotificationDestinations.mock}
+	}
+	mmListNotificationDestinations.defaultExpectation.results = &ClientMockListNotificationDestinationsResults{na1, err}
+	mmListNotificationDestinations.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListNotificationDestinations.mock
+}
+
+// Set uses given function f to mock the Client.ListNotificationDestinations method
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) Set(f func(ctx context.Context, workspace string) (na1 []NotificationDestination, err error)) *ClientMock {
+	if mmListNotificationDestinations.defaultExpectation != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("Default expectation is already set for the Client.ListNotificationDestinations method")
+	}
+
+	if len(mmListNotificationDestinations.expectations) > 0 {
+		mmListNotificationDestinations.mock.t.Fatalf("Some expectations are already set for the Client.ListNotificationDestinations method")
+	}
+
+	mmListNotificationDestinations.mock.funcListNotificationDestinations = f
+	mmListNotificationDestinations.mock.funcListNotificationDestinationsOrigin = minimock.CallerInfo(1)
+	return mmListNotificationDestinations.mock
+}
+
+// When sets expectation for the Client.ListNotificationDestinations which will trigger the result defined by the following
+// Then helper
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) When(ctx context.Context, workspace string) *ClientMockListNotificationDestinationsExpectation {
+	if mmListNotificationDestinations.mock.funcListNotificationDestinations != nil {
+		mmListNotificationDestinations.mock.t.Fatalf("ClientMock.ListNotificationDestinations mock is already set by Set")
+	}
+
+	expectation := &ClientMockListNotificationDestinationsExpectation{
+		mock:               mmListNotificationDestinations.mock,
+		params:             &ClientMockListNotificationDestinationsParams{ctx, workspace},
+		expectationOrigins: ClientMockListNotificationDestinationsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListNotificationDestinations.expectations = append(mmListNotificationDestinations.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.ListNotificationDestinations return parameters for the expectation previously defined by the When method
+func (e *ClientMockListNotificationDestinationsExpectation) Then(na1 []NotificationDestination, err error) *ClientMock {
+	e.results = &ClientMockListNotificationDestinationsResults{na1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.ListNotificationDestinations should be invoked
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) Times(n uint64) *mClientMockListNotificationDestinations {
+	if n == 0 {
+		mmListNotificationDestinations.mock.t.Fatalf("Times of ClientMock.ListNotificationDestinations mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListNotificationDestinations.expectedInvocations, n)
+	mmListNotificationDestinations.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListNotificationDestinations
+}
+
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) invocationsDone() bool {
+	if len(mmListNotificationDestinations.expectations) == 0 && mmListNotificationDestinations.defaultExpectation == nil && mmListNotificationDestinations.mock.funcListNotificationDestinations == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListNotificationDestinations.mock.afterListNotificationDestinationsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListNotificationDestinations.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListNotificationDestinations implements Client
+func (mmListNotificationDestinations *ClientMock) ListNotificationDestinations(ctx context.Context, workspace string) (na1 []NotificationDestination, err error) {
+	mm_atomic.AddUint64(&mmListNotificationDestinations.beforeListNotificationDestinationsCounter, 1)
+	defer mm_atomic.AddUint64(&mmListNotificationDestinations.afterListNotificationDestinationsCounter, 1)
+
+	mmListNotificationDestinations.t.Helper()
+
+	if mmListNotificationDestinations.inspectFuncListNotificationDestinations != nil {
+		mmListNotificationDestinations.inspectFuncListNotificationDestinations(ctx, workspace)
+	}
+
+	mm_params := ClientMockListNotificationDestinationsParams{ctx, workspace}
+
+	// Record call args
+	mmListNotificationDestinations.ListNotificationDestinationsMock.mutex.Lock()
+	mmListNotificationDestinations.ListNotificationDestinationsMock.callArgs = append(mmListNotificationDestinations.ListNotificationDestinationsMock.callArgs, &mm_params)
+	mmListNotificationDestinations.ListNotificationDestinationsMock.mutex.Unlock()
+
+	for _, e := range mmListNotificationDestinations.ListNotificationDestinationsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.na1, e.results.err
+		}
+	}
+
+	if mmListNotificationDestinations.ListNotificationDestinationsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListNotificationDestinations.ListNotificationDestinationsMock.defaultExpectation.Counter, 1)
+		mm_want := mmListNotificationDestinations.ListNotificationDestinationsMock.defaultExpectation.params
+		mm_want_ptrs := mmListNotificationDestinations.ListNotificationDestinationsMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockListNotificationDestinationsParams{ctx, workspace}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListNotificationDestinations.t.Errorf("ClientMock.ListNotificationDestinations got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListNotificationDestinations.ListNotificationDestinationsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.workspace != nil && !minimock.Equal(*mm_want_ptrs.workspace, mm_got.workspace) {
+				mmListNotificationDestinations.t.Errorf("ClientMock.ListNotificationDestinations got unexpected parameter workspace, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListNotificationDestinations.ListNotificationDestinationsMock.defaultExpectation.expectationOrigins.originWorkspace, *mm_want_ptrs.workspace, mm_got.workspace, minimock.Diff(*mm_want_ptrs.workspace, mm_got.workspace))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListNotificationDestinations.t.Errorf("ClientMock.ListNotificationDestinations got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListNotificationDestinations.ListNotificationDestinationsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListNotificationDestinations.ListNotificationDestinationsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListNotificationDestinations.t.Fatal("No results are set for the ClientMock.ListNotificationDestinations")
+		}
+		return (*mm_results).na1, (*mm_results).err
+	}
+	if mmListNotificationDestinations.funcListNotificationDestinations != nil {
+		return mmListNotificationDestinations.funcListNotificationDestinations(ctx, workspace)
+	}
+	mmListNotificationDestinations.t.Fatalf("Unexpected call to ClientMock.ListNotificationDestinations. %v %v", ctx, workspace)
+	return
+}
+
+// ListNotificationDestinationsAfterCounter returns a count of finished ClientMock.ListNotificationDestinations invocations
+func (mmListNotificationDestinations *ClientMock) ListNotificationDestinationsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListNotificationDestinations.afterListNotificationDestinationsCounter)
+}
+
+// ListNotificationDestinationsBeforeCounter returns a count of ClientMock.ListNotificationDestinations invocations
+func (mmListNotificationDestinations *ClientMock) ListNotificationDestinationsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListNotificationDestinations.beforeListNotificationDestinationsCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.ListNotificationDestinations.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListNotificationDestinations *mClientMockListNotificationDestinations) Calls() []*ClientMockListNotificationDestinationsParams {
+	mmListNotificationDestinations.mutex.RLock()
+
+	argCopy := make([]*ClientMockListNotificationDestinationsParams, len(mmListNotificationDestinations.callArgs))
+	copy(argCopy, mmListNotificationDestinations.callArgs)
+
+	mmListNotificationDestinations.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListNotificationDestinationsDone returns true if the count of the ListNotificationDestinations invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockListNotificationDestinationsDone() bool {
+	if m.ListNotificationDestinationsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListNotificationDestinationsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListNotificationDestinationsMock.invocationsDone()
+}
+
+// MinimockListNotificationDestinationsInspect logs each unmet expectation
+func (m *ClientMock) MinimockListNotificationDestinationsInspect() {
+	for _, e := range m.ListNotificationDestinationsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationDestinations at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListNotificationDestinationsCounter := mm_atomic.LoadUint64(&m.afterListNotificationDestinationsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListNotificationDestinationsMock.defaultExpectation != nil && afterListNotificationDestinationsCounter < 1 {
+		if m.ListNotificationDestinationsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationDestinations at\n%s", m.ListNotificationDestinationsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationDestinations at\n%s with params: %#v", m.ListNotificationDestinationsMock.defaultExpectation.expectationOrigins.origin, *m.ListNotificationDestinationsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListNotificationDestinations != nil && afterListNotificationDestinationsCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.ListNotificationDestinations at\n%s", m.funcListNotificationDestinationsOrigin)
+	}
+
+	if !m.ListNotificationDestinationsMock.invocationsDone() && afterListNotificationDestinationsCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.ListNotificationDestinations at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListNotificationDestinationsMock.expectedInvocations), m.ListNotificationDestinationsMock.expectedInvocationsOrigin, afterListNotificationDestinationsCounter)
+	}
+}
+
+type mClientMockListNotificationRouting struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockListNotificationRoutingExpectation
+	expectations       []*ClientMockListNotificationRoutingExpectation
+
+	callArgs []*ClientMockListNotificationRoutingParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockListNotificationRoutingExpectation specifies expectation struct of the Client.ListNotificationRouting
+type ClientMockListNotificationRoutingExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockListNotificationRoutingParams
+	paramPtrs          *ClientMockListNotificationRoutingParamPtrs
+	expectationOrigins ClientMockListNotificationRoutingExpectationOrigins
+	results            *ClientMockListNotificationRoutingResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockListNotificationRoutingParams contains parameters of the Client.ListNotificationRouting
+type ClientMockListNotificationRoutingParams struct {
+	ctx           context.Context
+	destinationID string
+}
+
+// ClientMockListNotificationRoutingParamPtrs contains pointers to parameters of the Client.ListNotificationRouting
+type ClientMockListNotificationRoutingParamPtrs struct {
+	ctx           *context.Context
+	destinationID *string
+}
+
+// ClientMockListNotificationRoutingResults contains results of the Client.ListNotificationRouting
+type ClientMockListNotificationRoutingResults struct {
+	na1 []NotificationRoutingEntry
+	err error
+}
+
+// ClientMockListNotificationRoutingOrigins contains origins of expectations of the Client.ListNotificationRouting
+type ClientMockListNotificationRoutingExpectationOrigins struct {
+	origin              string
+	originCtx           string
+	originDestinationID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListNotificationRouting *mClientMockListNotificationRouting) Optional() *mClientMockListNotificationRouting {
+	mmListNotificationRouting.optional = true
+	return mmListNotificationRouting
+}
+
+// Expect sets up expected params for Client.ListNotificationRouting
+func (mmListNotificationRouting *mClientMockListNotificationRouting) Expect(ctx context.Context, destinationID string) *mClientMockListNotificationRouting {
+	if mmListNotificationRouting.mock.funcListNotificationRouting != nil {
+		mmListNotificationRouting.mock.t.Fatalf("ClientMock.ListNotificationRouting mock is already set by Set")
+	}
+
+	if mmListNotificationRouting.defaultExpectation == nil {
+		mmListNotificationRouting.defaultExpectation = &ClientMockListNotificationRoutingExpectation{}
+	}
+
+	if mmListNotificationRouting.defaultExpectation.paramPtrs != nil {
+		mmListNotificationRouting.mock.t.Fatalf("ClientMock.ListNotificationRouting mock is already set by ExpectParams functions")
+	}
+
+	mmListNotificationRouting.defaultExpectation.params = &ClientMockListNotificationRoutingParams{ctx, destinationID}
+	mmListNotificationRouting.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListNotificationRouting.expectations {
+		if minimock.Equal(e.params, mmListNotificationRouting.defaultExpectation.params) {
+			mmListNotificationRouting.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListNotificationRouting.defaultExpectation.params)
+		}
+	}
+
+	return mmListNotificationRouting
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.ListNotificationRouting
+func (mmListNotificationRouting *mClientMockListNotificationRouting) ExpectCtxParam1(ctx context.Context) *mClientMockListNotificationRouting {
+	if mmListNotificationRouting.mock.funcListNotificationRouting != nil {
+		mmListNotificationRouting.mock.t.Fatalf("ClientMock.ListNotificationRouting mock is already set by Set")
+	}
+
+	if mmListNotificationRouting.defaultExpectation == nil {
+		mmListNotificationRouting.defaultExpectation = &ClientMockListNotificationRoutingExpectation{}
+	}
+
+	if mmListNotificationRouting.defaultExpectation.params != nil {
+		mmListNotificationRouting.mock.t.Fatalf("ClientMock.ListNotificationRouting mock is already set by Expect")
+	}
+
+	if mmListNotificationRouting.defaultExpectation.paramPtrs == nil {
+		mmListNotificationRouting.defaultExpectation.paramPtrs = &ClientMockListNotificationRoutingParamPtrs{}
+	}
+	mmListNotificationRouting.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListNotificationRouting.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListNotificationRouting
+}
+
+// ExpectDestinationIDParam2 sets up expected param destinationID for Client.ListNotificationRouting
+func (mmListNotificationRouting *mClientMockListNotificationRouting) ExpectDestinationIDParam2(destinationID string) *mClientMockListNotificationRouting {
+	if mmListNotificationRouting.mock.funcListNotificationRouting != nil {
+		mmListNotificationRouting.mock.t.Fatalf("ClientMock.ListNotificationRouting mock is already set by Set")
+	}
+
+	if mmListNotificationRouting.defaultExpectation == nil {
+		mmListNotificationRouting.defaultExpectation = &ClientMockListNotificationRoutingExpectation{}
+	}
+
+	if mmListNotificationRouting.defaultExpectation.params != nil {
+		mmListNotificationRouting.mock.t.Fatalf("ClientMock.ListNotificationRouting mock is already set by Expect")
+	}
+
+	if mmListNotificationRouting.defaultExpectation.paramPtrs == nil {
+		mmListNotificationRouting.defaultExpectation.paramPtrs = &ClientMockListNotificationRoutingParamPtrs{}
+	}
+	mmListNotificationRouting.defaultExpectation.paramPtrs.destinationID = &destinationID
+	mmListNotificationRouting.defaultExpectation.expectationOrigins.originDestinationID = minimock.CallerInfo(1)
+
+	return mmListNotificationRouting
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.ListNotificationRouting
+func (mmListNotificationRouting *mClientMockListNotificationRouting) Inspect(f func(ctx context.Context, destinationID string)) *mClientMockListNotificationRouting {
+	if mmListNotificationRouting.mock.inspectFuncListNotificationRouting != nil {
+		mmListNotificationRouting.mock.t.Fatalf("Inspect function is already set for ClientMock.ListNotificationRouting")
+	}
+
+	mmListNotificationRouting.mock.inspectFuncListNotificationRouting = f
+
+	return mmListNotificationRouting
+}
+
+// Return sets up results that will be returned by Client.ListNotificationRouting
+func (mmListNotificationRouting *mClientMockListNotificationRouting) Return(na1 []NotificationRoutingEntry, err error) *ClientMock {
+	if mmListNotificationRouting.mock.funcListNotificationRouting != nil {
+		mmListNotificationRouting.mock.t.Fatalf("ClientMock.ListNotificationRouting mock is already set by Set")
+	}
+
+	if mmListNotificationRouting.defaultExpectation == nil {
+		mmListNotificationRouting.defaultExpectation = &ClientMockListNotificationRoutingExpectation{mock: mmListNotificationRouting.mock}
+	}
+	mmListNotificationRouting.defaultExpectation.results = &ClientMockListNotificationRoutingResults{na1, err}
+	mmListNotificationRouting.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListNotificationRouting.mock
+}
+
+// Set uses given function f to mock the Client.ListNotificationRouting method
+func (mmListNotificationRouting *mClientMockListNotificationRouting) Set(f func(ctx context.Context, destinationID string) (na1 []NotificationRoutingEntry, err error)) *ClientMock {
+	if mmListNotificationRouting.defaultExpectation != nil {
+		mmListNotificationRouting.mock.t.Fatalf("Default expectation is already set for the Client.ListNotificationRouting method")
+	}
+
+	if len(mmListNotificationRouting.expectations) > 0 {
+		mmListNotificationRouting.mock.t.Fatalf("Some expectations are already set for the Client.ListNotificationRouting method")
+	}
+
+	mmListNotificationRouting.mock.funcListNotificationRouting = f
+	mmListNotificationRouting.mock.funcListNotificationRoutingOrigin = minimock.CallerInfo(1)
+	return mmListNotificationRouting.mock
+}
+
+// When sets expectation for the Client.ListNotificationRouting which will trigger the result defined by the following
+// Then helper
+func (mmListNotificationRouting *mClientMockListNotificationRouting) When(ctx context.Context, destinationID string) *ClientMockListNotificationRoutingExpectation {
+	if mmListNotificationRouting.mock.funcListNotificationRouting != nil {
+		mmListNotificationRouting.mock.t.Fatalf("ClientMock.ListNotificationRouting mock is already set by Set")
+	}
+
+	expectation := &ClientMockListNotificationRoutingExpectation{
+		mock:               mmListNotificationRouting.mock,
+		params:             &ClientMockListNotificationRoutingParams{ctx, destinationID},
+		expectationOrigins: ClientMockListNotificationRoutingExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListNotificationRouting.expectations = append(mmListNotificationRouting.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.ListNotificationRouting return parameters for the expectation previously defined by the When method
+func (e *ClientMockListNotificationRoutingExpectation) Then(na1 []NotificationRoutingEntry, err error) *ClientMock {
+	e.results = &ClientMockListNotificationRoutingResults{na1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.ListNotificationRouting should be invoked
+func (mmListNotificationRouting *mClientMockListNotificationRouting) Times(n uint64) *mClientMockListNotificationRouting {
+	if n == 0 {
+		mmListNotificationRouting.mock.t.Fatalf("Times of ClientMock.ListNotificationRouting mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListNotificationRouting.expectedInvocations, n)
+	mmListNotificationRouting.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListNotificationRouting
+}
+
+func (mmListNotificationRouting *mClientMockListNotificationRouting) invocationsDone() bool {
+	if len(mmListNotificationRouting.expectations) == 0 && mmListNotificationRouting.defaultExpectation == nil && mmListNotificationRouting.mock.funcListNotificationRouting == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListNotificationRouting.mock.afterListNotificationRoutingCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListNotificationRouting.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListNotificationRouting implements Client
+func (mmListNotificationRouting *ClientMock) ListNotificationRouting(ctx context.Context, destinationID string) (na1 []NotificationRoutingEntry, err error) {
+	mm_atomic.AddUint64(&mmListNotificationRouting.beforeListNotificationRoutingCounter, 1)
+	defer mm_atomic.AddUint64(&mmListNotificationRouting.afterListNotificationRoutingCounter, 1)
+
+	mmListNotificationRouting.t.Helper()
+
+	if mmListNotificationRouting.inspectFuncListNotificationRouting != nil {
+		mmListNotificationRouting.inspectFuncListNotificationRouting(ctx, destinationID)
+	}
+
+	mm_params := ClientMockListNotificationRoutingParams{ctx, destinationID}
+
+	// Record call args
+	mmListNotificationRouting.ListNotificationRoutingMock.mutex.Lock()
+	mmListNotificationRouting.ListNotificationRoutingMock.callArgs = append(mmListNotificationRouting.ListNotificationRoutingMock.callArgs, &mm_params)
+	mmListNotificationRouting.ListNotificationRoutingMock.mutex.Unlock()
+
+	for _, e := range mmListNotificationRouting.ListNotificationRoutingMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.na1, e.results.err
+		}
+	}
+
+	if mmListNotificationRouting.ListNotificationRoutingMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListNotificationRouting.ListNotificationRoutingMock.defaultExpectation.Counter, 1)
+		mm_want := mmListNotificationRouting.ListNotificationRoutingMock.defaultExpectation.params
+		mm_want_ptrs := mmListNotificationRouting.ListNotificationRoutingMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockListNotificationRoutingParams{ctx, destinationID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListNotificationRouting.t.Errorf("ClientMock.ListNotificationRouting got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListNotificationRouting.ListNotificationRoutingMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.destinationID != nil && !minimock.Equal(*mm_want_ptrs.destinationID, mm_got.destinationID) {
+				mmListNotificationRouting.t.Errorf("ClientMock.ListNotificationRouting got unexpected parameter destinationID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListNotificationRouting.ListNotificationRoutingMock.defaultExpectation.expectationOrigins.originDestinationID, *mm_want_ptrs.destinationID, mm_got.destinationID, minimock.Diff(*mm_want_ptrs.destinationID, mm_got.destinationID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListNotificationRouting.t.Errorf("ClientMock.ListNotificationRouting got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListNotificationRouting.ListNotificationRoutingMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListNotificationRouting.ListNotificationRoutingMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListNotificationRouting.t.Fatal("No results are set for the ClientMock.ListNotificationRouting")
+		}
+		return (*mm_results).na1, (*mm_results).err
+	}
+	if mmListNotificationRouting.funcListNotificationRouting != nil {
+		return mmListNotificationRouting.funcListNotificationRouting(ctx, destinationID)
+	}
+	mmListNotificationRouting.t.Fatalf("Unexpected call to ClientMock.ListNotificationRouting. %v %v", ctx, destinationID)
+	return
+}
+
+// ListNotificationRoutingAfterCounter returns a count of finished ClientMock.ListNotificationRouting invocations
+func (mmListNotificationRouting *ClientMock) ListNotificationRoutingAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListNotificationRouting.afterListNotificationRoutingCounter)
+}
+
+// ListNotificationRoutingBeforeCounter returns a count of ClientMock.ListNotificationRouting invocations
+func (mmListNotificationRouting *ClientMock) ListNotificationRoutingBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListNotificationRouting.beforeListNotificationRoutingCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.ListNotificationRouting.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListNotificationRouting *mClientMockListNotificationRouting) Calls() []*ClientMockListNotificationRoutingParams {
+	mmListNotificationRouting.mutex.RLock()
+
+	argCopy := make([]*ClientMockListNotificationRoutingParams, len(mmListNotificationRouting.callArgs))
+	copy(argCopy, mmListNotificationRouting.callArgs)
+
+	mmListNotificationRouting.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListNotificationRoutingDone returns true if the count of the ListNotificationRouting invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockListNotificationRoutingDone() bool {
+	if m.ListNotificationRoutingMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListNotificationRoutingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListNotificationRoutingMock.invocationsDone()
+}
+
+// MinimockListNotificationRoutingInspect logs each unmet expectation
+func (m *ClientMock) MinimockListNotificationRoutingInspect() {
+	for _, e := range m.ListNotificationRoutingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationRouting at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListNotificationRoutingCounter := mm_atomic.LoadUint64(&m.afterListNotificationRoutingCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListNotificationRoutingMock.defaultExpectation != nil && afterListNotificationRoutingCounter < 1 {
+		if m.ListNotificationRoutingMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationRouting at\n%s", m.ListNotificationRoutingMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.ListNotificationRouting at\n%s with params: %#v", m.ListNotificationRoutingMock.defaultExpectation.expectationOrigins.origin, *m.ListNotificationRoutingMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListNotificationRouting != nil && afterListNotificationRoutingCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.ListNotificationRouting at\n%s", m.funcListNotificationRoutingOrigin)
+	}
+
+	if !m.ListNotificationRoutingMock.invocationsDone() && afterListNotificationRoutingCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.ListNotificationRouting at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListNotificationRoutingMock.expectedInvocations), m.ListNotificationRoutingMock.expectedInvocationsOrigin, afterListNotificationRoutingCounter)
+	}
+}
+
 type mClientMockListNotificationTypes struct {
 	optional           bool
 	mock               *ClientMock
@@ -36572,6 +37993,380 @@ func (m *ClientMock) MinimockUpdateMemberNotificationSettingsInspect() {
 	if !m.UpdateMemberNotificationSettingsMock.invocationsDone() && afterUpdateMemberNotificationSettingsCounter > 0 {
 		m.t.Errorf("Expected %d calls to ClientMock.UpdateMemberNotificationSettings at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.UpdateMemberNotificationSettingsMock.expectedInvocations), m.UpdateMemberNotificationSettingsMock.expectedInvocationsOrigin, afterUpdateMemberNotificationSettingsCounter)
+	}
+}
+
+type mClientMockUpdateNotificationRouting struct {
+	optional           bool
+	mock               *ClientMock
+	defaultExpectation *ClientMockUpdateNotificationRoutingExpectation
+	expectations       []*ClientMockUpdateNotificationRoutingExpectation
+
+	callArgs []*ClientMockUpdateNotificationRoutingParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ClientMockUpdateNotificationRoutingExpectation specifies expectation struct of the Client.UpdateNotificationRouting
+type ClientMockUpdateNotificationRoutingExpectation struct {
+	mock               *ClientMock
+	params             *ClientMockUpdateNotificationRoutingParams
+	paramPtrs          *ClientMockUpdateNotificationRoutingParamPtrs
+	expectationOrigins ClientMockUpdateNotificationRoutingExpectationOrigins
+	results            *ClientMockUpdateNotificationRoutingResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ClientMockUpdateNotificationRoutingParams contains parameters of the Client.UpdateNotificationRouting
+type ClientMockUpdateNotificationRoutingParams struct {
+	ctx           context.Context
+	destinationID string
+	rules         []NotificationSettingRule
+}
+
+// ClientMockUpdateNotificationRoutingParamPtrs contains pointers to parameters of the Client.UpdateNotificationRouting
+type ClientMockUpdateNotificationRoutingParamPtrs struct {
+	ctx           *context.Context
+	destinationID *string
+	rules         *[]NotificationSettingRule
+}
+
+// ClientMockUpdateNotificationRoutingResults contains results of the Client.UpdateNotificationRouting
+type ClientMockUpdateNotificationRoutingResults struct {
+	na1 []NotificationRoutingEntry
+	err error
+}
+
+// ClientMockUpdateNotificationRoutingOrigins contains origins of expectations of the Client.UpdateNotificationRouting
+type ClientMockUpdateNotificationRoutingExpectationOrigins struct {
+	origin              string
+	originCtx           string
+	originDestinationID string
+	originRules         string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) Optional() *mClientMockUpdateNotificationRouting {
+	mmUpdateNotificationRouting.optional = true
+	return mmUpdateNotificationRouting
+}
+
+// Expect sets up expected params for Client.UpdateNotificationRouting
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) Expect(ctx context.Context, destinationID string, rules []NotificationSettingRule) *mClientMockUpdateNotificationRouting {
+	if mmUpdateNotificationRouting.mock.funcUpdateNotificationRouting != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Set")
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation == nil {
+		mmUpdateNotificationRouting.defaultExpectation = &ClientMockUpdateNotificationRoutingExpectation{}
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation.paramPtrs != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateNotificationRouting.defaultExpectation.params = &ClientMockUpdateNotificationRoutingParams{ctx, destinationID, rules}
+	mmUpdateNotificationRouting.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateNotificationRouting.expectations {
+		if minimock.Equal(e.params, mmUpdateNotificationRouting.defaultExpectation.params) {
+			mmUpdateNotificationRouting.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateNotificationRouting.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateNotificationRouting
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Client.UpdateNotificationRouting
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) ExpectCtxParam1(ctx context.Context) *mClientMockUpdateNotificationRouting {
+	if mmUpdateNotificationRouting.mock.funcUpdateNotificationRouting != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Set")
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation == nil {
+		mmUpdateNotificationRouting.defaultExpectation = &ClientMockUpdateNotificationRoutingExpectation{}
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation.params != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Expect")
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation.paramPtrs == nil {
+		mmUpdateNotificationRouting.defaultExpectation.paramPtrs = &ClientMockUpdateNotificationRoutingParamPtrs{}
+	}
+	mmUpdateNotificationRouting.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateNotificationRouting.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateNotificationRouting
+}
+
+// ExpectDestinationIDParam2 sets up expected param destinationID for Client.UpdateNotificationRouting
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) ExpectDestinationIDParam2(destinationID string) *mClientMockUpdateNotificationRouting {
+	if mmUpdateNotificationRouting.mock.funcUpdateNotificationRouting != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Set")
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation == nil {
+		mmUpdateNotificationRouting.defaultExpectation = &ClientMockUpdateNotificationRoutingExpectation{}
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation.params != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Expect")
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation.paramPtrs == nil {
+		mmUpdateNotificationRouting.defaultExpectation.paramPtrs = &ClientMockUpdateNotificationRoutingParamPtrs{}
+	}
+	mmUpdateNotificationRouting.defaultExpectation.paramPtrs.destinationID = &destinationID
+	mmUpdateNotificationRouting.defaultExpectation.expectationOrigins.originDestinationID = minimock.CallerInfo(1)
+
+	return mmUpdateNotificationRouting
+}
+
+// ExpectRulesParam3 sets up expected param rules for Client.UpdateNotificationRouting
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) ExpectRulesParam3(rules []NotificationSettingRule) *mClientMockUpdateNotificationRouting {
+	if mmUpdateNotificationRouting.mock.funcUpdateNotificationRouting != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Set")
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation == nil {
+		mmUpdateNotificationRouting.defaultExpectation = &ClientMockUpdateNotificationRoutingExpectation{}
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation.params != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Expect")
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation.paramPtrs == nil {
+		mmUpdateNotificationRouting.defaultExpectation.paramPtrs = &ClientMockUpdateNotificationRoutingParamPtrs{}
+	}
+	mmUpdateNotificationRouting.defaultExpectation.paramPtrs.rules = &rules
+	mmUpdateNotificationRouting.defaultExpectation.expectationOrigins.originRules = minimock.CallerInfo(1)
+
+	return mmUpdateNotificationRouting
+}
+
+// Inspect accepts an inspector function that has same arguments as the Client.UpdateNotificationRouting
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) Inspect(f func(ctx context.Context, destinationID string, rules []NotificationSettingRule)) *mClientMockUpdateNotificationRouting {
+	if mmUpdateNotificationRouting.mock.inspectFuncUpdateNotificationRouting != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("Inspect function is already set for ClientMock.UpdateNotificationRouting")
+	}
+
+	mmUpdateNotificationRouting.mock.inspectFuncUpdateNotificationRouting = f
+
+	return mmUpdateNotificationRouting
+}
+
+// Return sets up results that will be returned by Client.UpdateNotificationRouting
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) Return(na1 []NotificationRoutingEntry, err error) *ClientMock {
+	if mmUpdateNotificationRouting.mock.funcUpdateNotificationRouting != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Set")
+	}
+
+	if mmUpdateNotificationRouting.defaultExpectation == nil {
+		mmUpdateNotificationRouting.defaultExpectation = &ClientMockUpdateNotificationRoutingExpectation{mock: mmUpdateNotificationRouting.mock}
+	}
+	mmUpdateNotificationRouting.defaultExpectation.results = &ClientMockUpdateNotificationRoutingResults{na1, err}
+	mmUpdateNotificationRouting.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateNotificationRouting.mock
+}
+
+// Set uses given function f to mock the Client.UpdateNotificationRouting method
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) Set(f func(ctx context.Context, destinationID string, rules []NotificationSettingRule) (na1 []NotificationRoutingEntry, err error)) *ClientMock {
+	if mmUpdateNotificationRouting.defaultExpectation != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("Default expectation is already set for the Client.UpdateNotificationRouting method")
+	}
+
+	if len(mmUpdateNotificationRouting.expectations) > 0 {
+		mmUpdateNotificationRouting.mock.t.Fatalf("Some expectations are already set for the Client.UpdateNotificationRouting method")
+	}
+
+	mmUpdateNotificationRouting.mock.funcUpdateNotificationRouting = f
+	mmUpdateNotificationRouting.mock.funcUpdateNotificationRoutingOrigin = minimock.CallerInfo(1)
+	return mmUpdateNotificationRouting.mock
+}
+
+// When sets expectation for the Client.UpdateNotificationRouting which will trigger the result defined by the following
+// Then helper
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) When(ctx context.Context, destinationID string, rules []NotificationSettingRule) *ClientMockUpdateNotificationRoutingExpectation {
+	if mmUpdateNotificationRouting.mock.funcUpdateNotificationRouting != nil {
+		mmUpdateNotificationRouting.mock.t.Fatalf("ClientMock.UpdateNotificationRouting mock is already set by Set")
+	}
+
+	expectation := &ClientMockUpdateNotificationRoutingExpectation{
+		mock:               mmUpdateNotificationRouting.mock,
+		params:             &ClientMockUpdateNotificationRoutingParams{ctx, destinationID, rules},
+		expectationOrigins: ClientMockUpdateNotificationRoutingExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateNotificationRouting.expectations = append(mmUpdateNotificationRouting.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Client.UpdateNotificationRouting return parameters for the expectation previously defined by the When method
+func (e *ClientMockUpdateNotificationRoutingExpectation) Then(na1 []NotificationRoutingEntry, err error) *ClientMock {
+	e.results = &ClientMockUpdateNotificationRoutingResults{na1, err}
+	return e.mock
+}
+
+// Times sets number of times Client.UpdateNotificationRouting should be invoked
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) Times(n uint64) *mClientMockUpdateNotificationRouting {
+	if n == 0 {
+		mmUpdateNotificationRouting.mock.t.Fatalf("Times of ClientMock.UpdateNotificationRouting mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateNotificationRouting.expectedInvocations, n)
+	mmUpdateNotificationRouting.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateNotificationRouting
+}
+
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) invocationsDone() bool {
+	if len(mmUpdateNotificationRouting.expectations) == 0 && mmUpdateNotificationRouting.defaultExpectation == nil && mmUpdateNotificationRouting.mock.funcUpdateNotificationRouting == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateNotificationRouting.mock.afterUpdateNotificationRoutingCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateNotificationRouting.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateNotificationRouting implements Client
+func (mmUpdateNotificationRouting *ClientMock) UpdateNotificationRouting(ctx context.Context, destinationID string, rules []NotificationSettingRule) (na1 []NotificationRoutingEntry, err error) {
+	mm_atomic.AddUint64(&mmUpdateNotificationRouting.beforeUpdateNotificationRoutingCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateNotificationRouting.afterUpdateNotificationRoutingCounter, 1)
+
+	mmUpdateNotificationRouting.t.Helper()
+
+	if mmUpdateNotificationRouting.inspectFuncUpdateNotificationRouting != nil {
+		mmUpdateNotificationRouting.inspectFuncUpdateNotificationRouting(ctx, destinationID, rules)
+	}
+
+	mm_params := ClientMockUpdateNotificationRoutingParams{ctx, destinationID, rules}
+
+	// Record call args
+	mmUpdateNotificationRouting.UpdateNotificationRoutingMock.mutex.Lock()
+	mmUpdateNotificationRouting.UpdateNotificationRoutingMock.callArgs = append(mmUpdateNotificationRouting.UpdateNotificationRoutingMock.callArgs, &mm_params)
+	mmUpdateNotificationRouting.UpdateNotificationRoutingMock.mutex.Unlock()
+
+	for _, e := range mmUpdateNotificationRouting.UpdateNotificationRoutingMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.na1, e.results.err
+		}
+	}
+
+	if mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation.paramPtrs
+
+		mm_got := ClientMockUpdateNotificationRoutingParams{ctx, destinationID, rules}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateNotificationRouting.t.Errorf("ClientMock.UpdateNotificationRouting got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.destinationID != nil && !minimock.Equal(*mm_want_ptrs.destinationID, mm_got.destinationID) {
+				mmUpdateNotificationRouting.t.Errorf("ClientMock.UpdateNotificationRouting got unexpected parameter destinationID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation.expectationOrigins.originDestinationID, *mm_want_ptrs.destinationID, mm_got.destinationID, minimock.Diff(*mm_want_ptrs.destinationID, mm_got.destinationID))
+			}
+
+			if mm_want_ptrs.rules != nil && !minimock.Equal(*mm_want_ptrs.rules, mm_got.rules) {
+				mmUpdateNotificationRouting.t.Errorf("ClientMock.UpdateNotificationRouting got unexpected parameter rules, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation.expectationOrigins.originRules, *mm_want_ptrs.rules, mm_got.rules, minimock.Diff(*mm_want_ptrs.rules, mm_got.rules))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateNotificationRouting.t.Errorf("ClientMock.UpdateNotificationRouting got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateNotificationRouting.UpdateNotificationRoutingMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateNotificationRouting.t.Fatal("No results are set for the ClientMock.UpdateNotificationRouting")
+		}
+		return (*mm_results).na1, (*mm_results).err
+	}
+	if mmUpdateNotificationRouting.funcUpdateNotificationRouting != nil {
+		return mmUpdateNotificationRouting.funcUpdateNotificationRouting(ctx, destinationID, rules)
+	}
+	mmUpdateNotificationRouting.t.Fatalf("Unexpected call to ClientMock.UpdateNotificationRouting. %v %v %v", ctx, destinationID, rules)
+	return
+}
+
+// UpdateNotificationRoutingAfterCounter returns a count of finished ClientMock.UpdateNotificationRouting invocations
+func (mmUpdateNotificationRouting *ClientMock) UpdateNotificationRoutingAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateNotificationRouting.afterUpdateNotificationRoutingCounter)
+}
+
+// UpdateNotificationRoutingBeforeCounter returns a count of ClientMock.UpdateNotificationRouting invocations
+func (mmUpdateNotificationRouting *ClientMock) UpdateNotificationRoutingBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateNotificationRouting.beforeUpdateNotificationRoutingCounter)
+}
+
+// Calls returns a list of arguments used in each call to ClientMock.UpdateNotificationRouting.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateNotificationRouting *mClientMockUpdateNotificationRouting) Calls() []*ClientMockUpdateNotificationRoutingParams {
+	mmUpdateNotificationRouting.mutex.RLock()
+
+	argCopy := make([]*ClientMockUpdateNotificationRoutingParams, len(mmUpdateNotificationRouting.callArgs))
+	copy(argCopy, mmUpdateNotificationRouting.callArgs)
+
+	mmUpdateNotificationRouting.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateNotificationRoutingDone returns true if the count of the UpdateNotificationRouting invocations corresponds
+// the number of defined expectations
+func (m *ClientMock) MinimockUpdateNotificationRoutingDone() bool {
+	if m.UpdateNotificationRoutingMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateNotificationRoutingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateNotificationRoutingMock.invocationsDone()
+}
+
+// MinimockUpdateNotificationRoutingInspect logs each unmet expectation
+func (m *ClientMock) MinimockUpdateNotificationRoutingInspect() {
+	for _, e := range m.UpdateNotificationRoutingMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ClientMock.UpdateNotificationRouting at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateNotificationRoutingCounter := mm_atomic.LoadUint64(&m.afterUpdateNotificationRoutingCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateNotificationRoutingMock.defaultExpectation != nil && afterUpdateNotificationRoutingCounter < 1 {
+		if m.UpdateNotificationRoutingMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ClientMock.UpdateNotificationRouting at\n%s", m.UpdateNotificationRoutingMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ClientMock.UpdateNotificationRouting at\n%s with params: %#v", m.UpdateNotificationRoutingMock.defaultExpectation.expectationOrigins.origin, *m.UpdateNotificationRoutingMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateNotificationRouting != nil && afterUpdateNotificationRoutingCounter < 1 {
+		m.t.Errorf("Expected call to ClientMock.UpdateNotificationRouting at\n%s", m.funcUpdateNotificationRoutingOrigin)
+	}
+
+	if !m.UpdateNotificationRoutingMock.invocationsDone() && afterUpdateNotificationRoutingCounter > 0 {
+		m.t.Errorf("Expected %d calls to ClientMock.UpdateNotificationRouting at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateNotificationRoutingMock.expectedInvocations), m.UpdateNotificationRoutingMock.expectedInvocationsOrigin, afterUpdateNotificationRoutingCounter)
 	}
 }
 
@@ -47368,6 +49163,8 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockCreateJWTProviderInspect()
 
+			m.MinimockCreateNotificationDestinationInspect()
+
 			m.MinimockCreatePostgresInspect()
 
 			m.MinimockCreatePostgresPrivateEndpointInspect()
@@ -47401,6 +49198,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockDeleteClickPipeInspect()
 
 			m.MinimockDeleteJWTProviderInspect()
+
+			m.MinimockDeleteNotificationDestinationInspect()
 
 			m.MinimockDeletePostgresInspect()
 
@@ -47508,6 +49307,10 @@ func (m *ClientMock) MinimockFinish() {
 
 			m.MinimockListMembersInspect()
 
+			m.MinimockListNotificationDestinationsInspect()
+
+			m.MinimockListNotificationRoutingInspect()
+
 			m.MinimockListNotificationTypesInspect()
 
 			m.MinimockListPostgresInspect()
@@ -47551,6 +49354,8 @@ func (m *ClientMock) MinimockFinish() {
 			m.MinimockUpdateJWTProviderInspect()
 
 			m.MinimockUpdateMemberNotificationSettingsInspect()
+
+			m.MinimockUpdateNotificationRoutingInspect()
 
 			m.MinimockUpdateOrganizationInspect()
 
@@ -47637,6 +49442,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockCreateByocInfrastructureEnrollmentTokenDone() &&
 		m.MinimockCreateClickPipeDone() &&
 		m.MinimockCreateJWTProviderDone() &&
+		m.MinimockCreateNotificationDestinationDone() &&
 		m.MinimockCreatePostgresDone() &&
 		m.MinimockCreatePostgresPrivateEndpointDone() &&
 		m.MinimockCreatePostgresReadReplicaDone() &&
@@ -47654,6 +49460,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockDeleteByocInfrastructureDone() &&
 		m.MinimockDeleteClickPipeDone() &&
 		m.MinimockDeleteJWTProviderDone() &&
+		m.MinimockDeleteNotificationDestinationDone() &&
 		m.MinimockDeletePostgresDone() &&
 		m.MinimockDeletePostgresPrivateEndpointDone() &&
 		m.MinimockDeleteQueryAPIEndpointDone() &&
@@ -47707,6 +49514,8 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockGetUpgradeWindowDone() &&
 		m.MinimockListMemberNotificationSettingsDone() &&
 		m.MinimockListMembersDone() &&
+		m.MinimockListNotificationDestinationsDone() &&
+		m.MinimockListNotificationRoutingDone() &&
 		m.MinimockListNotificationTypesDone() &&
 		m.MinimockListPostgresDone() &&
 		m.MinimockListReversePrivateEndpointsDone() &&
@@ -47729,6 +49538,7 @@ func (m *ClientMock) minimockDone() bool {
 		m.MinimockUpdateClickPipeSettingsDone() &&
 		m.MinimockUpdateJWTProviderDone() &&
 		m.MinimockUpdateMemberNotificationSettingsDone() &&
+		m.MinimockUpdateNotificationRoutingDone() &&
 		m.MinimockUpdateOrganizationDone() &&
 		m.MinimockUpdateOrganizationPrivateEndpointsDone() &&
 		m.MinimockUpdatePostgresDone() &&

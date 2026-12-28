@@ -40,10 +40,14 @@ func TestExpandNotificationRules(t *testing.T) {
 			},
 		},
 		{
-			name:     "no channels addresses nothing",
+			// Routing a destination has no channel dimension: the destination is the
+			// channel, so its settings are addressed without one.
+			name:     "no channels addresses the settings without a channel",
 			rules:    []notificationRule{{Effect: api.NotificationEffectEnabled, Notifications: []string{"service_backup_failed"}, Resources: []string{"svc-1"}}},
 			channels: nil,
-			want:     map[notificationSetting]string{},
+			want: map[notificationSetting]string{
+				{Notification: "service_backup_failed", Resource: "svc-1", Channel: unnamedNotificationChannel}: api.NotificationEffectEnabled,
+			},
 		},
 	}
 
@@ -171,7 +175,7 @@ func TestNotificationSettingsRequest(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := notificationSettingsRequest(tt.desired, tt.prior, tt.desiredChannels, tt.priorChannels)
+			got, err := notificationSettingsRequest(notificationSettingsResourceName, tt.desired, tt.prior, tt.desiredChannels, tt.priorChannels)
 			if err != nil {
 				t.Fatalf("notificationSettingsRequest: %v", err)
 			}
@@ -192,7 +196,7 @@ func TestNotificationSettingsRequestNamesNoSettingTwice(t *testing.T) {
 		Resources:     []string{"svc-1", "svc-2"},
 	}
 
-	got, err := notificationSettingsRequest(
+	got, err := notificationSettingsRequest(notificationSettingsResourceName,
 		[]notificationRule{rule},
 		[]notificationRule{{Effect: api.NotificationEffectDisabled, Notifications: rule.Notifications, Resources: []string{"svc-1", "svc-2", "svc-3"}}},
 		[]string{"ui", "email"},
@@ -250,7 +254,7 @@ func TestNotificationSettingsRequestRejectsAnOversizedRequest(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := notificationSettingsRequest(tt.desired, nil, tt.channels, nil)
+			_, err := notificationSettingsRequest(notificationSettingsResourceName, tt.desired, nil, tt.channels, nil)
 			if err == nil {
 				t.Fatalf("notificationSettingsRequest succeeded, want an error naming the cap")
 			}
@@ -297,7 +301,7 @@ func TestRemovalsCollapseIntoAsFewRulesAsTheRequestAllows(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := notificationSettingsRequest(nil, tt.prior, nil, []string{"ui", "email"})
+			got, err := notificationSettingsRequest(notificationSettingsResourceName, nil, tt.prior, nil, []string{"ui", "email"})
 			if err != nil {
 				t.Fatalf("notificationSettingsRequest: %v", err)
 			}
@@ -331,7 +335,7 @@ func TestNotificationSettingsRequestRejectsRulesThatDisagree(t *testing.T) {
 		},
 	}
 
-	_, err := notificationSettingsRequest(desired, nil, []string{"ui"}, nil)
+	_, err := notificationSettingsRequest(notificationSettingsResourceName, desired, nil, []string{"ui"}, nil)
 	if err == nil {
 		t.Fatal("notificationSettingsRequest succeeded, want an error naming the setting two rules disagree about")
 	}
@@ -359,7 +363,7 @@ func TestNotificationSettingsRequestMergesRulesThatAgree(t *testing.T) {
 		},
 	}
 
-	got, err := notificationSettingsRequest(desired, nil, []string{"ui"}, nil)
+	got, err := notificationSettingsRequest(notificationSettingsResourceName, desired, nil, []string{"ui"}, nil)
 	if err != nil {
 		t.Fatalf("notificationSettingsRequest: %v", err)
 	}
@@ -390,7 +394,7 @@ func TestNotificationSettingsRequestCountsSettingsOnceWhenRulesOverlap(t *testin
 		},
 	}
 
-	got, err := notificationSettingsRequest(desired, nil, []string{"ui"}, nil)
+	got, err := notificationSettingsRequest(notificationSettingsResourceName, desired, nil, []string{"ui"}, nil)
 	if err != nil {
 		t.Fatalf("notificationSettingsRequest: %v", err)
 	}

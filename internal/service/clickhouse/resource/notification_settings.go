@@ -355,7 +355,7 @@ func (r *NotificationSettingsResource) applyNotificationSettings(ctx context.Con
 		return
 	}
 
-	rules, err := notificationSettingsRequest(args.Desired, args.Prior, args.DesiredChannels, args.PriorChannels)
+	rules, err := notificationSettingsRequest(notificationSettingsResourceName, args.Desired, args.Prior, args.DesiredChannels, args.PriorChannels)
 	if err != nil {
 		summary := "Invalid notification settings request"
 		var requestErr *notificationSettingsError

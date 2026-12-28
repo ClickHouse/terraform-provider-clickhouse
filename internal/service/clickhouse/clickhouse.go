@@ -34,6 +34,8 @@ func (servicePackage) Resources() []func() upstreamresource.Resource {
 		resource.NewClickPipeReversePrivateEndpointResource,
 		resource.NewClickPipeReversePrivateEndpointCustomPrivateDNSResource,
 		resource.NewClickPipeSSHKeyResource,
+		resource.NewNotificationDestinationResource,
+		resource.NewNotificationRoutingResource,
 		resource.NewNotificationSettingsResource,
 		resource.NewOrganizationSettingsResource,
 		resource.NewPrivateEndpointRegistrationResource,
@@ -56,6 +58,8 @@ func (servicePackage) DataSources() []func() upstreamdatasource.DataSource {
 	return []func() upstreamdatasource.DataSource{
 		datasource.NewPrivateEndpointConfigDataSource,
 		datasource.NewApiKeyIDDataSource,
+		datasource.NewNotificationSlackChannelDataSource,
+		datasource.NewNotificationSlackChannelsDataSource,
 		datasource.NewNotificationTypesDataSource,
 		datasource.NewRolesDataSource,
 		datasource.NewRoleDataSource,

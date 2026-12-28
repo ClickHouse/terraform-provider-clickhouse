@@ -36,11 +36,20 @@ func (e *notificationSettingsError) Error() string {
 	return e.detail
 }
 
+// unnamedNotificationChannel stands for a rule set with no channel dimension,
+// which is what routing a destination is: the destination is the channel, and a
+// rule that named one would be describing somewhere else.
+const unnamedNotificationChannel = ""
+
 // expandNotificationRules returns the settings a rule set addresses on the given
 // channels, paired with the effect asked for, and one setting two rules ask
 // opposite things of. A single rule carries a single effect, so it cannot
-// disagree with itself and expanding one never reports a conflict.
+// disagree with itself and expanding one never reports a conflict. No channels
+// means the settings are addressed without one.
 func expandNotificationRules(rules []notificationRule, channels []string) (map[notificationSetting]string, *notificationSetting) {
+	if len(channels) == 0 {
+		channels = []string{unnamedNotificationChannel}
+	}
 	effects := make(map[notificationSetting]string)
 	var conflict *notificationSetting
 	for _, rule := range rules {
@@ -68,7 +77,7 @@ func expandNotificationRules(rules []notificationRule, channels []string) (map[n
 // desired no longer does are handed back to the platform default, so a rule
 // leaving the configuration stops applying rather than lingering at its last
 // value.
-func notificationSettingsRequest(desired, prior []notificationRule, desiredChannels, priorChannels []string) ([]api.NotificationSettingRule, error) {
+func notificationSettingsRequest(resourceName string, desired, prior []notificationRule, desiredChannels, priorChannels []string) ([]api.NotificationSettingRule, error) {
 	declared, conflict := expandNotificationRules(desired, desiredChannels)
 	if conflict != nil {
 		return nil, &notificationSettingsError{
@@ -92,7 +101,7 @@ func notificationSettingsRequest(desired, prior []notificationRule, desiredChann
 	}
 
 	rules := groupNotificationRules(addressed)
-	if err := checkNotificationSettingsLimits(rules, len(addressed)); err != nil {
+	if err := checkNotificationSettingsLimits(resourceName, rules, len(addressed)); err != nil {
 		return nil, err
 	}
 	return rules, nil
@@ -168,11 +177,17 @@ func groupNotificationRules(effects map[notificationSetting]string) []api.Notifi
 	for _, key := range slices.Sorted(maps.Keys(groups)) {
 		g := groups[key]
 		slices.Sort(g.notifications)
+		// A rule built from settings addressed without a channel names none, which
+		// is what the routing endpoint takes; the settings endpoint always has one.
+		channels := g.channels
+		if len(channels) == 1 && channels[0] == unnamedNotificationChannel {
+			channels = nil
+		}
 		rules = append(rules, api.NotificationSettingRule{
 			Effect:        g.effect,
 			Notifications: g.notifications,
 			Resources:     g.resources,
-			Channels:      g.channels,
+			Channels:      channels,
 		})
 	}
 	return rules
@@ -181,13 +196,13 @@ func groupNotificationRules(effects map[notificationSetting]string) []api.Notifi
 // checkNotificationSettingsLimits reports a request the API would reject for its
 // size. Splitting it instead would cost the all-or-nothing guarantee a settings
 // write makes, so the configuration is what has to be split.
-func checkNotificationSettingsLimits(rules []api.NotificationSettingRule, settings int) error {
+func checkNotificationSettingsLimits(resourceName string, rules []api.NotificationSettingRule, settings int) error {
 	if len(rules) > api.NotificationSettingsMaxRules {
 		return &notificationSettingsError{
 			summary: "Too many notification rules in one request",
 			detail: fmt.Sprintf(
-				"This change needs %d rules in one request, more than the %d the API accepts. Split the rules across several clickhouse_notification_settings resources.",
-				len(rules), api.NotificationSettingsMaxRules,
+				"This change needs %d rules in one request, more than the %d the API accepts. Split the rules across several %s resources.",
+				len(rules), api.NotificationSettingsMaxRules, resourceName,
 			),
 		}
 	}
@@ -195,8 +210,8 @@ func checkNotificationSettingsLimits(rules []api.NotificationSettingRule, settin
 		return &notificationSettingsError{
 			summary: "Too many notification settings in one request",
 			detail: fmt.Sprintf(
-				"These rules address %d settings, more than the %d one request may change. Name fewer notification types, resources or channels, or split them across several clickhouse_notification_settings resources.",
-				settings, api.NotificationSettingsMaxWrites,
+				"These rules address %d settings, more than the %d one request may change. Name fewer notification types, resources or channels, or split them across several %s resources.",
+				settings, api.NotificationSettingsMaxWrites, resourceName,
 			),
 		}
 	}
