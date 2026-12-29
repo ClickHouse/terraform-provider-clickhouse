@@ -47,6 +47,10 @@ resource "clickhouse_clickstack_alert" "latency_band" {
   interval       = "15m"
 
   num_consecutive_windows = 2
+
+  # While it keeps firing, repeat the notification at most once an hour.
+  # Unset notifies on every evaluation.
+  renotify_interval_minutes = 60
 }
 
 # A tile alert on a dashboard chart. Tile ids are assigned by the server, so the
