@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/boolvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -77,6 +78,7 @@ const (
 const (
 	clickPipeStateChangeMaxWait               = time.Second * 60 * 2
 	clickPipesGCPWorkloadIdentityReadyTimeout = 30 * time.Second
+	clickPipeResumeTimeout                    = 30 * time.Second
 
 	// clickPipeMustBePausedError identifies the 400 the ClickPipes API returns
 	// for a pause-required edit, e.g. "BAD_REQUEST: Postgres ClickPipe must be
@@ -144,7 +146,7 @@ func (c *ClickPipeResource) Metadata(_ context.Context, request resource.Metadat
 	response.TypeName = request.ProviderTypeName + "_clickpipe"
 }
 
-func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, response *resource.SchemaResponse) {
+func (c *ClickPipeResource) Schema(ctx context.Context, _ resource.SchemaRequest, response *resource.SchemaResponse) {
 	wrapStringsWithBackticksAndJoinCommaSeparated := func(s []string) string {
 		wrapped := make([]string, len(s))
 		for i, v := range s {
@@ -210,6 +212,12 @@ func (c *ClickPipeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				Optional:            true,
 				Default:             booldefault.StaticBool(false),
 			},
+			"timeouts": timeouts.Attributes(ctx, timeouts.Opts{
+				Create:            true,
+				Update:            true,
+				CreateDescription: "How long to wait for the ClickPipe to reach its desired state after it is created, as a duration such as `90s`, `10m` or `1h`. If a status check finds the service idle, waking it up counts towards this time. Defaults to `2m`.",
+				UpdateDescription: "How long to wait for the ClickPipe to reach its desired state after an update, as a duration such as `90s`, `10m` or `1h`. Also applies, separately, to pausing the ClickPipe when an edit requires it. If a status check finds the service idle, waking it up counts towards this time. Defaults to `2m`.",
+			}),
 			"state": schema.StringAttribute{
 				MarkdownDescription: "The current state of the ClickPipe. This is a read-only field that reports the actual state from ClickHouse Cloud. Possible values include `Running`, `Stopped`, `Paused`, `Provisioning`, `Failed`, `InternalError`, etc.",
 				Computed:            true,
@@ -3053,6 +3061,12 @@ func (c *ClickPipeResource) Create(ctx context.Context, request resource.CreateR
 		return
 	}
 
+	createTimeout, diags := plan.Timeouts.Create(ctx, clickPipeStateChangeMaxWait)
+	response.Diagnostics.Append(diags...)
+	if response.Diagnostics.HasError() {
+		return
+	}
+
 	serviceID := plan.ServiceID.ValueString()
 
 	clickPipe := api.ClickPipe{
@@ -3218,6 +3232,11 @@ func (c *ClickPipeResource) Create(ctx context.Context, request resource.CreateR
 		return
 	}
 
+	// Record the pipe before waiting: the wait can be long, and interrupting it
+	// must not leave a pipe running that Terraform does not know about.
+	response.Diagnostics.Append(response.State.SetAttribute(ctx, path.Root("service_id"), serviceID)...)
+	response.Diagnostics.Append(response.State.SetAttribute(ctx, path.Root("id"), createdClickPipe.ID)...)
+
 	if !plan.Scaling.IsUnknown() && !plan.Scaling.IsNull() {
 		scalingModel := models.ClickPipeScalingModel{}
 		response.Diagnostics.Append(plan.Scaling.As(ctx, &scalingModel, basetypes.ObjectAsOptions{})...)
@@ -3268,7 +3287,7 @@ func (c *ClickPipeResource) Create(ctx context.Context, request resource.CreateR
 	// Determine expected state(s) based on configuration
 	stateCheckFunc := c.getStateCheckFunc(ctx, plan)
 
-	finalClickPipe, err := c.client.WaitForClickPipeState(ctx, serviceID, createdClickPipe.ID, stateCheckFunc, clickPipeStateChangeMaxWait)
+	finalClickPipe, err := c.client.WaitForClickPipeState(ctx, serviceID, createdClickPipe.ID, stateCheckFunc, createTimeout)
 	if err != nil {
 		// Only warn if the final state is not acceptable
 		if finalClickPipe == nil || !stateCheckFunc(finalClickPipe.State) {
@@ -4644,14 +4663,35 @@ func isClickPipeStoppedOrPaused(state string) bool {
 // the API will accept a pause-required edit. stopIssued reports whether the stop
 // command was accepted — it is true even when the subsequent wait fails, so the
 // caller knows the pipe may need resuming.
-func (c *ClickPipeResource) pauseClickPipeForEdit(ctx context.Context, serviceID, pipeID string) (stopIssued bool, err error) {
+func (c *ClickPipeResource) pauseClickPipeForEdit(ctx context.Context, serviceID, pipeID string, maxWait time.Duration) (stopIssued bool, err error) {
 	if _, err := c.client.ChangeClickPipeState(ctx, serviceID, pipeID, api.ClickPipeStateStop); err != nil {
 		return false, fmt.Errorf("could not pause ClickPipe: %w", err)
 	}
-	if _, err := c.client.WaitForClickPipeState(ctx, serviceID, pipeID, isClickPipeStoppedOrPaused, clickPipeStateChangeMaxWait); err != nil {
+	if _, err := c.client.WaitForClickPipeState(ctx, serviceID, pipeID, isClickPipeStoppedOrPaused, maxWait); err != nil {
 		return true, fmt.Errorf("ClickPipe did not reach a paused state: %w", err)
 	}
 	return true, nil
+}
+
+// resumeClickPipeAfterFailedEdit starts a pipe that pauseClickPipeForEdit
+// stopped. The API accepts a start while the pipe is still pausing but ignores
+// it, so when the pause has not completed, wait for it first. Seeing Running is
+// not enough to skip that wait: the pipe may not have begun to pause yet.
+// updateTimeout can extend the wait for a pipe that is slow to pause, but not
+// shorten it, since giving up leaves the pipe paused.
+func (c *ClickPipeResource) resumeClickPipeAfterFailedEdit(ctx context.Context, serviceID, pipeID string, pauseCompleted bool, updateTimeout time.Duration) error {
+	if !pauseCompleted {
+		if _, err := c.client.WaitForClickPipeState(ctx, serviceID, pipeID, isClickPipeStoppedOrPaused, max(updateTimeout, clickPipeStateChangeMaxWait)); err != nil {
+			return fmt.Errorf("ClickPipe did not finish pausing: %w", err)
+		}
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, clickPipeResumeTimeout)
+	defer cancel()
+	if _, err := c.client.ChangeClickPipeState(ctx, serviceID, pipeID, api.ClickPipeStateStart); err != nil && !api.IsBadRequestWith(err, clickPipeAlreadyRunningError) {
+		return err
+	}
+	return nil
 }
 
 func (c *ClickPipeResource) getStateCheckFunc(ctx context.Context, plan models.ClickPipeResourceModel) func(string) bool {
@@ -6190,6 +6230,12 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
+	updateTimeout, diags := plan.Timeouts.Update(ctx, clickPipeStateChangeMaxWait)
+	response.Diagnostics.Append(diags...)
+	if response.Diagnostics.HasError() {
+		return
+	}
+
 	newSettingsMap, err := c.clickPipeSettingsUpdate(ctx, plan, state)
 	if err != nil {
 		response.Diagnostics.AddError(
@@ -6535,7 +6581,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 	// the pipe after the edit to validate it, and the stop/start reconciliation below
 	// converges it to the plan's desired state. Without this a single apply that adds
 	// or removes a table fails and needs a manual pause.
-	pausedForEdit := false
+	pausedForEdit, pauseCompleted := false, false
 	// Failure-path guard: if we paused and Update returns with an error, resume the
 	// pipe so a failed edit can't leave it stuck paused — unless the plan declares
 	// the pipe stopped, in which case paused already matches the user's intent. The
@@ -6543,7 +6589,9 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 	// reconciliation below issues start/stop per the plan.
 	defer func() {
 		if pausedForEdit && response.Diagnostics.HasError() && !plan.Stopped.ValueBool() {
-			if _, err := c.client.ChangeClickPipeState(ctx, state.ServiceID.ValueString(), state.ID.ValueString(), api.ClickPipeStateStart); err != nil && !api.IsBadRequestWith(err, clickPipeAlreadyRunningError) {
+			// Resume even when the failure is an interrupted apply, which has
+			// already cancelled ctx.
+			if err := c.resumeClickPipeAfterFailedEdit(context.WithoutCancel(ctx), state.ServiceID.ValueString(), state.ID.ValueString(), pauseCompleted, updateTimeout); err != nil {
 				response.Diagnostics.AddWarning(
 					"ClickPipe may be left paused",
 					"The ClickPipe was paused to apply an edit that failed, and resuming it also failed: "+err.Error()+
@@ -6553,8 +6601,8 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		}
 	}()
 	if requiresPauseForEdit && !isClickPipeStoppedOrPaused(liveState) {
-		stopIssued, err := c.pauseClickPipeForEdit(ctx, state.ServiceID.ValueString(), state.ID.ValueString())
-		pausedForEdit = stopIssued
+		stopIssued, err := c.pauseClickPipeForEdit(ctx, state.ServiceID.ValueString(), state.ID.ValueString(), updateTimeout)
+		pausedForEdit, pauseCompleted = stopIssued, err == nil
 		if err != nil {
 			response.Diagnostics.AddError(
 				"Error Pausing ClickPipe",
@@ -6572,8 +6620,8 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 			// last-known pipe state; both can be stale (pipe resumed out of band) or
 			// incomplete (a field the API newly requires a pause for). Trust the
 			// API's verdict: pause and retry the edit once.
-			stopIssued, pauseErr := c.pauseClickPipeForEdit(ctx, state.ServiceID.ValueString(), state.ID.ValueString())
-			pausedForEdit = stopIssued
+			stopIssued, pauseErr := c.pauseClickPipeForEdit(ctx, state.ServiceID.ValueString(), state.ID.ValueString(), updateTimeout)
+			pausedForEdit, pauseCompleted = stopIssued, pauseErr == nil
 			if pauseErr != nil {
 				response.Diagnostics.AddError(
 					"Error Pausing ClickPipe",
@@ -6709,7 +6757,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 	// Determine expected state(s) based on configuration
 	stateCheckFunc := c.getStateCheckFunc(ctx, plan)
 
-	finalClickPipe, err := c.client.WaitForClickPipeState(ctx, state.ServiceID.ValueString(), state.ID.ValueString(), stateCheckFunc, clickPipeStateChangeMaxWait)
+	finalClickPipe, err := c.client.WaitForClickPipeState(ctx, state.ServiceID.ValueString(), state.ID.ValueString(), stateCheckFunc, updateTimeout)
 	if err != nil {
 		// Only warn if the final state is not acceptable
 		if finalClickPipe == nil || !stateCheckFunc(finalClickPipe.State) {

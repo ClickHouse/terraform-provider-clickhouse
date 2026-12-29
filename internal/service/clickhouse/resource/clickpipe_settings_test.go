@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -162,7 +163,9 @@ func driveClickPipeCreate(ctx context.Context, t *testing.T, r *ClickPipeResourc
 		Plan:   planVal,
 		Config: tfsdk.Config{Schema: sch, Raw: planVal.Raw},
 	}
-	resp := &resource.CreateResponse{State: tfsdk.State{Schema: sch}}
+	// Like the framework, start from a null state of the resource's type.
+	nullState := tftypes.NewValue(sch.Type().TerraformType(ctx), nil)
+	resp := &resource.CreateResponse{State: tfsdk.State{Schema: sch, Raw: nullState}}
 	r.Create(ctx, req, resp)
 	return resp
 }
@@ -325,6 +328,7 @@ func TestClickPipeResource_syncClickPipeState_ImportLeavesSettingsUnset(t *testi
 	ctx := context.Background()
 	client, _ := newClickPipeSettingsAPI(t, api.ClickPipeRunningState, map[string]float64{concurrencySetting: 5})
 	imported := models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Source:    types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes),

@@ -1,6 +1,7 @@
 package models
 
 import (
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -1260,21 +1261,23 @@ func (m ClickPipeFieldMappingModel) ObjectValue() types.Object {
 }
 
 type ClickPipeResourceModel struct {
-	ID            types.String  `tfsdk:"id"`
-	ServiceID     types.String  `tfsdk:"service_id"`
-	Name          types.String  `tfsdk:"name"`
-	Scaling       types.Object  `tfsdk:"scaling"`
-	State         types.String  `tfsdk:"state"`
-	Stopped       types.Bool    `tfsdk:"stopped"`
-	Source        types.Object  `tfsdk:"source"`
-	Destination   types.Object  `tfsdk:"destination"`
-	FieldMappings types.List    `tfsdk:"field_mappings"`
-	Settings      types.Dynamic `tfsdk:"settings"`
-	TriggerResync types.Bool    `tfsdk:"trigger_resync"`
+	ID            types.String   `tfsdk:"id"`
+	ServiceID     types.String   `tfsdk:"service_id"`
+	Name          types.String   `tfsdk:"name"`
+	Scaling       types.Object   `tfsdk:"scaling"`
+	State         types.String   `tfsdk:"state"`
+	Stopped       types.Bool     `tfsdk:"stopped"`
+	Source        types.Object   `tfsdk:"source"`
+	Destination   types.Object   `tfsdk:"destination"`
+	FieldMappings types.List     `tfsdk:"field_mappings"`
+	Settings      types.Dynamic  `tfsdk:"settings"`
+	TriggerResync types.Bool     `tfsdk:"trigger_resync"`
+	Timeouts      timeouts.Value `tfsdk:"timeouts"`
 }
 
 type ClickPipeCdcInfrastructureModel struct {
-	ServiceID            types.String  `tfsdk:"service_id"`
-	ReplicaCpuMillicores types.Int64   `tfsdk:"replica_cpu_millicores"`
-	ReplicaMemoryGb      types.Float64 `tfsdk:"replica_memory_gb"`
+	ServiceID            types.String   `tfsdk:"service_id"`
+	ReplicaCpuMillicores types.Int64    `tfsdk:"replica_cpu_millicores"`
+	ReplicaMemoryGb      types.Float64  `tfsdk:"replica_memory_gb"`
+	Timeouts             timeouts.Value `tfsdk:"timeouts"`
 }

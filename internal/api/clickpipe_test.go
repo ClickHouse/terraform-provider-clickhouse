@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -317,6 +319,8 @@ func TestCreateClickPipe_WaitsForAwakingServiceAndRetries(t *testing.T) {
 }
 
 func TestCreateClickPipe_ConcurrentCreatesOnIdleService(t *testing.T) {
+	t.Parallel() // waits 5 seconds for the service to wake up
+
 	const pipeCount = 3
 
 	var (
@@ -419,6 +423,98 @@ func TestUpdateClickPipeSettings_PreservesKafkaReadCommittedBoolean(t *testing.T
 			if got, ok := settings["kafka_read_committed"].(bool); !ok || got != value {
 				t.Errorf("response kafka_read_committed = %#v; want boolean %t", settings["kafka_read_committed"], value)
 			}
+		})
+	}
+}
+
+func TestClickPipeWaitBackOff(t *testing.T) {
+	// The interval is randomized by up to RandomizationFactor (0.5) either way.
+	for _, tt := range []struct{ maxWait, wantCap time.Duration }{
+		{time.Minute, 12 * time.Second},
+		{2 * time.Minute, 24 * time.Second},
+		{time.Hour, 30 * time.Second},
+	} {
+		b := clickPipeWaitBackOff(context.Background(), tt.maxWait)
+		var longest time.Duration
+		for range 200 {
+			longest = max(longest, b.NextBackOff())
+		}
+		if longest > tt.wantCap*3/2 || longest < tt.wantCap/2 {
+			t.Errorf("maxWait %s: longest interval %s; want about %s", tt.maxWait, longest, tt.wantCap)
+		}
+	}
+}
+
+func TestWaitForClickPipeStateStopsWhenCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	client, _ := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"result":{"id":"pipe-1","state":"Provisioning"}}`))
+		time.AfterFunc(50*time.Millisecond, cancel)
+	})
+
+	start := time.Now()
+	_, err := client.WaitForClickPipeState(ctx, testServiceID, "pipe-1", func(s string) bool { return s == ClickPipeRunningState }, time.Hour)
+	if err == nil {
+		t.Fatal("want an error when the wait is cancelled")
+	}
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Errorf("wait took %s after cancellation", elapsed)
+	}
+}
+
+// The timeout must also bound a check that is itself waiting to retry, and the
+// error must still say what the wait last saw.
+func TestClickPipeWaitsStopAtTimeout(t *testing.T) {
+	for name, tt := range map[string]struct {
+		body    string
+		wait    func(*ClientImpl) error
+		wantErr string
+	}{
+		"state": {
+			body: `{"result":{"id":"pipe-1","state":"Provisioning"}}`,
+			wait: func(c *ClientImpl) error {
+				_, err := c.WaitForClickPipeState(context.Background(), testServiceID, "pipe-1", func(s string) bool { return s == ClickPipeRunningState }, 5*time.Second)
+				return err
+			},
+			wantErr: "timed out after 5s: ClickPipe pipe-1 is in state Provisioning",
+		},
+		"CDC scaling": {
+			body: `{"result":{"replicaCpuMillicores":1000,"replicaMemoryGb":4}}`,
+			wait: func(c *ClientImpl) error {
+				_, err := c.WaitForClickPipeCdcScaling(context.Background(), testServiceID, 2000, 8, 5*time.Second)
+				return err
+			},
+			wantErr: "timed out after 5s: CDC scaling not yet applied: current cpu=1000",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, server := newTestClient(t, nil)
+			server.Close() // requests are answered in process, see below
+
+			// The clock in the bubble is virtual, so the wait takes no real time.
+			synctest.Test(t, func(t *testing.T) {
+				requests := 0
+				client.HttpClient.Transport = roundTripFunc(func(*http.Request) (*http.Response, error) {
+					w := httptest.NewRecorder()
+					requests++
+					if requests > 1 {
+						w.Header().Set("Retry-After", "20")
+						w.WriteHeader(http.StatusTooManyRequests)
+						return w.Result(), nil
+					}
+					_, _ = w.WriteString(tt.body)
+					return w.Result(), nil
+				})
+
+				start := time.Now()
+				err := tt.wait(client)
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("error = %v; want it to contain %q", err, tt.wantErr)
+				}
+				if elapsed := time.Since(start); elapsed != 5*time.Second {
+					t.Errorf("wait took %s; want 5s", elapsed)
+				}
+			})
 		})
 	}
 }

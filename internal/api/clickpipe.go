@@ -619,8 +619,48 @@ func (c *ClientImpl) UpdateClickPipe(ctx context.Context, serviceId string, clic
 	return &clickPipeResponse.Result, nil
 }
 
+// clickPipeWaitMaxInterval caps the time between two checks, so a long wait
+// still notices soon that the ClickPipe is ready.
+const clickPipeWaitMaxInterval = 30 * time.Second
+
+// clickPipeWaitBackOff spaces out the checks of a wait until ctx ends.
+func clickPipeWaitBackOff(ctx context.Context, maxWait time.Duration) backoff.BackOff {
+	return backoff.WithContext(backoff.NewExponentialBackOff(
+		backoff.WithMaxElapsedTime(0), // the deadline of ctx is the limit
+		backoff.WithMaxInterval(min(maxWait/5, clickPipeWaitMaxInterval)),
+	), ctx)
+}
+
+// PollClickPipe calls check until it succeeds, for up to maxWait (at least 5
+// seconds). The deadline also covers the requests check makes, which can
+// otherwise spend a minute or more on their own retries.
+func PollClickPipe(ctx context.Context, maxWait time.Duration, check func(context.Context) error) error {
+	maxWait = max(maxWait, 5*time.Second)
+	waitCtx, cancel := context.WithTimeout(ctx, maxWait)
+	defer cancel()
+
+	var lastErr error
+	err := backoff.Retry(func() error {
+		err := check(waitCtx)
+		// A check cut short by the deadline says nothing about the ClickPipe, so
+		// keep what the one before it reported.
+		if waitCtx.Err() == nil {
+			lastErr = err
+		}
+		return err
+	}, clickPipeWaitBackOff(waitCtx, maxWait))
+
+	if err == nil || ctx.Err() != nil || waitCtx.Err() == nil {
+		return err
+	}
+	if lastErr == nil {
+		lastErr = err
+	}
+	return fmt.Errorf("timed out after %s: %w", maxWait, lastErr)
+}
+
 func (c *ClientImpl) waitForClickPipe(ctx context.Context, serviceId string, clickPipeId string, stateChecker func(*ClickPipe) bool, maxElapsedTime time.Duration) (clickPipe *ClickPipe, err error) {
-	checkState := func() error {
+	err = PollClickPipe(ctx, maxElapsedTime, func(ctx context.Context) error {
 		clickPipe, err = c.GetClickPipe(ctx, serviceId, clickPipeId)
 		if err != nil {
 			return err
@@ -631,13 +671,7 @@ func (c *ClientImpl) waitForClickPipe(ctx context.Context, serviceId string, cli
 		}
 
 		return fmt.Errorf("ClickPipe %s is in state %s", clickPipeId, clickPipe.State)
-	}
-
-	if maxElapsedTime < 5*time.Second {
-		maxElapsedTime = 5
-	}
-
-	err = backoff.Retry(checkState, backoff.NewExponentialBackOff(backoff.WithMaxElapsedTime(maxElapsedTime), backoff.WithMaxInterval(maxElapsedTime/5)))
+	})
 	return
 }
 
@@ -800,7 +834,7 @@ func (c *ClientImpl) UpdateClickPipeCdcScaling(ctx context.Context, serviceId st
 }
 
 func (c *ClientImpl) WaitForClickPipeCdcScaling(ctx context.Context, serviceId string, expectedCpuMillicores int64, expectedMemoryGb float64, maxElapsedTime time.Duration) (scaling *ClickPipeCdcScaling, err error) {
-	checkScaling := func() error {
+	err = PollClickPipe(ctx, maxElapsedTime, func(ctx context.Context) error {
 		scaling, err = c.GetClickPipeCdcScaling(ctx, serviceId)
 		if err != nil {
 			return err
@@ -813,12 +847,6 @@ func (c *ClientImpl) WaitForClickPipeCdcScaling(ctx context.Context, serviceId s
 
 		return fmt.Errorf("CDC scaling not yet applied: current cpu=%d (expected %d), memory=%.1f (expected %.1f)",
 			scaling.ReplicaCpuMillicores, expectedCpuMillicores, scaling.ReplicaMemoryGb, expectedMemoryGb)
-	}
-
-	if maxElapsedTime < 5*time.Second {
-		maxElapsedTime = 5 * time.Second
-	}
-
-	err = backoff.Retry(checkScaling, backoff.NewExponentialBackOff(backoff.WithMaxElapsedTime(maxElapsedTime), backoff.WithMaxInterval(maxElapsedTime/5)))
+	})
 	return
 }

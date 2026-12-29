@@ -46,6 +46,7 @@ func buildMySQLServerIDPlan(serverID types.Int64) models.ClickPipeResourceModel 
 		types.ObjectValueMust(models.ClickPipeMySQLSourceModel{}.ObjectType().AttrTypes, mysqlAttrs),
 	)
 	return models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("service-123"),
 		Name:      types.StringValue("test-mysql-server-id"),

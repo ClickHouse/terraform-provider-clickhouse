@@ -846,6 +846,8 @@ func TestGetPostgresCaCertificates_ReturnsRawPEM(t *testing.T) {
 }
 
 func TestGetPostgresCaCertificates_RetriesTransientErrors(t *testing.T) {
+	t.Parallel() // waits a few seconds between retries
+
 	for _, status := range []int{http.StatusTooManyRequests, http.StatusServiceUnavailable} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			t.Parallel()

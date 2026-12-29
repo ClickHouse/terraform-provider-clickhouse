@@ -67,6 +67,7 @@ func buildKafkaProtobufPlan(format string, protobufSchema types.String, schemaRe
 	}
 
 	return models.ClickPipeResourceModel{
+		Timeouts:      clickPipeTimeouts("", ""),
 		ID:            types.StringValue("pipe-id"),
 		ServiceID:     types.StringValue("service-id"),
 		Name:          types.StringValue("protobuf-pipe"),

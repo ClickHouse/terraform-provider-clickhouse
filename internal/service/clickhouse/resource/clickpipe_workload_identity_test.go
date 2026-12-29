@@ -318,6 +318,7 @@ func TestSyncClickPipeState_BigQueryWorkloadIdentity(t *testing.T) {
 	source := workloadIdentitySourceModel()
 	source.BigQuery = workloadIdentityBigQuery(api.ClickPipeAuthenticationServiceAccountWorkloadIdentity, types.StringValue("my-gcp-project"), nullCredentials)
 	state := models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("pipe-id"),
 		ServiceID: types.StringValue("service-id"),
 		Name:      types.StringValue("BigQuery workload identity"),

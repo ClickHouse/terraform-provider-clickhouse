@@ -50,6 +50,7 @@ func buildKafkaDeliveryPlan(exactlyOnce types.Bool, tombstoneMode types.String) 
 		MongoDB:       types.ObjectNull(models.ClickPipeMongoDBSourceModel{}.ObjectType().AttrTypes),
 	}
 	return models.ClickPipeResourceModel{
+		Timeouts:      clickPipeTimeouts("", ""),
 		ID:            types.StringValue("test-pipe-id"),
 		ServiceID:     types.StringValue("service-123"),
 		Name:          types.StringValue("test-kafka-eos"),
@@ -170,6 +171,7 @@ func TestExtractSourceFromPlan_Kafka_TombstoneModeOmittedOnUpdate(t *testing.T) 
 func TestClickPipeResource_syncClickPipeState_KafkaTombstoneMode(t *testing.T) {
 	ctx := context.Background()
 	state := models.ClickPipeResourceModel{
+		Timeouts:  clickPipeTimeouts("", ""),
 		ID:        types.StringValue("test-pipe-id"),
 		ServiceID: types.StringValue("test-service-id"),
 		Source:    types.ObjectNull(models.ClickPipeSourceModel{}.ObjectType().AttrTypes),
