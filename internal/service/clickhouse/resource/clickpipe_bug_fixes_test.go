@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -1301,4 +1302,50 @@ func TestClickPipeResource_Schema_SortingKeyFollowsState(t *testing.T) {
 	}
 
 	assert.True(t, planValue.Equal(stateValue), "omitted sorting_key must plan as the state value, got %v", planValue)
+}
+
+func TestClickPipeResource_Schema_TableMappingsMustNotBeEmpty(t *testing.T) {
+	ctx := context.Background()
+	schemaResp := &resource.SchemaResponse{}
+	(&ClickPipeResource{}).Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	source := schemaResp.Schema.Attributes["source"].(schema.SingleNestedAttribute)
+
+	mapping := []attr.Value{types.StringValue("mapping")}
+	for _, name := range []string{"postgres", "mysql", "bigquery", "mongodb"} {
+		t.Run(name, func(t *testing.T) {
+			attribute := source.Attributes[name].(schema.SingleNestedAttribute).Attributes["table_mappings"]
+			validate := func(elements []attr.Value, unknown bool) diag.Diagnostics {
+				var diags diag.Diagnostics
+				switch a := attribute.(type) {
+				case schema.SetNestedAttribute:
+					value := types.SetValueMust(types.StringType, elements)
+					if unknown {
+						value = types.SetUnknown(types.StringType)
+					}
+					for _, v := range a.Validators {
+						resp := &validator.SetResponse{}
+						v.ValidateSet(ctx, validator.SetRequest{ConfigValue: value}, resp)
+						diags.Append(resp.Diagnostics...)
+					}
+				case schema.ListNestedAttribute:
+					value := types.ListValueMust(types.StringType, elements)
+					if unknown {
+						value = types.ListUnknown(types.StringType)
+					}
+					for _, v := range a.Validators {
+						resp := &validator.ListResponse{}
+						v.ValidateList(ctx, validator.ListRequest{ConfigValue: value}, resp)
+						diags.Append(resp.Diagnostics...)
+					}
+				default:
+					t.Fatalf("unexpected table_mappings type %T", attribute)
+				}
+				return diags
+			}
+
+			assert.True(t, errorDetailContains(validate(nil, false), "at least 1 elements"), "empty table_mappings must be rejected")
+			assert.Empty(t, validate(mapping, false))
+			assert.Empty(t, validate(nil, true), "unknown table_mappings must be accepted until they are resolved")
+		})
+	}
 }
