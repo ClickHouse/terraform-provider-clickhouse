@@ -123,14 +123,17 @@ func TestClickPipeResource_Create_InterruptedWaitKeepsPipeInState(t *testing.T) 
 func TestClickPipeResource_Update_UnfinishedPauseResumesPipe(t *testing.T) {
 	stillPausing := errors.New("ClickPipe test-pipe-id is in state Pausing")
 	tests := map[string]struct {
+		update      string
 		interrupt   bool
 		settles     bool
+		wantResume  time.Duration
 		wantCalls   []string
 		wantWarning bool
 	}{
-		"interrupted":            {interrupt: true, settles: true, wantCalls: []string{"stop", "wait", "wait", "start"}},
-		"timed out":              {settles: true, wantCalls: []string{"stop", "wait", "wait", "start"}},
-		"never finishes pausing": {wantCalls: []string{"stop", "wait", "wait"}, wantWarning: true},
+		"interrupted":            {interrupt: true, settles: true, wantResume: 2 * time.Minute, wantCalls: []string{"stop", "wait", "wait", "start"}},
+		"longer update timeout":  {update: "30m", interrupt: true, settles: true, wantResume: 30 * time.Minute, wantCalls: []string{"stop", "wait", "wait", "start"}},
+		"shorter update timeout": {update: "30s", settles: true, wantResume: 2 * time.Minute, wantCalls: []string{"stop", "wait", "wait", "start"}},
+		"never finishes pausing": {wantResume: 2 * time.Minute, wantCalls: []string{"stop", "wait", "wait"}, wantWarning: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -139,6 +142,8 @@ func TestClickPipeResource_Update_UnfinishedPauseResumesPipe(t *testing.T) {
 			state := postgresUpdateModel(ctx, t, "users")
 			plan := postgresUpdateModel(ctx, t, "users", "orders")
 
+			plan.Timeouts = clickPipeTimeouts("", tt.update)
+
 			var calls []string
 			waits := 0
 			mock := api.NewClientMock(minimock.NewController(t))
@@ -146,7 +151,7 @@ func TestClickPipeResource_Update_UnfinishedPauseResumesPipe(t *testing.T) {
 				calls = append(calls, command)
 				return nil, ctx.Err()
 			})
-			mock.WaitForClickPipeStateMock.Set(func(ctx context.Context, _, _ string, checker func(string) bool, _ time.Duration) (*api.ClickPipe, error) {
+			mock.WaitForClickPipeStateMock.Set(func(ctx context.Context, _, _ string, checker func(string) bool, maxWait time.Duration) (*api.ClickPipe, error) {
 				calls = append(calls, "wait")
 				assert.False(t, checker(api.ClickPipeRunningState), "Running may be reported before the pause begins")
 				waits++
@@ -157,6 +162,7 @@ func TestClickPipeResource_Update_UnfinishedPauseResumesPipe(t *testing.T) {
 					}
 					return nil, stillPausing
 				}
+				assert.Equal(t, tt.wantResume, maxWait)
 				if err := ctx.Err(); err != nil {
 					return nil, err
 				}

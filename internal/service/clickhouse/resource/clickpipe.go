@@ -4664,9 +4664,11 @@ func (c *ClickPipeResource) pauseClickPipeForEdit(ctx context.Context, serviceID
 // stopped. The API accepts a start while the pipe is still pausing but ignores
 // it, so when the pause has not completed, wait for it first. Seeing Running is
 // not enough to skip that wait: the pipe may not have begun to pause yet.
-func (c *ClickPipeResource) resumeClickPipeAfterFailedEdit(ctx context.Context, serviceID, pipeID string, pauseCompleted bool) error {
+// updateTimeout can extend the wait for a pipe that is slow to pause, but not
+// shorten it, since giving up leaves the pipe paused.
+func (c *ClickPipeResource) resumeClickPipeAfterFailedEdit(ctx context.Context, serviceID, pipeID string, pauseCompleted bool, updateTimeout time.Duration) error {
 	if !pauseCompleted {
-		if _, err := c.client.WaitForClickPipeState(ctx, serviceID, pipeID, isClickPipeStoppedOrPaused, clickPipeStateChangeMaxWait); err != nil {
+		if _, err := c.client.WaitForClickPipeState(ctx, serviceID, pipeID, isClickPipeStoppedOrPaused, max(updateTimeout, clickPipeStateChangeMaxWait)); err != nil {
 			return fmt.Errorf("ClickPipe did not finish pausing: %w", err)
 		}
 	}
@@ -6576,7 +6578,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		if pausedForEdit && response.Diagnostics.HasError() && !plan.Stopped.ValueBool() {
 			// Resume even when the failure is an interrupted apply, which has
 			// already cancelled ctx.
-			if err := c.resumeClickPipeAfterFailedEdit(context.WithoutCancel(ctx), state.ServiceID.ValueString(), state.ID.ValueString(), pauseCompleted); err != nil {
+			if err := c.resumeClickPipeAfterFailedEdit(context.WithoutCancel(ctx), state.ServiceID.ValueString(), state.ID.ValueString(), pauseCompleted, updateTimeout); err != nil {
 				response.Diagnostics.AddWarning(
 					"ClickPipe may be left paused",
 					"The ClickPipe was paused to apply an edit that failed, and resuming it also failed: "+err.Error()+
