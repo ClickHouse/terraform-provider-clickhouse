@@ -2,6 +2,7 @@ package resource
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -116,29 +117,63 @@ func TestClickPipeResource_Create_InterruptedWaitKeepsPipeInState(t *testing.T) 
 	assert.Equal(t, plan.ServiceID, serviceID)
 }
 
-// Interrupting the pause before an edit must still resume the pipe, although
-// the interrupt has cancelled the context of the update.
-func TestClickPipeResource_Update_InterruptedPauseResumesPipe(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	state := postgresUpdateModel(ctx, t, "users")
-	plan := postgresUpdateModel(ctx, t, "users", "orders")
+// When the pause before an edit is interrupted or times out, the pipe is still
+// pausing, and the API ignores a start until it has paused. Update must wait for
+// that before resuming, although an interrupt has cancelled its context.
+func TestClickPipeResource_Update_UnfinishedPauseResumesPipe(t *testing.T) {
+	stillPausing := errors.New("ClickPipe test-pipe-id is in state Pausing")
+	tests := map[string]struct {
+		interrupt   bool
+		settles     bool
+		wantCalls   []string
+		wantWarning bool
+	}{
+		"interrupted":            {interrupt: true, settles: true, wantCalls: []string{"stop", "wait", "wait", "start"}},
+		"timed out":              {settles: true, wantCalls: []string{"stop", "wait", "wait", "start"}},
+		"never finishes pausing": {wantCalls: []string{"stop", "wait", "wait"}, wantWarning: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			state := postgresUpdateModel(ctx, t, "users")
+			plan := postgresUpdateModel(ctx, t, "users", "orders")
 
-	mock := api.NewClientMock(minimock.NewController(t))
-	var accepted []string
-	mock.ChangeClickPipeStateMock.Set(func(ctx context.Context, _, _, command string) (*api.ClickPipe, error) {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		accepted = append(accepted, command)
-		return nil, nil
-	})
-	mock.WaitForClickPipeStateMock.Set(func(ctx context.Context, _, _ string, _ func(string) bool, _ time.Duration) (*api.ClickPipe, error) {
-		cancel()
-		return nil, ctx.Err()
-	})
+			var calls []string
+			waits := 0
+			mock := api.NewClientMock(minimock.NewController(t))
+			mock.ChangeClickPipeStateMock.Set(func(ctx context.Context, _, _, command string) (*api.ClickPipe, error) {
+				calls = append(calls, command)
+				return nil, ctx.Err()
+			})
+			mock.WaitForClickPipeStateMock.Set(func(ctx context.Context, _, _ string, checker func(string) bool, _ time.Duration) (*api.ClickPipe, error) {
+				calls = append(calls, "wait")
+				assert.False(t, checker(api.ClickPipeRunningState), "Running may be reported before the pause begins")
+				waits++
+				if waits == 1 {
+					if tt.interrupt {
+						cancel()
+						return nil, ctx.Err()
+					}
+					return nil, stillPausing
+				}
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
+				if !tt.settles {
+					return nil, stillPausing
+				}
+				return postgresAPIPipe(api.ClickPipePausedState, "users"), nil
+			})
 
-	resp := driveClickPipeUpdate(ctx, t, &ClickPipeResource{client: mock}, state, plan)
-	require.True(t, resp.Diagnostics.HasError())
-	assert.Equal(t, []string{api.ClickPipeStateStop, api.ClickPipeStateStart}, accepted)
+			resp := driveClickPipeUpdate(ctx, t, &ClickPipeResource{client: mock}, state, plan)
+			require.True(t, resp.Diagnostics.HasError())
+			assert.Equal(t, tt.wantCalls, calls)
+			warned := false
+			for _, d := range resp.Diagnostics.Warnings() {
+				warned = warned || d.Summary() == "ClickPipe may be left paused"
+			}
+			assert.Equal(t, tt.wantWarning, warned)
+		})
+	}
 }

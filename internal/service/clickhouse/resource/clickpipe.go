@@ -4660,6 +4660,25 @@ func (c *ClickPipeResource) pauseClickPipeForEdit(ctx context.Context, serviceID
 	return true, nil
 }
 
+// resumeClickPipeAfterFailedEdit starts a pipe that pauseClickPipeForEdit
+// stopped. The API accepts a start while the pipe is still pausing but ignores
+// it, so when the pause has not completed, wait for it first. Seeing Running is
+// not enough to skip that wait: the pipe may not have begun to pause yet.
+func (c *ClickPipeResource) resumeClickPipeAfterFailedEdit(ctx context.Context, serviceID, pipeID string, pauseCompleted bool) error {
+	if !pauseCompleted {
+		if _, err := c.client.WaitForClickPipeState(ctx, serviceID, pipeID, isClickPipeStoppedOrPaused, clickPipeStateChangeMaxWait); err != nil {
+			return fmt.Errorf("ClickPipe did not finish pausing: %w", err)
+		}
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, clickPipeResumeTimeout)
+	defer cancel()
+	if _, err := c.client.ChangeClickPipeState(ctx, serviceID, pipeID, api.ClickPipeStateStart); err != nil && !api.IsBadRequestWith(err, clickPipeAlreadyRunningError) {
+		return err
+	}
+	return nil
+}
+
 func (c *ClickPipeResource) getStateCheckFunc(ctx context.Context, plan models.ClickPipeResourceModel) func(string) bool {
 	// If stopped, wait for Stopped (streaming pipes) or Paused (CDC pipes — Postgres/MySQL/MongoDB).
 	if plan.Stopped.ValueBool() {
@@ -6547,7 +6566,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 	// the pipe after the edit to validate it, and the stop/start reconciliation below
 	// converges it to the plan's desired state. Without this a single apply that adds
 	// or removes a table fails and needs a manual pause.
-	pausedForEdit := false
+	pausedForEdit, pauseCompleted := false, false
 	// Failure-path guard: if we paused and Update returns with an error, resume the
 	// pipe so a failed edit can't leave it stuck paused — unless the plan declares
 	// the pipe stopped, in which case paused already matches the user's intent. The
@@ -6557,9 +6576,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 		if pausedForEdit && response.Diagnostics.HasError() && !plan.Stopped.ValueBool() {
 			// Resume even when the failure is an interrupted apply, which has
 			// already cancelled ctx.
-			resumeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), clickPipeResumeTimeout)
-			defer cancel()
-			if _, err := c.client.ChangeClickPipeState(resumeCtx, state.ServiceID.ValueString(), state.ID.ValueString(), api.ClickPipeStateStart); err != nil && !api.IsBadRequestWith(err, clickPipeAlreadyRunningError) {
+			if err := c.resumeClickPipeAfterFailedEdit(context.WithoutCancel(ctx), state.ServiceID.ValueString(), state.ID.ValueString(), pauseCompleted); err != nil {
 				response.Diagnostics.AddWarning(
 					"ClickPipe may be left paused",
 					"The ClickPipe was paused to apply an edit that failed, and resuming it also failed: "+err.Error()+
@@ -6570,7 +6587,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 	}()
 	if requiresPauseForEdit && !isClickPipeStoppedOrPaused(liveState) {
 		stopIssued, err := c.pauseClickPipeForEdit(ctx, state.ServiceID.ValueString(), state.ID.ValueString(), updateTimeout)
-		pausedForEdit = stopIssued
+		pausedForEdit, pauseCompleted = stopIssued, err == nil
 		if err != nil {
 			response.Diagnostics.AddError(
 				"Error Pausing ClickPipe",
@@ -6589,7 +6606,7 @@ func (c *ClickPipeResource) Update(ctx context.Context, req resource.UpdateReque
 			// incomplete (a field the API newly requires a pause for). Trust the
 			// API's verdict: pause and retry the edit once.
 			stopIssued, pauseErr := c.pauseClickPipeForEdit(ctx, state.ServiceID.ValueString(), state.ID.ValueString(), updateTimeout)
-			pausedForEdit = stopIssued
+			pausedForEdit, pauseCompleted = stopIssued, pauseErr == nil
 			if pauseErr != nil {
 				response.Diagnostics.AddError(
 					"Error Pausing ClickPipe",
