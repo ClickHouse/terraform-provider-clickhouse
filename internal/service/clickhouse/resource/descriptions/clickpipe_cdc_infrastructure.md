@@ -2,7 +2,7 @@ You can use the *clickhouse_clickpipe_cdc_infrastructure* resource to manage sca
 
 ~> **Important:** Only one CDC infrastructure resource per service is supported. Creating multiple instances for the same service will cause conflicts.
 
-This endpoint becomes available once at least one DB ClickPipe has been provisioned. The resource will poll for up to 10 minutes waiting for the endpoint to become available.
+This endpoint becomes available once at least one DB ClickPipe has been provisioned. The resource will poll for up to 10 minutes by default (the create timeout) waiting for the endpoint to become available.
 
 For billing purposes, 2 CPU cores and 8 GB of RAM correspond to one compute unit.
 

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/cenkalti/backoff/v4"
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -28,6 +28,10 @@ var (
 	_ resource.ResourceWithImportState = &ClickPipeCdcInfrastructureResource{}
 )
 
+// clickPipeCdcInfrastructureMaxWait is the default for each wait. Scaling
+// typically takes 2-5 minutes to be applied.
+const clickPipeCdcInfrastructureMaxWait = 10 * time.Minute
+
 //go:embed descriptions/clickpipe_cdc_infrastructure.md
 var clickPipeCdcInfrastructureResourceDescription string
 
@@ -43,7 +47,7 @@ func (r *ClickPipeCdcInfrastructureResource) Metadata(_ context.Context, req res
 	resp.TypeName = req.ProviderTypeName + "_clickpipe_cdc_infrastructure"
 }
 
-func (r *ClickPipeCdcInfrastructureResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *ClickPipeCdcInfrastructureResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: clickPipeCdcInfrastructureResourceDescription,
 		Attributes: map[string]schema.Attribute{
@@ -68,6 +72,12 @@ func (r *ClickPipeCdcInfrastructureResource) Schema(_ context.Context, _ resourc
 					float64validator.Between(4, 96),
 				},
 			},
+			"timeouts": timeouts.Attributes(ctx, timeouts.Opts{
+				Create:            true,
+				Update:            true,
+				CreateDescription: "How long to wait for the CDC infrastructure to become available and then, separately, for the scaling to be applied, as a duration such as `90s`, `10m` or `1h`. Defaults to `10m`.",
+				UpdateDescription: "How long to wait for a scaling change to be applied, as a duration such as `90s`, `10m` or `1h`. Defaults to `10m`.",
+			}),
 		},
 	}
 }
@@ -97,24 +107,22 @@ func (r *ClickPipeCdcInfrastructureResource) Create(ctx context.Context, req res
 		return
 	}
 
-	serviceID := plan.ServiceID.ValueString()
-
-	// Poll for CDC scaling endpoint to become available (up to 10 minutes)
-	maxWait := 10 * time.Minute
-	checkAvailable := func() error {
-		_, err := r.client.GetClickPipeCdcScaling(ctx, serviceID)
-		return err
+	maxWait, diags := plan.Timeouts.Create(ctx, clickPipeCdcInfrastructureMaxWait)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	exponentialBackoff := backoff.NewExponentialBackOff(
-		backoff.WithMaxElapsedTime(maxWait),
-		backoff.WithMaxInterval(30*time.Second),
-	)
+	serviceID := plan.ServiceID.ValueString()
 
-	if err := backoff.Retry(checkAvailable, exponentialBackoff); err != nil {
+	// Poll for CDC scaling endpoint to become available
+	if err := api.PollClickPipe(ctx, maxWait, func(ctx context.Context) error {
+		_, err := r.client.GetClickPipeCdcScaling(ctx, serviceID)
+		return err
+	}); err != nil {
 		resp.Diagnostics.AddError(
 			"CDC Infrastructure Not Available",
-			"The CDC infrastructure endpoint is not yet available after waiting 10 minutes. "+
+			fmt.Sprintf("The CDC infrastructure endpoint did not become available within %s. ", maxWait)+
 				"This endpoint becomes available once at least one DB ClickPipe has been provisioned. "+
 				"Please create a Postgres CDC ClickPipe first, then try creating this resource again.\n\n"+
 				fmt.Sprintf("Error: %s", err.Error()),
@@ -137,14 +145,13 @@ func (r *ClickPipeCdcInfrastructureResource) Create(ctx context.Context, req res
 		return
 	}
 
-	// Wait for the scaling to be applied (typically takes 2-5 minutes)
-	const maxWaitTime = 10 * time.Minute
-	scaling, err := r.client.WaitForClickPipeCdcScaling(ctx, serviceID, plan.ReplicaCpuMillicores.ValueInt64(), plan.ReplicaMemoryGb.ValueFloat64(), maxWaitTime)
+	// Wait for the scaling to be applied
+	scaling, err := r.client.WaitForClickPipeCdcScaling(ctx, serviceID, plan.ReplicaCpuMillicores.ValueInt64(), plan.ReplicaMemoryGb.ValueFloat64(), maxWait)
 	if err != nil {
 		resp.Diagnostics.AddWarning(
 			"CDC scaling change accepted but not yet applied",
 			fmt.Sprintf("CDC scaling change was accepted by the API but hasn't been fully applied after %v. "+
-				"The infrastructure will eventually reach the desired state. Error: %s", maxWaitTime, err),
+				"The infrastructure will eventually reach the desired state. Error: %s", maxWait, err),
 		)
 		// Still set the state to the desired values since API accepted them
 		plan.ReplicaCpuMillicores = types.Int64Value(plan.ReplicaCpuMillicores.ValueInt64())
@@ -184,8 +191,21 @@ func (r *ClickPipeCdcInfrastructureResource) Read(ctx context.Context, req resou
 }
 
 func (r *ClickPipeCdcInfrastructureResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan models.ClickPipeCdcInfrastructureModel
+	var plan, state models.ClickPipeCdcInfrastructureModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Only the timeouts changed, so there is nothing to send.
+	if plan.ReplicaCpuMillicores.Equal(state.ReplicaCpuMillicores) && plan.ReplicaMemoryGb.Equal(state.ReplicaMemoryGb) {
+		resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
+		return
+	}
+
+	maxWait, diags := plan.Timeouts.Update(ctx, clickPipeCdcInfrastructureMaxWait)
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -207,14 +227,13 @@ func (r *ClickPipeCdcInfrastructureResource) Update(ctx context.Context, req res
 		return
 	}
 
-	// Wait for the scaling to be applied (typically takes 2-5 minutes)
-	const maxWaitTime = 10 * time.Minute
-	scaling, err := r.client.WaitForClickPipeCdcScaling(ctx, serviceID, plan.ReplicaCpuMillicores.ValueInt64(), plan.ReplicaMemoryGb.ValueFloat64(), maxWaitTime)
+	// Wait for the scaling to be applied
+	scaling, err := r.client.WaitForClickPipeCdcScaling(ctx, serviceID, plan.ReplicaCpuMillicores.ValueInt64(), plan.ReplicaMemoryGb.ValueFloat64(), maxWait)
 	if err != nil {
 		resp.Diagnostics.AddWarning(
 			"CDC scaling change accepted but not yet applied",
 			fmt.Sprintf("CDC scaling change was accepted by the API but hasn't been fully applied after %v. "+
-				"The infrastructure will eventually reach the desired state. Error: %s", maxWaitTime, err),
+				"The infrastructure will eventually reach the desired state. Error: %s", maxWait, err),
 		)
 		// Still set the state to the desired values since API accepted them
 		plan.ReplicaCpuMillicores = types.Int64Value(plan.ReplicaCpuMillicores.ValueInt64())

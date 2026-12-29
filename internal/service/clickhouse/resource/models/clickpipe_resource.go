@@ -1276,7 +1276,8 @@ type ClickPipeResourceModel struct {
 }
 
 type ClickPipeCdcInfrastructureModel struct {
-	ServiceID            types.String  `tfsdk:"service_id"`
-	ReplicaCpuMillicores types.Int64   `tfsdk:"replica_cpu_millicores"`
-	ReplicaMemoryGb      types.Float64 `tfsdk:"replica_memory_gb"`
+	ServiceID            types.String   `tfsdk:"service_id"`
+	ReplicaCpuMillicores types.Int64    `tfsdk:"replica_cpu_millicores"`
+	ReplicaMemoryGb      types.Float64  `tfsdk:"replica_memory_gb"`
+	Timeouts             timeouts.Value `tfsdk:"timeouts"`
 }
