@@ -214,8 +214,8 @@ func (c *ClickPipeResource) Schema(ctx context.Context, _ resource.SchemaRequest
 			"timeouts": timeouts.Attributes(ctx, timeouts.Opts{
 				Create:            true,
 				Update:            true,
-				CreateDescription: "How long to wait for the ClickPipe to reach its desired state after it is created, as a duration such as `90s`, `10m` or `1h`. Defaults to `2m`.",
-				UpdateDescription: "How long to wait for the ClickPipe to reach its desired state after an update, as a duration such as `90s`, `10m` or `1h`. Also applies, separately, to pausing the ClickPipe when an edit requires it. Defaults to `2m`.",
+				CreateDescription: "How long to wait for the ClickPipe to reach its desired state after it is created, as a duration such as `90s`, `10m` or `1h`. If a status check finds the service idle, waking it up counts towards this time. Defaults to `2m`.",
+				UpdateDescription: "How long to wait for the ClickPipe to reach its desired state after an update, as a duration such as `90s`, `10m` or `1h`. Also applies, separately, to pausing the ClickPipe when an edit requires it. If a status check finds the service idle, waking it up counts towards this time. Defaults to `2m`.",
 			}),
 			"state": schema.StringAttribute{
 				MarkdownDescription: "The current state of the ClickPipe. This is a read-only field that reports the actual state from ClickHouse Cloud. Possible values include `Running`, `Stopped`, `Paused`, `Provisioning`, `Failed`, `InternalError`, etc.",

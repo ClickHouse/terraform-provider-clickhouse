@@ -728,8 +728,8 @@ Optional:
 
 Optional:
 
-- `create` (String) How long to wait for the ClickPipe to reach its desired state after it is created, as a duration such as `90s`, `10m` or `1h`. Defaults to `2m`.
-- `update` (String) How long to wait for the ClickPipe to reach its desired state after an update, as a duration such as `90s`, `10m` or `1h`. Also applies, separately, to pausing the ClickPipe when an edit requires it. Defaults to `2m`.
+- `create` (String) How long to wait for the ClickPipe to reach its desired state after it is created, as a duration such as `90s`, `10m` or `1h`. If a status check finds the service idle, waking it up counts towards this time. Defaults to `2m`.
+- `update` (String) How long to wait for the ClickPipe to reach its desired state after an update, as a duration such as `90s`, `10m` or `1h`. Also applies, separately, to pausing the ClickPipe when an edit requires it. If a status check finds the service idle, waking it up counts towards this time. Defaults to `2m`.
 
 ## Import
 

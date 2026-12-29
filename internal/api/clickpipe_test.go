@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -455,5 +456,54 @@ func TestWaitForClickPipeStateStopsWhenCancelled(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > 5*time.Second {
 		t.Errorf("wait took %s after cancellation", elapsed)
+	}
+}
+
+// The timeout must also bound a check that is itself waiting to retry, and the
+// error must still say what the wait last saw.
+func TestClickPipeWaitsStopAtTimeout(t *testing.T) {
+	for name, tt := range map[string]struct {
+		body    string
+		wait    func(*ClientImpl) error
+		wantErr string
+	}{
+		"state": {
+			body: `{"result":{"id":"pipe-1","state":"Provisioning"}}`,
+			wait: func(c *ClientImpl) error {
+				_, err := c.WaitForClickPipeState(context.Background(), testServiceID, "pipe-1", func(s string) bool { return s == ClickPipeRunningState }, 5*time.Second)
+				return err
+			},
+			wantErr: "timed out after 5s: ClickPipe pipe-1 is in state Provisioning",
+		},
+		"CDC scaling": {
+			body: `{"result":{"replicaCpuMillicores":1000,"replicaMemoryGb":4}}`,
+			wait: func(c *ClientImpl) error {
+				_, err := c.WaitForClickPipeCdcScaling(context.Background(), testServiceID, 2000, 8, 5*time.Second)
+				return err
+			},
+			wantErr: "timed out after 5s: CDC scaling not yet applied: current cpu=1000",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var requests atomic.Int32
+			client, _ := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+				if requests.Add(1) > 1 {
+					w.Header().Set("Retry-After", "20")
+					w.WriteHeader(http.StatusTooManyRequests)
+					return
+				}
+				_, _ = w.Write([]byte(tt.body))
+			})
+
+			start := time.Now()
+			err := tt.wait(client)
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("error = %v; want it to contain %q", err, tt.wantErr)
+			}
+			if elapsed := time.Since(start); elapsed > 10*time.Second {
+				t.Errorf("wait took %s; want about 5s", elapsed)
+			}
+		})
 	}
 }
