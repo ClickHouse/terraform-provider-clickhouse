@@ -400,9 +400,10 @@ func TestSourceAttributeConflicts(t *testing.T) {
 	}{
 		{"all omitted → inherited", full("", "", "", "", ""), true, 0},
 		{"replica matching → ok", full("aws", "us-west-2", "r6gd.large", "18", ""), true, 0},
-		{"replica region collides", full("", "us-east-1", "", "", ""), true, 1},
+		{"replica in another region → ok", full("", "us-east-1", "", "", ""), true, 0},
 		{"replica size collides", full("", "", "r6gd.xlarge", "", ""), true, 1},
-		{"replica region+version collide", full("", "eu-west-1", "", "17", ""), true, 2},
+		{"replica cloud_provider collides", full("gcp", "", "", "", ""), true, 1},
+		{"replica in another region, version collides", full("", "eu-west-1", "", "17", ""), true, 1},
 		{"replica ha_type forbidden", full("", "", "", "", "async"), true, 1},
 		{"restore region matches, size+version omitted → ok", full("", "us-west-2", "", "", ""), false, 0},
 		{"restore size forbidden (backup-era size)", full("", "", "r6gd.xlarge", "", ""), false, 1},
@@ -585,8 +586,14 @@ func TestPlanToReadReplicaRequest(t *testing.T) {
 	if d.HasError() {
 		t.Fatalf("diags: %v", d)
 	}
-	if body.Name != "replica-1" || body.PgConfig["max_connections"] != "200" || len(body.Tags) != 1 {
+	if body.Name != "replica-1" || body.PgConfig["max_connections"] != "200" || len(body.Tags) != 1 || body.Region != "" {
 		t.Errorf("unexpected body: %#v", body)
+	}
+
+	plan.Region = types.StringValue("eu-central-1")
+	body, d = planToReadReplicaRequest(ctx, plan)
+	if d.HasError() || body.Region != "eu-central-1" {
+		t.Errorf("want region eu-central-1; got %#v, diags %v", body, d)
 	}
 }
 

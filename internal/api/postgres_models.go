@@ -169,6 +169,7 @@ type PostgresRestoreRequest struct {
 // rejected by the server and blocked at plan).
 type PostgresReadReplicaRequest struct {
 	Name            string      `json:"name"`
+	Region          string      `json:"region,omitempty"`
 	PgConfig        PgConfigMap `json:"pgConfig,omitempty"`
 	PgBouncerConfig PgConfigMap `json:"pgBouncerConfig,omitempty"`
 	Tags            []Tag       `json:"tags,omitempty"`

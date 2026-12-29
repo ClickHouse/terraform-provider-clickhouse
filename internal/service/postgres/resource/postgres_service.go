@@ -198,10 +198,10 @@ func forbidEmptyConfigOnCreate(config models.PostgresServiceResourceModel) diag.
 }
 
 // sourceAttributeConflicts validates the create-time attributes a read replica /
-// restore takes from its source. cloud_provider / region / postgres_version
-// (and, for a replica, size) are reproduced verbatim on the new instance, so a
-// supplied value that differs from the source's is an error; omitting them
-// inherits the source's value. size on a restore (the new instance comes up at
+// restore takes from its source. cloud_provider / postgres_version (plus region
+// for a restore and size for a replica) are reproduced verbatim on the new
+// instance, so a supplied value that differs from the source's is an error;
+// omitting them inherits the source's value. size on a restore (the new instance comes up at
 // the backup's size, not the source's current one) and ha_type / standby_count
 // (server-assigned for a new replica/restore, set in place afterward) are NOT taken from the
 // source, so they must be omitted entirely — setting them would make a known
@@ -231,7 +231,9 @@ func sourceAttributeConflicts(config models.PostgresServiceResourceModel, src *a
 		)
 	}
 	mustMatch("cloud_provider", config.CloudProvider, src.Provider)
-	mustMatch("region", config.Region, src.Region)
+	if !isReplica {
+		mustMatch("region", config.Region, src.Region)
+	}
 	if src.PostgresVersion != "" {
 		mustMatch("postgres_version", config.PostgresVersion, src.PostgresVersion)
 	}
@@ -441,7 +443,7 @@ func (r *PostgresServiceResource) Schema(_ context.Context, _ resource.SchemaReq
 				},
 			},
 			"region": schema.StringAttribute{
-				Description: "Cloud region (e.g. 'us-east-1' for AWS or 'us-west1' for GCP). No client-side validation; the server rejects unsupported regions. Required for a standard create; omit for a read replica or point-in-time restore (inherited from the source).",
+				Description: "Cloud region (e.g. 'us-east-1' for AWS or 'us-west1' for GCP). No client-side validation; the server rejects unsupported regions. Required for a standard create. Optional for a read replica: omit it for the primary's region, or set another region of the same cloud provider. Omit for a point-in-time restore (inherited from the source).",
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
@@ -1352,7 +1354,11 @@ func (r *PostgresServiceResource) planInheritedAttributes(ctx context.Context, c
 	// replace: pin the ones reproduced verbatim from the source; mark the
 	// server-/backup-determined ones unknown so apply fills them.
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("cloud_provider"), types.StringValue(src.Provider))...)
-	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("region"), types.StringValue(src.Region))...)
+	region := types.StringValue(src.Region)
+	if isReplica && !config.Region.IsNull() {
+		region = config.Region
+	}
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("region"), region)...)
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("postgres_version"), stringOrUnknown(src.PostgresVersion))...)
 	if isReplica {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("size"), stringOrUnknown(src.Size))...)
@@ -1457,6 +1463,9 @@ func planToPostgresCreate(ctx context.Context, plan models.PostgresServiceResour
 func planToReadReplicaRequest(ctx context.Context, plan models.PostgresServiceResourceModel) (api.PostgresReadReplicaRequest, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	body := api.PostgresReadReplicaRequest{Name: plan.Name.ValueString()}
+	if !plan.Region.IsNull() && !plan.Region.IsUnknown() {
+		body.Region = plan.Region.ValueString()
+	}
 
 	tags, d := planTagsToAPI(ctx, plan.Tags)
 	diags.Append(d...)
