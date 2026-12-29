@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -318,6 +319,8 @@ func TestCreateClickPipe_WaitsForAwakingServiceAndRetries(t *testing.T) {
 }
 
 func TestCreateClickPipe_ConcurrentCreatesOnIdleService(t *testing.T) {
+	t.Parallel() // waits 5 seconds for the service to wake up
+
 	const pipeCount = 3
 
 	var (
@@ -485,25 +488,33 @@ func TestClickPipeWaitsStopAtTimeout(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			var requests atomic.Int32
-			client, _ := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
-				if requests.Add(1) > 1 {
-					w.Header().Set("Retry-After", "20")
-					w.WriteHeader(http.StatusTooManyRequests)
-					return
-				}
-				_, _ = w.Write([]byte(tt.body))
-			})
+			client, server := newTestClient(t, nil)
+			server.Close() // requests are answered in process, see below
 
-			start := time.Now()
-			err := tt.wait(client)
-			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-				t.Errorf("error = %v; want it to contain %q", err, tt.wantErr)
-			}
-			if elapsed := time.Since(start); elapsed > 10*time.Second {
-				t.Errorf("wait took %s; want about 5s", elapsed)
-			}
+			// The clock in the bubble is virtual, so the wait takes no real time.
+			synctest.Test(t, func(t *testing.T) {
+				requests := 0
+				client.HttpClient.Transport = roundTripFunc(func(*http.Request) (*http.Response, error) {
+					w := httptest.NewRecorder()
+					requests++
+					if requests > 1 {
+						w.Header().Set("Retry-After", "20")
+						w.WriteHeader(http.StatusTooManyRequests)
+						return w.Result(), nil
+					}
+					_, _ = w.WriteString(tt.body)
+					return w.Result(), nil
+				})
+
+				start := time.Now()
+				err := tt.wait(client)
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("error = %v; want it to contain %q", err, tt.wantErr)
+				}
+				if elapsed := time.Since(start); elapsed != 5*time.Second {
+					t.Errorf("wait took %s; want 5s", elapsed)
+				}
+			})
 		})
 	}
 }

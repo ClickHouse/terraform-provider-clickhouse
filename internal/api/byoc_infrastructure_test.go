@@ -530,6 +530,8 @@ func TestUpdateByocInfrastructureCustomerAuthorizedAccess_OmitsAbsentStart(t *te
 }
 
 func TestWaitForByocInfrastructureState_WaitsUntilReady(t *testing.T) {
+	t.Parallel() // waits 5 seconds between polls
+
 	var calls atomic.Int32
 	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		state := ByocStateProvisioning
