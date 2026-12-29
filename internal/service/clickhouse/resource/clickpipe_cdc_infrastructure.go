@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -148,11 +149,7 @@ func (r *ClickPipeCdcInfrastructureResource) Create(ctx context.Context, req res
 	// Wait for the scaling to be applied
 	scaling, err := r.client.WaitForClickPipeCdcScaling(ctx, serviceID, plan.ReplicaCpuMillicores.ValueInt64(), plan.ReplicaMemoryGb.ValueFloat64(), maxWait)
 	if err != nil {
-		resp.Diagnostics.AddWarning(
-			"CDC scaling change accepted but not yet applied",
-			fmt.Sprintf("CDC scaling change was accepted by the API but hasn't been fully applied after %v. "+
-				"The infrastructure will eventually reach the desired state. Error: %s", maxWait, err),
-		)
+		resp.Diagnostics.Append(cdcScalingNotConfirmed(ctx, maxWait, err))
 		// Still set the state to the desired values since API accepted them
 		plan.ReplicaCpuMillicores = types.Int64Value(plan.ReplicaCpuMillicores.ValueInt64())
 		plan.ReplicaMemoryGb = types.Float64Value(plan.ReplicaMemoryGb.ValueFloat64())
@@ -163,6 +160,24 @@ func (r *ClickPipeCdcInfrastructureResource) Create(ctx context.Context, req res
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
+}
+
+// cdcScalingNotConfirmed is the warning for a scaling change that the API
+// accepted, but that was not seen to be applied. It is not an error: the change
+// is under way, and the next refresh reads the actual values.
+func cdcScalingNotConfirmed(ctx context.Context, maxWait time.Duration, err error) diag.Diagnostic {
+	if ctx.Err() != nil {
+		return diag.NewWarningDiagnostic(
+			"CDC scaling change accepted but not confirmed",
+			"The CDC scaling change was accepted by the API, but the apply was interrupted before it was confirmed. "+
+				"The next plan will show whether it was applied.",
+		)
+	}
+	return diag.NewWarningDiagnostic(
+		"CDC scaling change accepted but not yet applied",
+		fmt.Sprintf("CDC scaling change was accepted by the API but hasn't been fully applied after %v. "+
+			"The infrastructure will eventually reach the desired state. Error: %s", maxWait, err),
+	)
 }
 
 func (r *ClickPipeCdcInfrastructureResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -230,11 +245,7 @@ func (r *ClickPipeCdcInfrastructureResource) Update(ctx context.Context, req res
 	// Wait for the scaling to be applied
 	scaling, err := r.client.WaitForClickPipeCdcScaling(ctx, serviceID, plan.ReplicaCpuMillicores.ValueInt64(), plan.ReplicaMemoryGb.ValueFloat64(), maxWait)
 	if err != nil {
-		resp.Diagnostics.AddWarning(
-			"CDC scaling change accepted but not yet applied",
-			fmt.Sprintf("CDC scaling change was accepted by the API but hasn't been fully applied after %v. "+
-				"The infrastructure will eventually reach the desired state. Error: %s", maxWait, err),
-		)
+		resp.Diagnostics.Append(cdcScalingNotConfirmed(ctx, maxWait, err))
 		// Still set the state to the desired values since API accepted them
 		plan.ReplicaCpuMillicores = types.Int64Value(plan.ReplicaCpuMillicores.ValueInt64())
 		plan.ReplicaMemoryGb = types.Float64Value(plan.ReplicaMemoryGb.ValueFloat64())

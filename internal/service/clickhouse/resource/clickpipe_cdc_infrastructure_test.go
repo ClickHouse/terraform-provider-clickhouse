@@ -9,6 +9,7 @@ import (
 
 	"github.com/gojuno/minimock/v3"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -128,5 +129,55 @@ func TestClickPipeCdcInfrastructure_Create_StopsWaitingForEndpoint(t *testing.T)
 				assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "within 20m0s")
 			})
 		})
+	}
+}
+
+// The API has accepted the scaling when the wait for it starts, so a wait that
+// does not finish keeps the accepted values in state and only warns.
+func TestClickPipeCdcInfrastructure_UnfinishedScalingWaitWarns(t *testing.T) {
+	tests := map[string]struct {
+		interrupt bool
+		want      string
+	}{
+		"interrupted": {interrupt: true, want: "the apply was interrupted before it was confirmed"},
+		"timed out":   {want: "hasn't been fully applied after 20m0s"},
+	}
+	for name, tt := range tests {
+		for _, operation := range []string{"create", "update"} {
+			t.Run(name+"/"+operation, func(t *testing.T) {
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				current := &api.ClickPipeCdcScaling{ReplicaCpuMillicores: 1000, ReplicaMemoryGb: 4}
+				mock := api.NewClientMock(minimock.NewController(t))
+				mock.UpdateClickPipeCdcScalingMock.Return(current, nil)
+				mock.WaitForClickPipeCdcScalingMock.Set(func(ctx context.Context, _ string, _ int64, _ float64, _ time.Duration) (*api.ClickPipeCdcScaling, error) {
+					if tt.interrupt {
+						cancel()
+						return current, ctx.Err()
+					}
+					return current, errors.New("CDC scaling not yet applied")
+				})
+				waits := clickPipeTimeouts("20m", "20m")
+				plan := cdcInfrastructureModel(2000, waits)
+
+				var state tfsdk.State
+				var diags diag.Diagnostics
+				if operation == "create" {
+					mock.GetClickPipeCdcScalingMock.Return(current, nil)
+					resp := driveCdcInfrastructureCreate(ctx, t, mock, plan)
+					state, diags = resp.State, resp.Diagnostics
+				} else {
+					resp := driveCdcInfrastructureUpdate(ctx, t, mock, cdcInfrastructureModel(1000, waits), plan)
+					state, diags = resp.State, resp.Diagnostics
+				}
+
+				require.False(t, diags.HasError(), "%v", diags.Errors())
+				require.Len(t, diags.Warnings(), 1)
+				assert.Contains(t, diags.Warnings()[0].Detail(), tt.want)
+				var got models.ClickPipeCdcInfrastructureModel
+				require.False(t, state.Get(context.Background(), &got).HasError())
+				assert.Equal(t, plan, got)
+			})
+		}
 	}
 }
