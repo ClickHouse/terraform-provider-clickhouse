@@ -732,7 +732,7 @@ func (r *PostgresServiceResource) Create(ctx context.Context, req resource.Creat
 		}
 		p, err := r.client.CreatePostgresReadReplica(ctx, plan.ReadReplicaOf.ValueString(), body)
 		if err != nil {
-			resp.Diagnostics.AddError("Error creating Postgres read replica", "Could not create a read replica of "+plan.ReadReplicaOf.ValueString()+": "+err.Error())
+			resp.Diagnostics.AddError("Error creating Postgres read replica", "Could not create a read replica of "+plan.ReadReplicaOf.ValueString()+": "+api.CreateErrorDetail(err))
 			return
 		}
 		pg = p
@@ -744,7 +744,7 @@ func (r *PostgresServiceResource) Create(ctx context.Context, req resource.Creat
 		}
 		p, err := r.client.RestorePostgres(ctx, sourceID, body)
 		if err != nil {
-			resp.Diagnostics.AddError("Error restoring Postgres service", "Could not restore a Postgres service from source "+sourceID+": "+err.Error())
+			resp.Diagnostics.AddError("Error restoring Postgres service", "Could not restore a Postgres service from source "+sourceID+": "+api.CreateErrorDetail(err))
 			return
 		}
 		pg = p
@@ -756,7 +756,7 @@ func (r *PostgresServiceResource) Create(ctx context.Context, req resource.Creat
 		}
 		p, _, err := r.client.CreatePostgres(ctx, createBody)
 		if err != nil {
-			resp.Diagnostics.AddError("Error creating Postgres service", "Could not create Postgres service: "+err.Error())
+			resp.Diagnostics.AddError("Error creating Postgres service", "Could not create Postgres service: "+api.CreateErrorDetail(err))
 			return
 		}
 		pg = p

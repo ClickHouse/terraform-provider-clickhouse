@@ -135,7 +135,8 @@ func (c *ClientImpl) CreateService(ctx context.Context, s Service) (*Service, st
 		return nil, "", err
 	}
 
-	body, err := c.doRequest(ctx, req)
+	// No retries after a 5xx or a lost connection: the API has no idempotency key, so a replay could create a second billed service.
+	body, err := c.doRequestWithStatus(ctx, req, false)
 	if err != nil {
 		return nil, "", err
 	}

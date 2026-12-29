@@ -90,7 +90,8 @@ func (c *ClientImpl) CreatePostgres(ctx context.Context, body PostgresCreate) (*
 	if err != nil {
 		return nil, "", err
 	}
-	respBody, err := c.doRequest(ctx, req)
+	// No retries, see CreateService.
+	respBody, err := c.doRequestWithStatus(ctx, req, false)
 	if err != nil {
 		return nil, "", err
 	}
@@ -396,7 +397,8 @@ func (c *ClientImpl) RestorePostgres(ctx context.Context, sourceId string, body 
 	if err != nil {
 		return nil, err
 	}
-	respBody, err := c.doRequest(ctx, req)
+	// No retries, see CreateService.
+	respBody, err := c.doRequestWithStatus(ctx, req, false)
 	if err != nil {
 		return nil, err
 	}
@@ -427,7 +429,8 @@ func (c *ClientImpl) createPostgresReadReplicaWithInterval(ctx context.Context, 
 		if err != nil {
 			return backoff.Permanent(err)
 		}
-		respBody, err := c.doRequest(ctx, req)
+		// No retries, see CreateService.
+		respBody, err := c.doRequestWithStatus(ctx, req, false)
 		if err != nil {
 			if errIndicatesReplicaNotReady(err) {
 				return err

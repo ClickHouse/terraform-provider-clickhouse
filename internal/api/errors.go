@@ -14,6 +14,15 @@ var ErrPostgresDeletionProtected = errors.New("deletion protection is enabled fo
 // ErrDeleteRefusedAfterStop is wrapped with ErrServiceDeletionProtected only when DeleteService sent the stop before the API refused the DELETE.
 var ErrDeleteRefusedAfterStop = errors.New("the service is stopped, start it again if you still need it")
 
+// CreateErrorDetail returns the message of a failed create, with a warning unless the API rejected the request (4xx).
+func CreateErrorDetail(err error) string {
+	detail := err.Error()
+	if strings.HasPrefix(detail, "status: 4") {
+		return detail
+	}
+	return detail + "\n\nThe service may have been created anyway. Check the ClickHouse Cloud console before applying again, or you may end up with two services."
+}
+
 func IsNotFound(err error) bool {
 	if err == nil {
 		return false
