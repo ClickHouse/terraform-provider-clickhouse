@@ -158,8 +158,9 @@ func addBigQueryImmutableChangeError(diagnostics *diag.Diagnostics, attribute st
 }
 
 // validateBigQueryPlan rejects BigQuery changes that the API cannot apply in
-// place. Changes in snapshot replication mode or to attributes that force a
-// replacement are not checked: the pipe is replaced.
+// place. Changes that come with a replacement are not checked: that is any
+// change to an attribute that forces one, which includes table_mappings in
+// snapshot replication mode.
 func validateBigQueryPlan(ctx context.Context, diagnostics *diag.Diagnostics, planObj, stateObj types.Object, stopped bool) {
 	var planModel, stateModel models.ClickPipeBigQuerySourceModel
 	if diags := planObj.As(ctx, &planModel, basetypes.ObjectAsOptions{}); diags.HasError() {
@@ -172,12 +173,19 @@ func validateBigQueryPlan(ctx context.Context, diagnostics *diag.Diagnostics, pl
 	if diags := planModel.Settings.As(ctx, &planSettings, basetypes.ObjectAsOptions{}); diags.HasError() {
 		return
 	}
-	if planSettings.ReplicationMode.ValueString() == api.ClickPipeReplicationModeSnapshot || bigQueryReplacementPlanned(planModel, stateModel) {
+	if bigQueryReplacementPlanned(planModel, stateModel) {
+		return
+	}
+	snapshot := planSettings.ReplicationMode.ValueString() == api.ClickPipeReplicationModeSnapshot
+	if snapshot && !planModel.TableMappings.Equal(stateModel.TableMappings) {
 		return
 	}
 
 	if attribute := bigQueryImmutableChange(planModel, stateModel); attribute != "" {
 		addBigQueryImmutableChangeError(diagnostics, attribute)
+	}
+	if snapshot {
+		return
 	}
 
 	if planModel.TableMappings.IsUnknown() || stateModel.TableMappings.IsNull() || stateModel.TableMappings.IsUnknown() {

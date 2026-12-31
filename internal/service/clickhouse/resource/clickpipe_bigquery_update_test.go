@@ -263,7 +263,7 @@ func TestClickPipeResource_ModifyPlan_BigQueryUpdate(t *testing.T) {
 			},
 		},
 		{
-			name: "snapshot pipes are not checked, as they are replaced",
+			name: "snapshot pipes with changed mappings are not checked, as they are replaced",
 			build: func() (state, plan models.ClickPipeResourceModel) {
 				snapshot := bigQuerySettings(api.ClickPipeReplicationModeSnapshot)
 				changed := bigQueryTestMapping("users")
@@ -271,8 +271,34 @@ func TestClickPipeResource_ModifyPlan_BigQueryUpdate(t *testing.T) {
 				changed.TargetTable = types.StringValue("users_v2")
 				unchanged := bigQueryTestMapping("users")
 				unchanged.QueryCDCWatermarkColumn = types.StringNull()
-				return bigQueryModelWith(snapshot, unchanged), bigQueryModelWith(snapshot, changed)
+				state = bigQueryModelWith(snapshot, unchanged)
+				plan = withBigQuerySource(bigQueryModelWith(snapshot, changed), func(bq *models.ClickPipeBigQuerySourceModel) {
+					bq.SnapshotStagingPath = types.StringValue("gs://other-bucket/")
+				})
+				return state, plan
 			},
+		},
+		{
+			name: "snapshot_staging_path change of a snapshot pipe is rejected",
+			build: func() (state, plan models.ClickPipeResourceModel) {
+				state = bigQueryModelWith(bigQuerySettings(api.ClickPipeReplicationModeSnapshot), bigQueryTestMapping("users"))
+				plan = withBigQuerySource(state, func(bq *models.ClickPipeBigQuerySourceModel) {
+					bq.SnapshotStagingPath = types.StringValue("gs://other-bucket/")
+				})
+				return state, plan
+			},
+			wantError: "snapshot_staging_path of a BigQuery ClickPipe cannot be changed in place",
+		},
+		{
+			name: "credentials change of a snapshot pipe is rejected",
+			build: func() (state, plan models.ClickPipeResourceModel) {
+				state = bigQueryModelWith(bigQuerySettings(api.ClickPipeReplicationModeSnapshot), bigQueryTestMapping("users"))
+				plan = withBigQuerySource(state, func(bq *models.ClickPipeBigQuerySourceModel) {
+					bq.Credentials = models.ClickPipeServiceAccountModel{ServiceAccountFile: types.StringValue("rotated-key")}.ObjectValue()
+				})
+				return state, plan
+			},
+			wantError: "credentials of a BigQuery ClickPipe cannot be changed in place",
 		},
 	}
 
@@ -474,6 +500,7 @@ func TestBigQuerySyncIntervalPlanModifier(t *testing.T) {
 		{name: "switching to sync_cron is null", state: ptr(settingsWith(types.Int64Value(60), types.StringNull())), configInterval: types.Int64Null(), configCron: types.StringValue("@hourly"), want: types.Int64Null()},
 		{name: "removing sync_cron is the default", state: ptr(settingsWith(types.Int64Null(), types.StringValue("@hourly"))), configInterval: types.Int64Null(), configCron: types.StringNull(), want: types.Int64Value(bigQueryDefaultSyncIntervalSeconds)},
 		{name: "unrelated change keeps the state value", state: ptr(settingsWith(types.Int64Value(120), types.StringNull())), configInterval: types.Int64Null(), configCron: types.StringNull(), want: types.Int64Value(120)},
+		{name: "unrelated change keeps a null state value", state: ptr(settingsWith(types.Int64Null(), types.StringNull())), configInterval: types.Int64Null(), configCron: types.StringNull(), want: types.Int64Null()},
 	}
 
 	for _, tt := range tests {

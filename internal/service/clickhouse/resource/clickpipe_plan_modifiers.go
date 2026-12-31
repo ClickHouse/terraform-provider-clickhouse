@@ -211,7 +211,8 @@ const bigQueryDefaultSyncIntervalSeconds = 60
 // set, and only clears sync_cron when sync_interval_seconds is sent, so:
 //   - with sync_cron configured, it is null;
 //   - with sync_cron removed, it goes back to the default, which Update sends;
-//   - otherwise it keeps its state value, as UseStateForUnknown does.
+//   - otherwise it keeps its state value, as UseStateForUnknown does, even a
+//     null one: snapshot pipes have no sync interval.
 type bigQuerySyncIntervalPlanModifier struct{}
 
 func (m bigQuerySyncIntervalPlanModifier) Description(_ context.Context) string {
@@ -239,13 +240,14 @@ func (m bigQuerySyncIntervalPlanModifier) PlanModifyInt64(ctx context.Context, r
 	if req.State.Raw.IsNull() {
 		return
 	}
-	if !req.StateValue.IsNull() {
-		resp.PlanValue = req.StateValue
-		return
-	}
 	var priorSyncCron types.String
 	resp.Diagnostics.Append(req.State.GetAttribute(ctx, cronPath, &priorSyncCron)...)
-	if !priorSyncCron.IsNull() {
-		resp.PlanValue = types.Int64Value(bigQueryDefaultSyncIntervalSeconds)
+	if resp.Diagnostics.HasError() {
+		return
 	}
+	if req.StateValue.IsNull() && !priorSyncCron.IsNull() {
+		resp.PlanValue = types.Int64Value(bigQueryDefaultSyncIntervalSeconds)
+		return
+	}
+	resp.PlanValue = req.StateValue
 }
